@@ -72,15 +72,15 @@ class ThermalColorScaleTest {
 
     @Test
     fun isInDangerZone_cpuThreshold() {
-        assertFalse(ThermalColorScale.isInDangerZone(ThermalSensorGroup.CPU, 79.9))
-        assertTrue(ThermalColorScale.isInDangerZone(ThermalSensorGroup.CPU, 80.0))
-        assertTrue(ThermalColorScale.isInDangerZone(ThermalSensorGroup.CPUSS, 80.0))
+        assertFalse(ThermalColorScale.isInDangerZone(ThermalSensorGroup.CPU, 89.9))
+        assertTrue(ThermalColorScale.isInDangerZone(ThermalSensorGroup.CPU, 90.0))
+        assertTrue(ThermalColorScale.isInDangerZone(ThermalSensorGroup.CPUSS, 90.0))
     }
 
     @Test
     fun isInDangerZone_gpuThreshold() {
-        assertFalse(ThermalColorScale.isInDangerZone(ThermalSensorGroup.GPUSS, 79.9))
-        assertTrue(ThermalColorScale.isInDangerZone(ThermalSensorGroup.GPUSS, 80.0))
+        assertFalse(ThermalColorScale.isInDangerZone(ThermalSensorGroup.GPUSS, 89.9))
+        assertTrue(ThermalColorScale.isInDangerZone(ThermalSensorGroup.GPUSS, 90.0))
     }
 
     @Test
@@ -98,8 +98,8 @@ class ThermalColorScaleTest {
 
     @Test
     fun dangerThresholdC_matchesBandTops() {
-        assertEquals(80.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.CPU)!!, 0.001)
-        assertEquals(80.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.GPUSS)!!, 0.001)
+        assertEquals(90.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.CPU)!!, 0.001)
+        assertEquals(90.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.GPUSS)!!, 0.001)
         assertEquals(43.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.BATTERY_API)!!, 0.001)
         assertEquals(45.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.SKIN)!!, 0.001)
     }

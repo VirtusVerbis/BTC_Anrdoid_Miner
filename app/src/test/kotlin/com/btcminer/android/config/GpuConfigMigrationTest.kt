@@ -109,7 +109,7 @@ class GpuLocalSizeClampTest {
     @Test
     fun clamp_roundsDownToStep32_andRespectsDeviceMax() {
         assertEquals(32, MiningConfig.clampGpuLocalSizeX(33, 1024))
-        assertEquals(256, MiningConfig.clampGpuLocalSizeX(300, 1024))
+        assertEquals(288, MiningConfig.clampGpuLocalSizeX(300, 1024))
         assertEquals(992, MiningConfig.clampGpuLocalSizeX(1000, 1000))
         assertEquals(32, MiningConfig.clampGpuLocalSizeX(16, 1024))
     }
@@ -119,7 +119,7 @@ class GpuLocalSizeClampTest {
         val fallback = MiningConfig.GPU_LOCAL_SIZE_X_FALLBACK_MAX
         assertEquals(2048, fallback)
         assertEquals(
-            1024,
+            1472,
             GpuConfigMigration.resolveGpuLocalSizeX(
                 hasLocalSizeKey = true,
                 storedLocalSizeX = 1500,

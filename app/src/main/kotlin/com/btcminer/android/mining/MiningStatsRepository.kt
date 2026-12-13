@@ -39,7 +39,8 @@ data class PersistedFractalChartState(
  *
  * **Total mining time** (wall clock summed across sessions): [addTotalMiningTimeMs], cleared only via [saveZeros].
  *
- * **Heat stop** (last 43°C hard stop: session ms + °C at stop): [setHeatStopSnapshot] / [clearHeatStopForNewSession];
+ * **Heat stop** (last thermal hard stop — battery / CPU / GPU when applicable: session ms + °C + cause):
+ * [setHeatStopSnapshot] / [clearHeatStopForNewSession];
  * not cleared by [saveZeros].
  *
  * **Resume / process restart:** [setMiningRequested], [saveSessionAccumulatedHashedMs], [incrementResumeAttemptCount],
@@ -222,10 +223,19 @@ class MiningStatsRepository(context: Context) {
     fun getHeatStopTempCelsius(): Float =
         Float.fromBits(prefs.getInt(KEY_HEAT_STOP_TEMP_CELSIUS_BITS, 0))
 
-    fun setHeatStopSnapshot(sessionMs: Long, tempCelsius: Float) {
+    fun getHeatStopCause(): HeatStopCause {
+        val ms = getHeatStopSessionMs()
+        if (ms <= 0L) return HeatStopCause.NONE
+        val stored = prefs.getString(KEY_HEAT_STOP_CAUSE, null)
+        val parsed = HeatStopCause.fromStored(stored)
+        return if (parsed == HeatStopCause.NONE && ms > 0L) HeatStopCause.BATTERY else parsed
+    }
+
+    fun setHeatStopSnapshot(sessionMs: Long, tempCelsius: Float, cause: HeatStopCause) {
         prefs.edit()
             .putLong(KEY_HEAT_STOP_SESSION_MS, sessionMs.coerceAtLeast(0L))
             .putInt(KEY_HEAT_STOP_TEMP_CELSIUS_BITS, tempCelsius.toRawBits())
+            .putString(KEY_HEAT_STOP_CAUSE, cause.name)
             .apply()
     }
 
@@ -233,6 +243,7 @@ class MiningStatsRepository(context: Context) {
         prefs.edit()
             .putLong(KEY_HEAT_STOP_SESSION_MS, 0L)
             .putInt(KEY_HEAT_STOP_TEMP_CELSIUS_BITS, HEAT_STOP_TEMP_INACTIVE_BITS)
+            .putString(KEY_HEAT_STOP_CAUSE, HeatStopCause.NONE.name)
             .apply()
     }
 
@@ -672,6 +683,7 @@ class MiningStatsRepository(context: Context) {
         private const val LOG_TAG = "MiningStatsRepository"
         private const val KEY_HEAT_STOP_SESSION_MS = "heat_stop_session_ms"
         private const val KEY_HEAT_STOP_TEMP_CELSIUS_BITS = "heat_stop_temp_c_bits"
+        private const val KEY_HEAT_STOP_CAUSE = "heat_stop_cause"
         private val HEAT_STOP_TEMP_INACTIVE_BITS = Float.NaN.toRawBits()
         private const val KEY_MINING_REQUESTED = "mining_requested"
         private const val KEY_SESSION_ACCUMULATED_HASHED_MS = "session_accumulated_hashed_ms"

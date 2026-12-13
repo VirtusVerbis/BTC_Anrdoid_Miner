@@ -28,6 +28,12 @@ object DeviceTelemetryReader {
     private var discoverTimestampMs: Long = 0L
     private var firstError: String? = null
 
+    data class CpuPolicyClock(
+        val policyId: Int,
+        val curKhz: Long?,
+        val maxKhz: Long?,
+    )
+
     data class Snapshot(
         val access: SysfsAccess,
         val cpussTempsC: List<Double>,
@@ -41,6 +47,22 @@ object DeviceTelemetryReader {
         val gpuCurHz: Long?,
         val gpuMaxHz: Long?,
     )
+
+    /** All thermal-zone readings (no battery API synthetic row). For calibration JSONL. */
+    fun readZoneReadingsForCalibration(): List<ThermalSensorReading> =
+        collectAvailableReadings(batteryApiTempC = null)
+
+    fun readCpuPolicyClocks(): List<CpuPolicyClock> {
+        if (cpuPolicyIds.isEmpty()) return emptyList()
+        return cpuPolicyIds.map { policyId ->
+            val base = "$CPUFREQ_BASE/policy$policyId"
+            CpuPolicyClock(
+                policyId = policyId,
+                curKhz = readSysfsLong("$base/scaling_cur_freq"),
+                maxKhz = readSysfsLong("$base/scaling_max_freq"),
+            )
+        }
+    }
 
     enum class SysfsAccess {
         OK,
@@ -332,17 +354,13 @@ object DeviceTelemetryReader {
     }
 
     private fun readCpuClockKhz(): Pair<Long?, Long?> {
-        if (cpuPolicyIds.isEmpty()) {
-            return null to null
-        }
         var maxCur: Long? = null
         var maxMax: Long? = null
-        for (policyId in cpuPolicyIds) {
-            val base = "$CPUFREQ_BASE/policy$policyId"
-            readSysfsLong("$base/scaling_cur_freq")?.let { cur ->
+        for (policy in readCpuPolicyClocks()) {
+            policy.curKhz?.let { cur ->
                 maxCur = if (maxCur == null) cur else maxOf(maxCur!!, cur)
             }
-            readSysfsLong("$base/scaling_max_freq")?.let { max ->
+            policy.maxKhz?.let { max ->
                 maxMax = if (maxMax == null) max else maxOf(maxMax!!, max)
             }
         }
@@ -381,6 +399,20 @@ object DeviceTelemetryReader {
         SysfsAccess.OK -> "ok"
         SysfsAccess.PARTIAL -> "partial"
         SysfsAccess.DENIED -> "denied"
+    }
+
+    /** True when CPU/cpuss thermal zones exist and at least one temp reads successfully. */
+    fun hasCpuThermalControl(): Boolean {
+        if (cpussZoneIds.isEmpty() && cpuZoneIds.isEmpty()) return false
+        val snap = readSnapshot()
+        return ComputeThermalControl.controlTempC(snap, ComputeThermalControl.Domain.CPU) != null
+    }
+
+    /** True when GPU/gpuss thermal zones exist and at least one temp reads successfully. */
+    fun hasGpuThermalControl(): Boolean {
+        if (gpussZoneIds.isEmpty() && gpuZoneIds.isEmpty()) return false
+        val snap = readSnapshot()
+        return ComputeThermalControl.controlTempC(snap, ComputeThermalControl.Domain.GPU) != null
     }
 }
 

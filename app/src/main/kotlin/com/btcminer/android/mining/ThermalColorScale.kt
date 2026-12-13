@@ -14,7 +14,6 @@ object ThermalColorScale {
     val GPU_BAND = Band(doubleArrayOf(35.0, 45.0, 55.0, 65.0))
     val BATTERY_BAND = Band(doubleArrayOf(25.0, 32.0, 38.0, 43.0))
 
-    private const val DANGER_COMPUTE_C = 80.0
     private const val DANGER_SKIN_C = 45.0
 
     private val STOPS = intArrayOf(
@@ -37,7 +36,8 @@ object ThermalColorScale {
         colorForBand(bandForGroup(group), tempC)
 
     fun dangerThresholdC(group: ThermalSensorGroup): Double? = when (group) {
-        ThermalSensorGroup.CPU, ThermalSensorGroup.CPUSS, ThermalSensorGroup.GPUSS, ThermalSensorGroup.GPU -> DANGER_COMPUTE_C
+        ThermalSensorGroup.CPU, ThermalSensorGroup.CPUSS, ThermalSensorGroup.GPUSS, ThermalSensorGroup.GPU ->
+            MiningConfig.COMPUTE_EMERGENCY_AVG_STOP_C.toDouble()
         ThermalSensorGroup.BATTERY_SYSFS, ThermalSensorGroup.BATTERY_API ->
             MiningConfig.BATTERY_TEMP_HARD_STOP_C.toDouble()
         ThermalSensorGroup.SKIN -> DANGER_SKIN_C

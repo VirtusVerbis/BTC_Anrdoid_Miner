@@ -20,6 +20,12 @@ data class MiningConfig(
     val batteryTempFahrenheit: Boolean = false,
     val maxBatteryTempC: Int = 30,
     val autoTuningByBatteryTemp: Boolean = false,
+    val maxCpuTempC: Int = COMPUTE_TEMP_DEFAULT_CPU_C,
+    val maxGpuTempC: Int = COMPUTE_TEMP_DEFAULT_GPU_C,
+    val autoTuningByCpuTemp: Boolean = false,
+    val autoTuningByGpuTemp: Boolean = false,
+    /** When set, outlier early full-throttle uses this peak °C instead of the global default. */
+    val earlyFullThrottlePeakC: Int? = null,
     val hashrateTargetHps: Double? = null,
     val cpuUsageTargetPercent: Int? = null,
     /** When true, GPU mining is enabled via Vulkan compute. */
@@ -38,6 +44,10 @@ data class MiningConfig(
 ) {
     fun isValidForMining(): Boolean =
         stratumUrl.isNotBlank() && stratumUser.isNotBlank()
+
+    fun resolveEarlyFullThrottlePeakC(): Int =
+        earlyFullThrottlePeakC?.let { MiningConfig.clampEarlyFullThrottlePeakC(it) }
+            ?: MiningConfig.COMPUTE_EARLY_FULL_THROTTLE_PEAK_C
 
     /** True when at least one of CPU worker threads or GPU mining is configured. */
     fun hasActiveHashingConfig(): Boolean = maxWorkerThreads > 0 || gpuEnabled
@@ -74,6 +84,46 @@ data class MiningConfig(
         const val MAX_BATTERY_TEMP_C = 45
         const val BATTERY_TEMP_DEFAULT_C = 30
         const val BATTERY_TEMP_HARD_STOP_C = 43  //anything equal to or over 43C is dangerous
+
+        const val COMPUTE_TEMP_SLIDER_MIN = 50
+        /** User max CPU/GPU temp slider; at/above → full throttle sleep (operating cliff). */
+        const val COMPUTE_TEMP_SLIDER_MAX = 92
+        const val COMPUTE_TEMP_DEFAULT_CPU_C = 75
+        const val COMPUTE_TEMP_DEFAULT_GPU_C = 75
+
+        /** Emergency session stop when domain average sustains at/above this (1 Hz ticks). */
+        const val COMPUTE_EMERGENCY_AVG_STOP_C = 90
+        const val COMPUTE_EMERGENCY_AVG_SECONDS = 7
+        const val COMPUTE_EMERGENCY_HYST_AVG_C = 85
+
+        /** Early warning: sustained outlier peak at/above this → full throttle sleep (not session stop). */
+        const val COMPUTE_EARLY_FULL_THROTTLE_PEAK_C = 90
+        const val COMPUTE_EARLY_OUTLIER_PEAK_SECONDS = 12
+        const val COMPUTE_OUTLIER_DELTA_C = 12
+        /** Spread precursor only when peak is within this many °C of user max slider. */
+        const val COMPUTE_EARLY_PRECURSOR_SPREAD_MARGIN_C = 10
+        const val COMPUTE_EARLY_PRECURSOR_TOP3_MARGIN_C = 5
+        /** Top-3 precursor also requires top3 >= userMax * this ratio. */
+        const val COMPUTE_EARLY_PRECURSOR_TOP3_MIN_RATIO = 0.90
+        const val COMPUTE_GLITCH_PEAK_C = 95
+        const val COMPUTE_GLITCH_COLD_AVG_C = 70
+        const val COMPUTE_EARLY_PEAK_USER_MIN_C = 85
+        const val COMPUTE_EARLY_PEAK_USER_MAX_C = 95
+
+        const val COMPUTE_EARLY_PRECURSOR_STEP_MS = 1_000L
+
+        fun clampEarlyFullThrottlePeakC(value: Int): Int =
+            value.coerceIn(COMPUTE_EARLY_PEAK_USER_MIN_C, COMPUTE_EARLY_PEAK_USER_MAX_C)
+        const val COMPUTE_EARLY_PRECURSOR_MAX_MS = 180_000L
+        const val COMPUTE_OS_CAP_BASELINE_MS = 30_000L
+        const val COMPUTE_OS_CAP_DROP_FRACTION = 0.10
+        const val COMPUTE_OS_CAP_SUSTAIN_TICKS = 3
+
+        /** Give up session if max throttle cannot cool domain for this long. */
+        const val COMPUTE_COOLDOWN_GIVEUP_MS = 180_000L
+
+        fun clampComputeTempC(value: Int): Int =
+            value.coerceIn(COMPUTE_TEMP_SLIDER_MIN, COMPUTE_TEMP_SLIDER_MAX)
         const val GPU_LOCAL_SIZE_X_MIN = 32
         const val GPU_LOCAL_SIZE_X_DEFAULT = 32
         const val GPU_LOCAL_SIZE_X_STEP = 32

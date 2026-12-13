@@ -55,6 +55,21 @@ class MiningStatsResumeTest {
     }
 
     @Test
+    fun heatStopCause_roundTrip() {
+        repository.setHeatStopSnapshot(12_000L, 80f, HeatStopCause.CPU)
+        assertEquals(12_000L, repository.getHeatStopSessionMs())
+        assertEquals(HeatStopCause.CPU, repository.getHeatStopCause())
+        repository.clearHeatStopForNewSession()
+        assertEquals(HeatStopCause.NONE, repository.getHeatStopCause())
+    }
+
+    @Test
+    fun heatStopCause_legacyDefaultsToBattery() {
+        repository.setHeatStopSnapshot(5_000L, 43f, HeatStopCause.BATTERY)
+        assertEquals(HeatStopCause.BATTERY, repository.getHeatStopCause())
+    }
+
+    @Test
     fun shareBaselines_roundTrip() {
         repository.saveShareSessionBaselines(
             MiningStatsRepository.ShareSessionBaselines(1, 2, 3, 4, 5, 6),

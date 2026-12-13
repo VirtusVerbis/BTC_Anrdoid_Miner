@@ -107,6 +107,49 @@ class MiningForegroundService : Service() {
     @Volatile
     private var autoTuningDirection: Int = 0
 
+    @Volatile
+    private var cpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
+
+    @Volatile
+    private var gpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
+
+    @Volatile
+    private var cpuEmergencyStopState = ComputeThermalControl.ComputeEmergencyStopState()
+
+    @Volatile
+    private var gpuEmergencyStopState = ComputeThermalControl.ComputeEmergencyStopState()
+
+    @Volatile
+    private var cpuEarlyWarningState = ComputeEarlyWarning.State()
+
+    @Volatile
+    private var gpuEarlyWarningState = ComputeEarlyWarning.State()
+
+    @Volatile
+    private var cpuCooldownState = ComputeThermalCooldown.State()
+
+    @Volatile
+    private var gpuCooldownState = ComputeThermalCooldown.State()
+
+    @Volatile
+    private var throttleLaneSnapshot = ThrottleLaneSnapshot()
+
+    private var lastComputeThermalLogMs: Long = 0L
+
+    @Volatile
+    private var thermalCalibrationActive = false
+
+    private var thermalCalibrationEndMs: Long = 0L
+
+    private var thermalCalibrationRecorder: ThermalCalibrationRecorder? = null
+
+    private var thermalCalibrationRecorderStarted = false
+
+    private val thermalCalibrationStopPosted = AtomicBoolean(false)
+
+    @Volatile
+    private var thermalCalibrationNotificationLabel: String? = null
+
     /** Samples (timestampMs, processCpuJiffies, systemCpuJiffies) for rolling-window CPU %. */
     private val cpuUtilizationSamples = mutableListOf<Triple<Long, Long, Long>>()
 
@@ -184,7 +227,12 @@ class MiningForegroundService : Service() {
                         maybeRefreshThermalUiState(tempTenthsC)
                         maybePersistRuntimeSnapshots(force = false)
                     }
-                    val contentText = if (MiningConstraints.isBothWifiAndDataUnavailable(applicationContext) && status.connectionLost) getString(R.string.mining_reconnecting) else getString(R.string.mining_notification_text)
+                    val contentText = when {
+                        thermalCalibrationNotificationLabel != null -> thermalCalibrationNotificationLabel!!
+                        MiningConstraints.isBothWifiAndDataUnavailable(applicationContext) && status.connectionLost ->
+                            getString(R.string.mining_reconnecting)
+                        else -> getString(R.string.mining_notification_text)
+                    }
                     val notification = buildNotification(contentText)
                     handler.post {
                         if (engine.isRunning()) {
@@ -285,9 +333,177 @@ class MiningForegroundService : Service() {
             if (stopDueToOverheat) {
                 val tempAtStopC = tempTenthsC / 10f
                 handler.post {
-                    shutdownSessionDueToBatteryOverheat(tempAtStopC)
+                    shutdownSessionDueToOverheat(HeatStopCause.BATTERY, tempAtStopC)
                 }
                 return
+            }
+            val telemetrySnap = DeviceTelemetryReader.readSnapshot()
+            val cpuStats = ComputeThermalControl.domainTempStats(telemetrySnap, ComputeThermalControl.Domain.CPU)
+            val gpuStats = ComputeThermalControl.domainTempStats(telemetrySnap, ComputeThermalControl.Domain.GPU)
+            var cpuThermalSleep = 0L
+            var gpuThermalSleep = 0L
+            var laneBatterySleep = 0L
+            var laneCpuCliffSleep = 0L
+            var laneCpuEarlySleep = 0L
+            var laneGpuCliffSleep = 0L
+            var laneGpuEarlySleep = 0L
+            var laneHashrateSleep = 0L
+            var laneCpuUtilSleep = 0L
+            val earlyPeakC = config.resolveEarlyFullThrottlePeakC()
+            if (thermalCalibrationActive && engine.isRunning()) {
+                maybeRunThermalCalibrationTick(config, tempC, tempTenthsC, totalHs)
+                if (System.currentTimeMillis() >= thermalCalibrationEndMs &&
+                    thermalCalibrationEndMs > 0L &&
+                    thermalCalibrationStopPosted.compareAndSet(false, true)
+                ) {
+                    handler.post { completeThermalCalibrationAndStop() }
+                    return
+                }
+            } else if (!thermalCalibrationActive) {
+                val nowMs = System.currentTimeMillis()
+                if (config.maxWorkerThreads > 0) {
+                    cpuStats?.let { stats ->
+                        val emergency = ComputeThermalControl.stepComputeEmergencyStop(stats, cpuEmergencyStopState)
+                        cpuEmergencyStopState = emergency.state
+                        maybeLogComputeThermal("CPU", stats, emergency.state.avgStreak, 0)
+                        if (emergency.shouldStop && emergency.stopTempC != null) {
+                            val temp = emergency.stopTempC.toFloat()
+                            handler.post {
+                                shutdownSessionDueToOverheat(HeatStopCause.CPU, temp)
+                            }
+                            return
+                        }
+                    }
+                }
+                if (config.gpuEnabled) {
+                    gpuStats?.let { stats ->
+                        val emergency = ComputeThermalControl.stepComputeEmergencyStop(stats, gpuEmergencyStopState)
+                        gpuEmergencyStopState = emergency.state
+                        maybeLogComputeThermal("GPU", stats, emergency.state.avgStreak, 0)
+                        if (emergency.shouldStop && emergency.stopTempC != null) {
+                            val temp = emergency.stopTempC.toFloat()
+                            handler.post {
+                                shutdownSessionDueToOverheat(HeatStopCause.GPU, temp)
+                            }
+                            return
+                        }
+                    }
+                }
+                var cpuEarlySleepMs = 0L
+                var gpuEarlySleepMs = 0L
+                var cpuEarlyFullCliff = false
+                var gpuEarlyFullCliff = false
+                if (config.maxWorkerThreads > 0 && cpuStats != null) {
+                    val top3 = ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.CPU)
+                    val early = ComputeEarlyWarning.stepCpu(
+                        stats = cpuStats,
+                        top3MeanC = top3,
+                        userMaxC = config.maxCpuTempC,
+                        cpuMaxKhz = telemetrySnap.cpuMaxKhz,
+                        nowMs = nowMs,
+                        previous = cpuEarlyWarningState,
+                        earlyFullThrottlePeakC = earlyPeakC,
+                    )
+                    cpuEarlyWarningState = early.state
+                    val cliffTemp = ComputeThermalControl.cliffControlTempC(cpuStats, top3)
+                    val cliffSleep = if (
+                        DeviceTelemetryReader.hasCpuThermalControl()
+                    ) {
+                        val step = ComputeThermalControl.stepThermalThrottle(
+                            tempC = cliffTemp,
+                            userMaxC = config.maxCpuTempC,
+                            autoTuningEnabled = config.autoTuningByCpuTemp,
+                            previous = cpuThermalThrottleState,
+                        )
+                        cpuThermalThrottleState = step.state
+                        step.sleepForEngineMs
+                    } else {
+                        0L
+                    }
+                    laneCpuCliffSleep = cliffSleep
+                    cpuEarlySleepMs = ComputeEarlyWarning.effectiveEarlySleepMs(
+                        step = early,
+                        cliffSleepMs = cliffSleep,
+                        cliffTempC = cliffTemp,
+                        userMaxC = config.maxCpuTempC,
+                        autoTuningEnabled = config.autoTuningByCpuTemp,
+                    )
+                    laneCpuEarlySleep = cpuEarlySleepMs
+                    cpuThermalSleep = maxOf(cliffSleep, cpuEarlySleepMs)
+                    cpuEarlyFullCliff = cpuThermalSleep >= THROTTLE_SLEEP_MS
+                    val cool = ComputeThermalCooldown.step(
+                        stats = cpuStats,
+                        top3MeanC = top3,
+                        userMaxC = config.maxCpuTempC,
+                        domainThrottleSleepMs = cliffSleep,
+                        earlySleepMs = cpuEarlySleepMs,
+                        atFullCliff = cpuEarlyFullCliff,
+                        nowMs = nowMs,
+                        previous = cpuCooldownState,
+                    )
+                    cpuCooldownState = cool.state
+                    if (cool.shouldGiveUp) {
+                        val temp = cliffTemp.toFloat()
+                        handler.post {
+                            shutdownSessionDueToOverheat(HeatStopCause.CPU_COOLDOWN, temp)
+                        }
+                        return
+                    }
+                }
+                if (config.gpuEnabled && gpuStats != null) {
+                    val top3 = ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.GPU)
+                    val earlyGpu = ComputeEarlyWarning.stepGpu(
+                        stats = gpuStats,
+                        top3MeanC = top3,
+                        userMaxC = config.maxGpuTempC,
+                        previous = gpuEarlyWarningState,
+                        earlyFullThrottlePeakC = earlyPeakC,
+                    )
+                    gpuEarlyWarningState = earlyGpu.state
+                    val cliffTemp = ComputeThermalControl.cliffControlTempC(gpuStats, top3)
+                    val cliffSleep = if (DeviceTelemetryReader.hasGpuThermalControl()) {
+                        val step = ComputeThermalControl.stepThermalThrottle(
+                            tempC = cliffTemp,
+                            userMaxC = config.maxGpuTempC,
+                            autoTuningEnabled = config.autoTuningByGpuTemp,
+                            previous = gpuThermalThrottleState,
+                        )
+                        gpuThermalThrottleState = step.state
+                        step.sleepForEngineMs
+                    } else {
+                        0L
+                    }
+                    laneGpuCliffSleep = cliffSleep
+                    val gpuEarlyEffective = ComputeEarlyWarning.effectiveEarlySleepMs(
+                        step = earlyGpu,
+                        cliffSleepMs = cliffSleep,
+                        cliffTempC = cliffTemp,
+                        userMaxC = config.maxGpuTempC,
+                        autoTuningEnabled = config.autoTuningByGpuTemp,
+                    )
+                    gpuEarlySleepMs = ComputeEarlyWarning.coupledGpuSleep(cpuEarlySleepMs, earlyGpu.copy(sleepMs = gpuEarlyEffective))
+                    laneGpuEarlySleep = gpuEarlySleepMs
+                    gpuThermalSleep = maxOf(cliffSleep, gpuEarlySleepMs)
+                    gpuEarlyFullCliff = gpuThermalSleep >= THROTTLE_SLEEP_MS
+                    val cool = ComputeThermalCooldown.step(
+                        stats = gpuStats,
+                        top3MeanC = top3,
+                        userMaxC = config.maxGpuTempC,
+                        domainThrottleSleepMs = cliffSleep,
+                        earlySleepMs = gpuEarlySleepMs,
+                        atFullCliff = gpuEarlyFullCliff,
+                        nowMs = nowMs,
+                        previous = gpuCooldownState,
+                    )
+                    gpuCooldownState = cool.state
+                    if (cool.shouldGiveUp) {
+                        val temp = cliffTemp.toFloat()
+                        handler.post {
+                            shutdownSessionDueToOverheat(HeatStopCause.GPU_COOLDOWN, temp)
+                        }
+                        return
+                    }
+                }
             }
             // CPU utilization: sample, rolling window, and optional throttle
             val cpuSample = readCpuJiffies()
@@ -374,7 +590,20 @@ class MiningForegroundService : Service() {
             }
             val hashrateSleep = if (lastHashrateThrottleActive) THROTTLE_SLEEP_MS else 0L
             val cpuSleep = if (lastCpuThrottleActive) cpuThrottleSleepMs else 0L
-            val throttleSleepMs = maxOf(batterySleep, hashrateSleep, cpuSleep)
+            laneBatterySleep = batterySleep
+            laneHashrateSleep = hashrateSleep
+            laneCpuUtilSleep = cpuSleep
+            val throttleSleepMs = maxOf(batterySleep, cpuThermalSleep, gpuThermalSleep, hashrateSleep, cpuSleep)
+            throttleLaneSnapshot = ThrottleLaneSnapshot(
+                appliedSleepMs = throttleSleepMs,
+                batterySleepMs = laneBatterySleep,
+                cpuCliffSleepMs = laneCpuCliffSleep,
+                cpuEarlySleepMs = laneCpuEarlySleep,
+                gpuCliffSleepMs = laneGpuCliffSleep,
+                gpuEarlySleepMs = laneGpuEarlySleep,
+                hashrateSleepMs = laneHashrateSleep,
+                cpuUtilSleepMs = laneCpuUtilSleep,
+            )
             throttleStateRef.set(ThrottleState(config.maxIntensityPercent, false, throttleSleepMs, config.gpuUtilizationPercent))
             try {
                 Thread.sleep(1000L)
@@ -545,10 +774,68 @@ class MiningForegroundService : Service() {
 
 
     /** Current auto-tuning throttle sleep (ms). Only meaningful when auto-tuning is enabled in config. */
-    fun getAutoTuningThrottleSleepMs(): Long = autoTuningThrottleSleepMs
+    fun getAutoTuningThrottleSleepMs(): Long = getAutoTuneUiState().displaySleepMs
 
     /** 0 = NONE, 1 = DECREASING, 2 = INCREASING. For dashboard color. */
-    fun getAutoTuningDirection(): Int = autoTuningDirection
+    fun getAutoTuningDirection(): Int = getAutoTuneUiState().directionForDisplay
+
+    fun getAutoTuneUiState(): AutoTuneUiState {
+        val c = configRepository.getConfig()
+        if (!c.autoTuningByBatteryTemp && !c.autoTuningByCpuTemp && !c.autoTuningByGpuTemp) {
+            return AutoTuneUiState.HIDDEN
+        }
+        val lanes = throttleLaneSnapshot
+        val displayMs = lanes.appliedSleepMs
+        val configured = linkedSetOf<AutoTuneUiState.AutoTuneSource>()
+        var hasIncreasing = false
+        var hasDecreasing = false
+
+        if (c.autoTuningByBatteryTemp) {
+            configured.add(AutoTuneUiState.AutoTuneSource.BATTERY)
+            when (autoTuningDirection) {
+                AUTO_TUNING_DIRECTION_INCREASING -> hasIncreasing = true
+                AUTO_TUNING_DIRECTION_DECREASING -> hasDecreasing = true
+            }
+        }
+        if (c.autoTuningByCpuTemp) {
+            configured.add(AutoTuneUiState.AutoTuneSource.CPU)
+            when (cpuThermalThrottleState.direction) {
+                AUTO_TUNING_DIRECTION_INCREASING -> hasIncreasing = true
+                AUTO_TUNING_DIRECTION_DECREASING -> hasDecreasing = true
+            }
+        }
+        if (c.autoTuningByGpuTemp) {
+            configured.add(AutoTuneUiState.AutoTuneSource.GPU)
+            when (gpuThermalThrottleState.direction) {
+                AUTO_TUNING_DIRECTION_INCREASING -> hasIncreasing = true
+                AUTO_TUNING_DIRECTION_DECREASING -> hasDecreasing = true
+            }
+        }
+        val activeTags = buildActiveThrottleTags(lanes)
+        val direction = when {
+            hasIncreasing -> AUTO_TUNING_DIRECTION_INCREASING
+            hasDecreasing -> AUTO_TUNING_DIRECTION_DECREASING
+            else -> AUTO_TUNING_DIRECTION_NONE
+        }
+        return AutoTuneUiState(displayMs, configured, activeTags, direction)
+    }
+
+    private fun buildActiveThrottleTags(lanes: ThrottleLaneSnapshot): List<AutoTuneUiState.ActiveTag> {
+        data class Lane(val tag: AutoTuneUiState.ActiveTag, val sleepMs: Long)
+        val candidates = listOf(
+            Lane(AutoTuneUiState.ActiveTag.BATTERY, lanes.batterySleepMs),
+            Lane(AutoTuneUiState.ActiveTag.CPU_CLIFF, lanes.cpuCliffSleepMs),
+            Lane(AutoTuneUiState.ActiveTag.CPU_EARLY, lanes.cpuEarlySleepMs),
+            Lane(AutoTuneUiState.ActiveTag.GPU_CLIFF, lanes.gpuCliffSleepMs),
+            Lane(AutoTuneUiState.ActiveTag.GPU_EARLY, lanes.gpuEarlySleepMs),
+            Lane(AutoTuneUiState.ActiveTag.HASH, lanes.hashrateSleepMs),
+            Lane(AutoTuneUiState.ActiveTag.CPU_PCT, lanes.cpuUtilSleepMs),
+        )
+        return candidates
+            .filter { it.sleepMs > 0L }
+            .sortedByDescending { it.sleepMs }
+            .map { it.tag }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -565,6 +852,7 @@ class MiningForegroundService : Service() {
             ACTION_STOP -> stopMining()
             ACTION_RESTART -> restartMining()
             ACTION_ALARM_WAKEUP -> handleAlarmWakeup()
+            ACTION_THERMAL_CALIBRATION -> startThermalCalibrationSession()
             else -> {
                 // Sticky restart (null intent) or bind-created start: resume if still wanted.
                 if (MiningResumePolicy.shouldAttemptResume(
@@ -681,6 +969,9 @@ class MiningForegroundService : Service() {
         val config = configRepository.getConfig()
         if (!config.isValidForMining() || !config.hasActiveHashingConfig()) {
             startInProgress.set(false)
+            if (thermalCalibrationActive) {
+                clearThermalCalibrationRuntimeState()
+            }
             if (freshSession) {
                 Handler(Looper.getMainLooper()).post {
                     if (!config.hasActiveHashingConfig()) {
@@ -735,6 +1026,9 @@ class MiningForegroundService : Service() {
                 AppLog.e(LOG_TAG) { "Mining start failed: $err" }
                 Handler(Looper.getMainLooper()).post {
                     startInProgress.set(false)
+                    if (thermalCalibrationActive) {
+                        clearThermalCalibrationRuntimeState()
+                    }
                     if (freshSession) {
                         val toastText = when (err) {
                             NativeMiningEngine.SHA256_SELFTEST_LAST_ERROR ->
@@ -775,15 +1069,7 @@ class MiningForegroundService : Service() {
                     beginHashingClock(sessionAccumulatedHashedMs)
                 }
                 val c = configRepository.getConfig()
-                if (c.autoTuningByBatteryTemp) {
-                    autoTuningThrottleSleepMs = AUTO_TUNING_DEFAULT_SLEEP_MS
-                    autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
-                }
-                if (c.cpuUsageTargetPercent != null) {
-                    cpuThrottleSleepMs = 0L
-                    lastCpuThrottleActive = false
-                    synchronized(cpuUtilizationSamples) { cpuUtilizationSamples.clear() }
-                }
+                resetThermalAutoTuneState(c)
                 throttleStateRef.set(ThrottleState(c.maxIntensityPercent, false, 0L, c.gpuUtilizationPercent))
                 lastBatteryThrottleActive = false
                 lastHashrateThrottleActive = false
@@ -807,6 +1093,48 @@ class MiningForegroundService : Service() {
                 startInProgress.set(false)
             }
         }.start()
+    }
+
+    private fun maybeLogComputeThermal(
+        domain: String,
+        stats: ComputeThermalControl.DomainTempStats,
+        emergencyStreak: Int,
+        earlySleepMs: Long,
+    ) {
+        if (emergencyStreak == 0 && earlySleepMs == 0L) return
+        val now = System.currentTimeMillis()
+        if (now - lastComputeThermalLogMs < 10_000L) return
+        lastComputeThermalLogMs = now
+        AppLog.d(LOG_TAG) {
+            "ComputeThermal $domain avg=${"%.1f".format(stats.avgC)} peak=${"%.1f".format(stats.peakC)} " +
+                "emergencyStreak=$emergencyStreak earlySleepMs=$earlySleepMs"
+        }
+    }
+
+    private fun resetThermalAutoTuneState(c: MiningConfig) {
+        val now = System.currentTimeMillis()
+        cpuEmergencyStopState = ComputeThermalControl.ComputeEmergencyStopState()
+        gpuEmergencyStopState = ComputeThermalControl.ComputeEmergencyStopState()
+        cpuEarlyWarningState = ComputeEarlyWarning.resetSession(ComputeEarlyWarning.State(), now)
+        gpuEarlyWarningState = ComputeEarlyWarning.State()
+        cpuCooldownState = ComputeThermalCooldown.State()
+        gpuCooldownState = ComputeThermalCooldown.State()
+        lastComputeThermalLogMs = 0L
+        if (c.autoTuningByBatteryTemp) {
+            autoTuningThrottleSleepMs = AUTO_TUNING_DEFAULT_SLEEP_MS
+            autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
+        }
+        if (c.autoTuningByCpuTemp) {
+            cpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
+        }
+        if (c.autoTuningByGpuTemp) {
+            gpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
+        }
+        if (c.cpuUsageTargetPercent != null) {
+            cpuThrottleSleepMs = 0L
+            lastCpuThrottleActive = false
+            synchronized(cpuUtilizationSamples) { cpuUtilizationSamples.clear() }
+        }
     }
 
     private fun stopThrottleThread() {
@@ -865,15 +1193,7 @@ class MiningForegroundService : Service() {
                 recordShareSessionBaselines()
                 beginHashingClock(0L)
                 val c = configRepository.getConfig()
-                if (c.autoTuningByBatteryTemp) {
-                    autoTuningThrottleSleepMs = AUTO_TUNING_DEFAULT_SLEEP_MS
-                    autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
-                }
-                if (c.cpuUsageTargetPercent != null) {
-                    cpuThrottleSleepMs = 0L
-                    lastCpuThrottleActive = false
-                    synchronized(cpuUtilizationSamples) { cpuUtilizationSamples.clear() }
-                }
+                resetThermalAutoTuneState(c)
                 throttleStateRef.set(ThrottleState(c.maxIntensityPercent, false, 0L, c.gpuUtilizationPercent))
                 lastBatteryThrottleActive = false
                 lastHashrateThrottleActive = false
@@ -979,18 +1299,12 @@ class MiningForegroundService : Service() {
             )
         } else {
             val triggerAt = SystemClock.elapsedRealtime() + intervalMs
-            if (Build.VERSION.SDK_INT >= VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                    triggerAt,
-                    pending
-                )
-            } else if (Build.VERSION.SDK_INT >= VERSION_CODES.KITKAT) {
-                @Suppress("DEPRECATION")
-                alarmManager.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
-            } else {
-                alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
-            }
+            AlarmScheduleHelper.scheduleElapsedRealtimeWakeup(
+                alarmManager,
+                triggerAt,
+                pending,
+                preferExact = true,
+            )
         }
     }
 
@@ -1011,18 +1325,12 @@ class MiningForegroundService : Service() {
         watchdogPendingIntent = pending
         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = SystemClock.elapsedRealtime() + MiningConstants.PROCESS_RESUME_WATCHDOG_INTERVAL_MS
-        if (Build.VERSION.SDK_INT >= VERSION_CODES.M) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                triggerAt,
-                pending,
-            )
-        } else if (Build.VERSION.SDK_INT >= VERSION_CODES.KITKAT) {
-            @Suppress("DEPRECATION")
-            alarmManager.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
-        } else {
-            alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
-        }
+        AlarmScheduleHelper.scheduleElapsedRealtimeWakeup(
+            alarmManager,
+            triggerAt,
+            pending,
+            preferExact = true,
+        )
     }
 
     private fun cancelWatchdog() {
@@ -1131,7 +1439,11 @@ class MiningForegroundService : Service() {
      * Saves last-run duration, page-1 idle snapshots, cumulative total mining time, optional heat-stop snapshot;
      * clears [miningStartTimeMillis]. No-op if not in a timed session.
      */
-    private fun persistSessionWallClockSnapshotsAndTotal(heatStop: Boolean, heatStopTempC: Float?) {
+    private fun persistSessionWallClockSnapshotsAndTotal(
+        heatStop: Boolean,
+        heatStopTempC: Float?,
+        heatStopCause: HeatStopCause = HeatStopCause.NONE,
+    ) {
         val hashed = currentHashedElapsedMs()
         val segmentStart = hashingSegmentStartMs
         val now = System.currentTimeMillis()
@@ -1154,7 +1466,7 @@ class MiningForegroundService : Service() {
         statsRepository.saveLastStoppedSessionBestBlockDisplay(engine.getSessionBestShareDifficulty(), blockDelta)
         statsRepository.saveLastStoppedSessionStartWallMs(virtualStart)
         if (heatStop && heatStopTempC != null) {
-            statsRepository.setHeatStopSnapshot(hashed, heatStopTempC)
+            statsRepository.setHeatStopSnapshot(hashed, heatStopTempC, heatStopCause)
         }
         statsRepository.clearMiningTimeCheckpoint()
         statsRepository.saveSessionAccumulatedHashedMs(0L)
@@ -1230,6 +1542,7 @@ class MiningForegroundService : Service() {
     }
 
     private fun tearDownMiningEngineAndHistories() {
+        clearThermalCalibrationRuntimeState()
         cancelAlarm()
         releaseWakeLock()
         handler.removeCallbacks(sampleRunnable)
@@ -1260,12 +1573,16 @@ class MiningForegroundService : Service() {
         telemetryHistoryAvgWorkMs.clear()
     }
 
-    private fun shutdownSessionDueToBatteryOverheat(tempAtStopC: Float) {
-        AppLog.d(LOG_TAG) { "shutdownSessionDueToBatteryOverheat temp=${tempAtStopC}C" }
+    private fun shutdownSessionDueToOverheat(cause: HeatStopCause, tempAtStopC: Float) {
+        AppLog.d(LOG_TAG) { "shutdownSessionDueToOverheat cause=$cause temp=${tempAtStopC}C" }
         maybePersistRuntimeSnapshots(force = true)
-        persistSessionWallClockSnapshotsAndTotal(heatStop = true, heatStopTempC = tempAtStopC)
+        persistSessionWallClockSnapshotsAndTotal(
+            heatStop = true,
+            heatStopTempC = tempAtStopC,
+            heatStopCause = cause,
+        )
         setOverheatBannerFlag(true)
-        showOverheatNotification()
+        showOverheatNotification(cause)
         val ts = throttleStateRef.get()
         throttleStateRef.set(
             ThrottleState(
@@ -1281,6 +1598,60 @@ class MiningForegroundService : Service() {
         Toast.makeText(applicationContext, R.string.battery_too_hot_toast, Toast.LENGTH_LONG).show()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun startThermalCalibrationSession() {
+        DeviceTelemetryReader.discoverZones()
+        if (!DeviceTelemetryReader.hasCpuThermalControl() && !DeviceTelemetryReader.hasGpuThermalControl()) {
+            Toast.makeText(applicationContext, R.string.thermal_calibration_unavailable, Toast.LENGTH_LONG).show()
+            return
+        }
+        thermalCalibrationActive = true
+        thermalCalibrationStopPosted.set(false)
+        thermalCalibrationRecorderStarted = false
+        thermalCalibrationEndMs = 0L
+        thermalCalibrationRecorder = ThermalCalibrationRecorder(applicationContext)
+        thermalCalibrationNotificationLabel = getString(R.string.thermal_calibration_notification_starting)
+        statsRepository.setMiningRequested(true)
+        tryStartMining(freshSession = true)
+    }
+
+    private fun maybeRunThermalCalibrationTick(
+        config: MiningConfig,
+        batteryTempC: Double,
+        tempTenthsC: Int,
+        totalHs: Double,
+    ) {
+        val recorder = thermalCalibrationRecorder ?: return
+        if (!thermalCalibrationRecorderStarted) {
+            recorder.begin()
+            thermalCalibrationRecorderStarted = true
+            thermalCalibrationEndMs = System.currentTimeMillis() + ThermalCalibrationConstants.DURATION_MS
+        }
+        val batteryApi = if (tempTenthsC != 0) batteryTempC else null
+        recorder.onTick(config, batteryApi, totalHs)
+        val remainingMs = (thermalCalibrationEndMs - System.currentTimeMillis()).coerceAtLeast(0L)
+        val totalSec = remainingMs / 1000
+        val min = totalSec / 60
+        val sec = totalSec % 60
+        thermalCalibrationNotificationLabel = getString(R.string.thermal_calibration_notification, min, sec)
+    }
+
+    private fun completeThermalCalibrationAndStop() {
+        AppLog.d(LOG_TAG) { "completeThermalCalibrationAndStop()" }
+        thermalCalibrationRecorder?.finish()
+        clearThermalCalibrationRuntimeState()
+        Toast.makeText(applicationContext, R.string.thermal_calibration_complete, Toast.LENGTH_LONG).show()
+        stopMining()
+    }
+
+    private fun clearThermalCalibrationRuntimeState() {
+        thermalCalibrationActive = false
+        thermalCalibrationEndMs = 0L
+        thermalCalibrationRecorder = null
+        thermalCalibrationRecorderStarted = false
+        thermalCalibrationStopPosted.set(false)
+        thermalCalibrationNotificationLabel = null
     }
 
     private fun stopMining() {
@@ -1356,7 +1727,7 @@ class MiningForegroundService : Service() {
     }
 
     /** Shows a persistent, user-dismissible notification when mining stops due to overheat. */
-    private fun showOverheatNotification() {
+    private fun showOverheatNotification(cause: HeatStopCause) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             createNotificationChannel()
         }
@@ -1366,9 +1737,23 @@ class MiningForegroundService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val body = when (cause) {
+            HeatStopCause.CPU ->
+                getString(R.string.overheat_notification_body_cpu, MiningConfig.COMPUTE_EMERGENCY_AVG_STOP_C)
+            HeatStopCause.GPU ->
+                getString(R.string.overheat_notification_body_gpu, MiningConfig.COMPUTE_EMERGENCY_AVG_STOP_C)
+            HeatStopCause.CPU_COOLDOWN ->
+                getString(R.string.overheat_notification_body_cpu_cooldown)
+            HeatStopCause.GPU_COOLDOWN ->
+                getString(R.string.overheat_notification_body_gpu_cooldown)
+            HeatStopCause.BATTERY ->
+                getString(R.string.overheat_notification_body, MiningConfig.BATTERY_TEMP_HARD_STOP_C)
+            HeatStopCause.NONE ->
+                getString(R.string.overheat_notification_body, MiningConfig.BATTERY_TEMP_HARD_STOP_C)
+        }
         val notification = NotificationCompat.Builder(this, OVERHEAT_CHANNEL_ID)
             .setContentTitle(getString(R.string.overheat_notification_title))
-            .setContentText(getString(R.string.overheat_notification_body, MiningConfig.BATTERY_TEMP_HARD_STOP_C))
+            .setContentText(body)
             .setSmallIcon(R.drawable.ic_mining_notification)
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -1429,6 +1814,7 @@ class MiningForegroundService : Service() {
         const val ACTION_RESTART = "com.btcminer.android.mining.RESTART"
         const val ACTION_ALARM_WAKEUP = "com.btcminer.android.mining.ALARM_WAKEUP"
         const val ACTION_WATCHDOG = "com.btcminer.android.mining.WATCHDOG"
+        const val ACTION_THERMAL_CALIBRATION = "com.btcminer.android.mining.THERMAL_CALIBRATION"
         const val WAKE_LOCK_HOLD_MS = 55_000L
         private const val WATCHDOG_REQUEST_CODE = 17
         private const val CHANNEL_ID = "mining"
@@ -1447,12 +1833,27 @@ class MiningForegroundService : Service() {
             val intent = Intent(context, MiningForegroundService::class.java).apply { this.action = action }
             ContextCompat.startForegroundService(context, intent)
         }
+
+        fun startThermalCalibration(context: Context) {
+            startAsForeground(context, ACTION_THERMAL_CALIBRATION)
+        }
     }
 
     interface GpuRetryUiListener {
         fun onGpuRetry(attempt: Int)
         fun onGpuResumed()
     }
+
+    private data class ThrottleLaneSnapshot(
+        val appliedSleepMs: Long = 0L,
+        val batterySleepMs: Long = 0L,
+        val cpuCliffSleepMs: Long = 0L,
+        val cpuEarlySleepMs: Long = 0L,
+        val gpuCliffSleepMs: Long = 0L,
+        val gpuEarlySleepMs: Long = 0L,
+        val hashrateSleepMs: Long = 0L,
+        val cpuUtilSleepMs: Long = 0L,
+    )
 
     private fun trimLevelName(level: Int): String = when (level) {
         ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> "RUNNING_MODERATE"

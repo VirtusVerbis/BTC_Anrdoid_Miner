@@ -43,6 +43,31 @@ class MiningConfigRepository(context: Context) {
                 MiningConfig.BATTERY_TEMP_DEFAULT_C
             ).coerceIn(1, MiningConfig.MAX_BATTERY_TEMP_C),
             autoTuningByBatteryTemp = storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_BATTERY_TEMP, false),
+            maxCpuTempC = MiningConfig.clampComputeTempC(
+                storage.getInt(
+                    SecureConfigStorage.KEY_MAX_CPU_TEMP_C,
+                    MiningConfig.COMPUTE_TEMP_DEFAULT_CPU_C,
+                ),
+            ),
+            maxGpuTempC = MiningConfig.clampComputeTempC(
+                storage.getInt(
+                    SecureConfigStorage.KEY_MAX_GPU_TEMP_C,
+                    MiningConfig.COMPUTE_TEMP_DEFAULT_GPU_C,
+                ),
+            ),
+            autoTuningByCpuTemp = storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_CPU_TEMP, false),
+            autoTuningByGpuTemp = storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_GPU_TEMP, false),
+            earlyFullThrottlePeakC = run {
+                if (!storage.containsKey(SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C)) {
+                    null
+                } else {
+                    val raw = storage.getInt(
+                        SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C,
+                        MiningConfig.COMPUTE_EARLY_FULL_THROTTLE_PEAK_C,
+                    )
+                    MiningConfig.clampEarlyFullThrottlePeakC(raw)
+                }
+            },
             hashrateTargetHps = storage.getStr(SecureConfigStorage.KEY_HASHRATE_TARGET_HPS).trim()
                 .takeIf { it.isNotEmpty() }?.toDoubleOrNull(),
             cpuUsageTargetPercent = storage.getStr(SecureConfigStorage.KEY_CPU_USAGE_TARGET_PERCENT).trim()
@@ -150,6 +175,24 @@ class MiningConfigRepository(context: Context) {
                 config.maxBatteryTempC.coerceIn(1, MiningConfig.MAX_BATTERY_TEMP_C)
             )
             edit.putBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_BATTERY_TEMP, config.autoTuningByBatteryTemp)
+            edit.putInt(
+                SecureConfigStorage.KEY_MAX_CPU_TEMP_C,
+                MiningConfig.clampComputeTempC(config.maxCpuTempC),
+            )
+            edit.putInt(
+                SecureConfigStorage.KEY_MAX_GPU_TEMP_C,
+                MiningConfig.clampComputeTempC(config.maxGpuTempC),
+            )
+            edit.putBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_CPU_TEMP, config.autoTuningByCpuTemp)
+            edit.putBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_GPU_TEMP, config.autoTuningByGpuTemp)
+            if (config.earlyFullThrottlePeakC != null) {
+                edit.putInt(
+                    SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C,
+                    MiningConfig.clampEarlyFullThrottlePeakC(config.earlyFullThrottlePeakC),
+                )
+            } else {
+                edit.remove(SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C)
+            }
             edit.putString(
                 SecureConfigStorage.KEY_HASHRATE_TARGET_HPS,
                 config.hashrateTargetHps?.toString() ?: ""

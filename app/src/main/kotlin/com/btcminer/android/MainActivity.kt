@@ -1,6 +1,7 @@
 package com.btcminer.android
 
 import android.app.PictureInPictureParams
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -25,6 +26,7 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -45,11 +47,15 @@ import com.btcminer.android.ui.digitalrain.DigitalRainRenderBackend
 import com.btcminer.android.ui.digitalrain.DigitalRainSettingsRepository
 import com.btcminer.android.config.MiningConfigRepository
 import com.btcminer.android.databinding.ActivityMainBinding
+import com.btcminer.android.mining.AutoTuneUiState
 import com.btcminer.android.mining.DeviceTelemetryReader
+import com.btcminer.android.mining.HeatStopCause
 import com.btcminer.android.mining.hasFiniteTelemetryValues
 import com.btcminer.android.mining.HashRateDisplay
 import com.btcminer.android.mining.MiningConstraints
 import com.btcminer.android.mining.MiningForegroundService
+import com.btcminer.android.mining.ThermalCalibrationConstants
+import com.btcminer.android.mining.ThermalCalibrationFileStore
 import com.btcminer.android.mining.BestDifficultyChartEvent
 import com.btcminer.android.mining.ChartSnapshot
 import com.btcminer.android.mining.MiningStatsRepository
@@ -211,6 +217,7 @@ class MainActivity : AppCompatActivity() {
 
     private val dashboardHeaderGlobalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
         updateDashboardHeaderTapBottomCached()
+        updateAutoTuneTagsOverlayPosition()
     }
     private val statsRepository by lazy { MiningStatsRepository(applicationContext) }
 
@@ -353,6 +360,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private var lastBitcoinAddress: String = ""
+    private var thermalCalibrationApplyDialog: AlertDialog? = null
+    private val calibrationSummaryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ThermalCalibrationConstants.ACTION_SUMMARY_READY) return
+            handler.post { maybeShowThermalCalibrationApplyDialog() }
+        }
+    }
     private val handler = Handler(Looper.getMainLooper())
     private var satoshiNormalBackdropBitmap: Bitmap? = null
     private var satoshiLightningBackdropBitmap: Bitmap? = null
@@ -418,6 +432,7 @@ class MainActivity : AppCompatActivity() {
     private val pollRunnable = object : Runnable {
         override fun run() {
             refreshDashboardFromPoll()
+            maybeShowThermalCalibrationApplyDialog()
             handler.postDelayed(this, 1000L)
         }
     }
@@ -592,6 +607,59 @@ class MainActivity : AppCompatActivity() {
         val loc = IntArray(2)
         header.getLocationOnScreen(loc)
         dashboardHeaderTapBottomPx = loc[1] + header.height
+    }
+
+    private fun View.topWithinAncestor(ancestor: View): Int {
+        var sum = 0
+        var v: View? = this
+        while (v != null && v !== ancestor) {
+            sum += v.top
+            v = v.parent as? View
+        }
+        return sum
+    }
+
+    /** Tags overlay the dashboard; layout margins unchanged (draws over Config if needed). */
+    private fun updateAutoTuneTagsOverlayPosition() {
+        val tags = binding.autoTuneActiveTags
+        if (tags.visibility != View.VISIBLE || binding.autoTuneBlock.visibility != View.VISIBLE) return
+        val label = binding.autoTuneLabel
+        val overlay = binding.dashboardOverlay
+        val configButton = binding.buttonConfig
+        if (label.height <= 0) return
+
+        tags.post {
+            if (tags.visibility != View.VISIBLE) return@post
+            val contentWidth = overlay.width - overlay.paddingStart - overlay.paddingEnd
+            if (contentWidth <= 0 || configButton.height <= 0) return@post
+            tags.measure(
+                View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val overlayLoc = IntArray(2)
+            val labelLoc = IntArray(2)
+            val configLoc = IntArray(2)
+            overlay.getLocationOnScreen(overlayLoc)
+            label.getLocationOnScreen(labelLoc)
+            configButton.getLocationOnScreen(configLoc)
+            val padTop = overlay.paddingTop
+            val gapPx = (1f * resources.displayMetrics.density).toInt()
+            val tagsH = tags.measuredHeight.coerceAtLeast(1)
+            val configTopInOverlay = configLoc[1] - overlayLoc[1] - padTop
+            val labelBottomInOverlay = labelLoc[1] + label.height - overlayLoc[1] - padTop
+            var topPx = labelBottomInOverlay + gapPx
+            val maxTop = configTopInOverlay - gapPx - tagsH
+            if (topPx > maxTop) {
+                topPx = maxTop
+            }
+            topPx = topPx.coerceAtLeast(0) + 10
+            val lp = tags.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return@post
+            if (lp.topMargin != topPx) {
+                lp.topMargin = topPx
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                tags.layoutParams = lp
+            }
+        }
     }
 
     private fun headerTapBandBottomPx(): Int {
@@ -818,6 +886,50 @@ class MainActivity : AppCompatActivity() {
                 }
                 .show()
         }
+        maybeShowThermalCalibrationApplyDialog()
+    }
+
+    private fun maybeShowThermalCalibrationApplyDialog() {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (thermalCalibrationApplyDialog?.isShowing == true) return
+        val store = ThermalCalibrationFileStore(applicationContext)
+        if (!store.hasPendingApplyPrompt()) return
+        val summary = store.loadLatestSummary() ?: run {
+            store.clearPendingApplyPrompt()
+            return
+        }
+        val current = configRepository.getConfig()
+        val path = store.calibrationDirPath()
+        val currentEarlyPeak = current.resolveEarlyFullThrottlePeakC()
+        val message = getString(
+            R.string.thermal_calibration_apply_message,
+            current.maxCpuTempC,
+            summary.recommendedMaxCpuTempC,
+            current.maxGpuTempC,
+            summary.recommendedMaxGpuTempC,
+            summary.recommendationNote,
+            path,
+            currentEarlyPeak,
+            summary.recommendedEarlyFullThrottlePeakC,
+        )
+        thermalCalibrationApplyDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.thermal_calibration_apply_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.thermal_calibration_apply_confirm) { _, _ ->
+                val updated = current.copy(
+                    maxCpuTempC = summary.recommendedMaxCpuTempC,
+                    maxGpuTempC = summary.recommendedMaxGpuTempC,
+                    earlyFullThrottlePeakC = summary.recommendedEarlyFullThrottlePeakC,
+                )
+                configRepository.saveConfig(updated)
+                store.clearPendingApplyPrompt()
+                Toast.makeText(this, R.string.config_saved, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.thermal_calibration_apply_dismiss) { _, _ ->
+                store.clearPendingApplyPrompt()
+            }
+            .setOnDismissListener { thermalCalibrationApplyDialog = null }
+            .show()
     }
 
     override fun onStart() {
@@ -836,10 +948,20 @@ class MainActivity : AppCompatActivity() {
             connection,
             Context.BIND_AUTO_CREATE
         )
+        val calibrationFilter = IntentFilter(ThermalCalibrationConstants.ACTION_SUMMARY_READY)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(calibrationSummaryReceiver, calibrationFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(calibrationSummaryReceiver, calibrationFilter)
+        }
     }
 
     override fun onStop() {
         super.onStop()
+        try {
+            unregisterReceiver(calibrationSummaryReceiver)
+        } catch (_: IllegalArgumentException) { }
         stopRainBackdrop()
         if (!glViewPaused) {
             binding.digitalRainGlView.onPause()
@@ -1751,18 +1873,36 @@ class MainActivity : AppCompatActivity() {
         updateLifetimePanel2Ui()
         updateStratumJsonPanels()
         val config = configRepository.getConfig()
-        if (config.autoTuningByBatteryTemp && service != null) {
+        val anyAutoTune = config.autoTuningByBatteryTemp ||
+            config.autoTuningByCpuTemp ||
+            config.autoTuningByGpuTemp
+        if (anyAutoTune && service != null) {
             binding.autoTuneBlock.visibility = View.VISIBLE
-            binding.autoTuneValue.text = "${service.getAutoTuningThrottleSleepMs() / 1000}"
-            val dir = service.getAutoTuningDirection()
+            val autoState = service.getAutoTuneUiState()
+            binding.autoTuneValue.text = "${autoState.displaySleepMs / 1000}"
+            val dir = autoState.directionForDisplay
             val color = when (dir) {
                 MiningForegroundService.AUTO_TUNING_DIRECTION_DECREASING -> ContextCompat.getColor(this, R.color.auto_tune_decreasing)
                 MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING -> ContextCompat.getColor(this, R.color.bitcoin_orange)
                 else -> ContextCompat.getColor(this, R.color.white)
             }
             binding.autoTuneValue.setTextColor(color)
+            val tagsVisible = autoState.activeTags.isNotEmpty()
+            if (tagsVisible) {
+                binding.autoTuneActiveTags.visibility = View.VISIBLE
+                binding.autoTuneActiveTags.text = autoState.activeTags.joinToString(" · ") { tag ->
+                    activeThrottleTagLabel(tag)
+                }
+            } else {
+                binding.autoTuneActiveTags.text = ""
+                binding.autoTuneActiveTags.visibility = View.GONE
+            }
+            binding.dashboardOverlayContent.post {
+                updateAutoTuneTagsOverlayPosition()
+            }
         } else {
             binding.autoTuneBlock.visibility = View.GONE
+            binding.autoTuneActiveTags.visibility = View.GONE
         }
         refreshBestDifficultyChart()
         refreshMandelbrotIfNeeded()
@@ -1865,6 +2005,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun activeThrottleTagLabel(tag: AutoTuneUiState.ActiveTag): String =
+        when (tag) {
+            AutoTuneUiState.ActiveTag.BATTERY -> getString(R.string.auto_tune_tag_battery)
+            AutoTuneUiState.ActiveTag.CPU_CLIFF -> getString(R.string.auto_tune_tag_cpu_cliff)
+            AutoTuneUiState.ActiveTag.CPU_EARLY -> getString(R.string.auto_tune_tag_cpu_early)
+            AutoTuneUiState.ActiveTag.GPU_CLIFF -> getString(R.string.auto_tune_tag_gpu_cliff)
+            AutoTuneUiState.ActiveTag.GPU_EARLY -> getString(R.string.auto_tune_tag_gpu_early)
+            AutoTuneUiState.ActiveTag.HASH -> getString(R.string.auto_tune_tag_hash)
+            AutoTuneUiState.ActiveTag.CPU_PCT -> getString(R.string.auto_tune_tag_cpu_pct)
+        }
+
     private fun updateLifetimeUi() {
         val p3 = page3Fragment?.pageBinding ?: return
         val s = statsRepository.getLifetimeStats()
@@ -1897,8 +2048,17 @@ class MainActivity : AppCompatActivity() {
             } else {
                 String.format(Locale.US, "%.1f °C", tempC)
             }
+            val causeLabel = when (statsRepository.getHeatStopCause()) {
+                HeatStopCause.BATTERY -> getString(R.string.heat_stop_cause_battery)
+                HeatStopCause.CPU -> getString(R.string.heat_stop_cause_cpu)
+                HeatStopCause.GPU -> getString(R.string.heat_stop_cause_gpu)
+                HeatStopCause.CPU_COOLDOWN -> getString(R.string.heat_stop_cause_cpu_cooldown)
+                HeatStopCause.GPU_COOLDOWN -> getString(R.string.heat_stop_cause_gpu_cooldown)
+                HeatStopCause.NONE -> ""
+            }
+            val causePart = if (causeLabel.isNotEmpty()) " ($causeLabel)" else ""
             p2.lifetimeHeatStopValue.text =
-                "$tempPart - ${NumberFormatUtils.formatElapsedDdHhMmSs(heatMs)}"
+                "$tempPart$causePart - ${NumberFormatUtils.formatElapsedDdHhMmSs(heatMs)}"
         }
 
         val resumeCount = statsRepository.getResumeAttemptCount()

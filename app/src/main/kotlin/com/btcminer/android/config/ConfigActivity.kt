@@ -1,8 +1,10 @@
 package com.btcminer.android.config
 
+import android.app.AlarmManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.content.ServiceConnection
 import android.net.Uri
 import android.os.PowerManager
@@ -18,6 +20,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.btcminer.android.AppLog
 import com.btcminer.android.R
 import com.btcminer.android.databinding.ActivityConfigBinding
+import com.btcminer.android.mining.AlarmScheduleHelper
+import com.btcminer.android.mining.DeviceTelemetryReader
 import com.btcminer.android.mining.MiningForegroundService
 import com.btcminer.android.util.BitcoinAddressValidator
 import com.btcminer.android.util.NumberFormatUtils
@@ -43,6 +47,7 @@ class ConfigActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.config_title)
 
+        DeviceTelemetryReader.discoverZones()
         loadConfig()
         binding.configSliderCores.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configCoresValue.text = "${value.toInt()}"
@@ -56,6 +61,12 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderBatteryTemp.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configBatteryTempValue.text = "${value.toInt()} °C"
         })
+        binding.configSliderCpuTemp.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
+            binding.configCpuTempValue.text = "${value.toInt()} °C"
+        })
+        binding.configSliderGpuTemp.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
+            binding.configGpuTempValue.text = "${value.toInt()} °C"
+        })
         binding.configSliderGpuLocalSizeX.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configGpuLocalSizeXValue.text = formatGpuLocalSizeLabel(value.toInt())
         })
@@ -67,6 +78,7 @@ class ConfigActivity : AppCompatActivity() {
         }
         binding.configGpuEnabled.setOnCheckedChangeListener { _, _ ->
             updateGpuControls()
+            applyComputeThermalControlsEnabled()
         }
         binding.configSliderGpuUtilization.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configGpuUtilizationValue.text = formatIntensityLabel(value.toInt())
@@ -83,12 +95,21 @@ class ConfigActivity : AppCompatActivity() {
         }
         binding.configPartialWakeLock.setOnCheckedChangeListener { _, _ ->
             updateAlarmSliderEnabled()
+            updateExactAlarmUi()
         }
+        binding.configUseLegacyAlarm.setOnCheckedChangeListener { _, _ ->
+            updateExactAlarmUi()
+        }
+        binding.configSliderAlarmWakeInterval.addOnChangeListener(Slider.OnChangeListener { _, _, _ ->
+            updateExactAlarmUi()
+        })
+        binding.configRequestExactAlarm.setOnClickListener { requestExactAlarmPermission() }
         binding.configSave.setOnClickListener { saveConfig() }
         binding.configSaveFloating.setOnClickListener { saveConfig() }
         binding.configResetCounters.setOnClickListener { showResetCountersDialog() }
         binding.configRequestBatteryExemption.setOnClickListener { requestBatteryExemption() }
         binding.configOpenBatteryOptimizationSettings.setOnClickListener { openBatteryOptimizationSettings() }
+        binding.configRunThermalCalibration.setOnClickListener { confirmAndRunThermalCalibration() }
         updateFloatingButtonVisibility()
         binding.configScroll.viewTreeObserver.addOnGlobalLayoutListener {
             updateFloatingButtonVisibility()
@@ -109,6 +130,48 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderAlarmWakeInterval.isEnabled = enabled
         binding.configAlarmWakeIntervalValue.isEnabled = enabled
         binding.configAlarmWakeIntervalLabel.isEnabled = enabled
+        binding.configUseLegacyAlarm.isEnabled = enabled
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateExactAlarmUi()
+    }
+
+    private fun needsExactAlarmForWakeConfig(): Boolean {
+        if (!binding.configPartialWakeLock.isChecked) return false
+        if (binding.configUseLegacyAlarm.isChecked) return false
+        return binding.configSliderAlarmWakeInterval.value.toInt() > 0
+    }
+
+    private fun updateExactAlarmUi() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !needsExactAlarmForWakeConfig()) {
+            binding.configExactAlarmHint.visibility = View.GONE
+            binding.configRequestExactAlarm.visibility = View.GONE
+            return
+        }
+        binding.configExactAlarmHint.visibility = View.VISIBLE
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val allowed = AlarmScheduleHelper.canScheduleExactAlarms(alarmManager)
+        binding.configRequestExactAlarm.visibility = if (allowed) View.GONE else View.VISIBLE
+    }
+
+    private fun requestExactAlarmPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (AlarmScheduleHelper.canScheduleExactAlarms(alarmManager)) {
+            Toast.makeText(this, R.string.config_exact_alarm_already_allowed, Toast.LENGTH_SHORT).show()
+            updateExactAlarmUi()
+            return
+        }
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).setData(Uri.parse("package:$packageName")),
+            )
+        } catch (e: Exception) {
+            AppLog.e("Config") { "requestExactAlarm: ${e.message}" }
+            Toast.makeText(this, R.string.config_request_exact_alarm, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun formatGpuLocalSizeLabel(localSizeX: Int): String =
@@ -121,6 +184,56 @@ class ConfigActivity : AppCompatActivity() {
         )
 
     private fun deviceMaxGpuLocalSizeX(): Int = GpuCapabilities.maxLocalSizeX()
+
+    private fun applyComputeThermalControlsEnabled() {
+        val cpuOk = DeviceTelemetryReader.hasCpuThermalControl()
+        val gpuOk = DeviceTelemetryReader.hasGpuThermalControl()
+        fun setBlockEnabled(
+            enabled: Boolean,
+            vararg views: View,
+        ) {
+            val alpha = if (enabled) 1f else 0.45f
+            for (v in views) {
+                v.isEnabled = enabled
+                v.alpha = alpha
+            }
+        }
+
+        setBlockEnabled(
+            cpuOk,
+            binding.configCpuTempSectionLabel,
+            binding.configSliderCpuTemp,
+            binding.configCpuTempValue,
+            binding.configAutoTuningCpuTemp,
+        )
+        setBlockEnabled(
+            gpuOk,
+            binding.configGpuTempSectionLabel,
+            binding.configSliderGpuTemp,
+            binding.configGpuTempValue,
+            binding.configAutoTuningGpuTemp,
+        )
+        binding.configComputeTempUnavailable.visibility =
+            if (cpuOk || gpuOk) View.GONE else View.VISIBLE
+        setBlockEnabled(
+            cpuOk || gpuOk,
+            binding.configThermalCalibrationDescription,
+            binding.configRunThermalCalibration,
+        )
+    }
+
+    private fun confirmAndRunThermalCalibration() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.thermal_calibration_confirm_title)
+            .setMessage(R.string.thermal_calibration_confirm_message)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                MiningForegroundService.startThermalCalibration(applicationContext)
+                startActivity(Intent(this, com.btcminer.android.MainActivity::class.java))
+                finish()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     private fun updateGpuControls() {
         val vulkanAvailable = GpuCapabilities.isVulkanAvailable()
@@ -250,6 +363,7 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderAlarmWakeInterval.value = alarmSec.toFloat()
         binding.configAlarmWakeIntervalValue.text = formatAlarmWakeIntervalLabel(alarmSec)
         updateAlarmSliderEnabled()
+        updateExactAlarmUi()
         val threadPriority = c.miningThreadPriority.coerceIn(MiningConfig.MINING_THREAD_PRIORITY_MIN, MiningConfig.MINING_THREAD_PRIORITY_MAX)
         binding.configSliderThreadPriority.value = threadPriority.toFloat()
         binding.configThreadPriorityValue.text = "$threadPriority"
@@ -261,6 +375,19 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderBatteryTemp.value = batteryTempC.toFloat()
         binding.configBatteryTempValue.text = "$batteryTempC °C"
         binding.configAutoTuningBatteryTemp.isChecked = c.autoTuningByBatteryTemp
+        binding.configSliderCpuTemp.valueFrom = MiningConfig.COMPUTE_TEMP_SLIDER_MIN.toFloat()
+        binding.configSliderCpuTemp.valueTo = MiningConfig.COMPUTE_TEMP_SLIDER_MAX.toFloat()
+        binding.configSliderGpuTemp.valueFrom = MiningConfig.COMPUTE_TEMP_SLIDER_MIN.toFloat()
+        binding.configSliderGpuTemp.valueTo = MiningConfig.COMPUTE_TEMP_SLIDER_MAX.toFloat()
+        val cpuTempC = MiningConfig.clampComputeTempC(c.maxCpuTempC)
+        binding.configSliderCpuTemp.value = cpuTempC.toFloat()
+        binding.configCpuTempValue.text = "$cpuTempC °C"
+        binding.configAutoTuningCpuTemp.isChecked = c.autoTuningByCpuTemp
+        val gpuTempC = MiningConfig.clampComputeTempC(c.maxGpuTempC)
+        binding.configSliderGpuTemp.value = gpuTempC.toFloat()
+        binding.configGpuTempValue.text = "$gpuTempC °C"
+        binding.configAutoTuningGpuTemp.isChecked = c.autoTuningByGpuTemp
+        applyComputeThermalControlsEnabled()
         binding.configHashrateTarget.editText?.setText(c.hashrateTargetHps?.toString() ?: "")
         binding.configCpuUsageTarget.editText?.setText(c.cpuUsageTargetPercent?.toString() ?: "")
         val maxCores = Runtime.getRuntime().availableProcessors()
@@ -386,6 +513,10 @@ class ConfigActivity : AppCompatActivity() {
             batteryTempFahrenheit = binding.configBatteryTempFahrenheit.isChecked,
             maxBatteryTempC = binding.configSliderBatteryTemp.value.toInt().coerceIn(1, MiningConfig.MAX_BATTERY_TEMP_C),
             autoTuningByBatteryTemp = binding.configAutoTuningBatteryTemp.isChecked,
+            maxCpuTempC = MiningConfig.clampComputeTempC(binding.configSliderCpuTemp.value.toInt()),
+            maxGpuTempC = MiningConfig.clampComputeTempC(binding.configSliderGpuTemp.value.toInt()),
+            autoTuningByCpuTemp = binding.configAutoTuningCpuTemp.isChecked,
+            autoTuningByGpuTemp = binding.configAutoTuningGpuTemp.isChecked,
             hashrateTargetHps = binding.configHashrateTarget.editText?.text?.toString()?.trim()?.toDoubleOrNull(),
             cpuUsageTargetPercent = binding.configCpuUsageTarget.editText?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(MiningConfig.CPU_USAGE_TARGET_MIN, MiningConfig.CPU_USAGE_TARGET_MAX),
             maxIntensityPercent = binding.configSliderIntensity.value.toInt().coerceIn(
