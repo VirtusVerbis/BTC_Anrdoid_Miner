@@ -205,9 +205,44 @@ object ComputeEarlyWarning {
     }
 
     /** When CPU early warning backs off, pull GPU sleep up by the same amount (capped). */
-    fun coupledGpuSleep(cpuEarlySleepMs: Long, gpuEarlyResult: StepResult): Long {
-        if (cpuEarlySleepMs <= 0L) return gpuEarlyResult.sleepMs
-        return maxOf(gpuEarlyResult.sleepMs, cpuEarlySleepMs.coerceAtMost(MiningForegroundService.THROTTLE_SLEEP_MS))
+    fun coupledGpuSleep(cpuEarlySleepMs: Long, gpuEarlyResult: StepResult): Long =
+        gpuEarlySleepMs(
+            cpuEarlySleepMs = cpuEarlySleepMs,
+            gpuEarlySleepMs = gpuEarlyResult.sleepMs,
+            gpuHealthy = false,
+        )
+
+    /**
+     * Skip mirroring CPU early onto GPU when [gpuHealthy]; otherwise max(cpu, gpu) capped at full cliff.
+     */
+    fun gpuEarlySleepMs(cpuEarlySleepMs: Long, gpuEarlySleepMs: Long, gpuHealthy: Boolean): Long {
+        if (gpuHealthy || cpuEarlySleepMs <= 0L) return gpuEarlySleepMs
+        return maxOf(
+            gpuEarlySleepMs,
+            cpuEarlySleepMs.coerceAtMost(MiningForegroundService.THROTTLE_SLEEP_MS),
+        )
+    }
+
+    fun isGpuHealthyForEarlyDecoupling(
+        gpuCliffControlTempC: Double,
+        maxGpuTempC: Int,
+        earlyGpu: StepResult,
+        gpuCurHz: Long?,
+        gpuMaxHz: Long?,
+    ): Boolean {
+        val maxThreshold = maxGpuTempC * MiningConfig.COMPUTE_GPU_HEALTHY_MAX_RATIO
+        if (gpuCliffControlTempC >= maxThreshold) return false
+        if (earlyGpu.outlierFullCliff) return false
+        if (earlyGpu.state.precursorSleepMs >= MiningConfig.COMPUTE_GPU_HEALTHY_MAX_PRECURSOR_MS) {
+            return false
+        }
+        if (gpuMaxHz != null && gpuMaxHz > 0L && gpuCurHz != null) {
+            val clkRatio = gpuCurHz.toDouble() / gpuMaxHz.toDouble()
+            if (clkRatio < MiningConfig.COMPUTE_GPU_HEALTHY_MIN_CLK_RATIO) {
+                return true
+            }
+        }
+        return true
     }
 
     internal fun peakCountsTowardStreak(

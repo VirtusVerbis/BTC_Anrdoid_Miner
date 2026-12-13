@@ -364,6 +364,7 @@ class MiningForegroundService : Service() {
             var laneCpuHybridDeferHunt: Boolean? = null
             var laneGpuHybridAllowFull: Boolean? = null
             var laneGpuHybridDeferHunt: Boolean? = null
+            var laneGpuEarlyCoupleSkip: Boolean? = null
             val earlyPeakC = config.resolveEarlyFullThrottlePeakC()
             if (thermalCalibrationActive && engine.isRunning()) {
                 maybeRunThermalCalibrationTick(config, tempC, tempTenthsC, totalHs)
@@ -439,17 +440,24 @@ class MiningForegroundService : Service() {
                     )
                     cpuEarlyWarningState = early.state
                     val cliffTemp = ComputeThermalControl.cliffControlTempC(cpuStats, top3)
+                    val cliffTempForThrottle = ComputeThermalControl.emaCliffControlTempC(
+                        cliffTemp,
+                        cpuThermalThrottleState.filteredCliffTempC,
+                    )
                     val cliffSleep = if (
                         DeviceTelemetryReader.hasCpuThermalControl()
                     ) {
+                        val throttlePrevious = cpuThermalThrottleState.copy(
+                            filteredCliffTempC = cliffTempForThrottle,
+                        )
                         val step = ComputeThermalControl.stepThermalThrottle(
-                            tempC = cliffTemp,
+                            tempC = cliffTempForThrottle,
                             userMaxC = config.maxCpuTempC,
                             autoTuningEnabled = config.autoTuningByCpuTemp,
-                            previous = cpuThermalThrottleState,
+                            previous = throttlePrevious,
                             hybrid = cpuHybrid,
                         )
-                        cpuThermalThrottleState = step.state
+                        cpuThermalThrottleState = step.state.copy(filteredCliffTempC = cliffTempForThrottle)
                         step.sleepForEngineMs
                     } else {
                         0L
@@ -495,6 +503,10 @@ class MiningForegroundService : Service() {
                     )
                     gpuEarlyWarningState = earlyGpu.state
                     val cliffTemp = ComputeThermalControl.cliffControlTempC(gpuStats, top3)
+                    val cliffTempForThrottle = ComputeThermalControl.emaCliffControlTempC(
+                        cliffTemp,
+                        gpuThermalThrottleState.filteredCliffTempC,
+                    )
                     val gpuHybrid = if (config.autoTuningByGpuTemp) {
                         ComputeHybridCliffGate.contextForGpu(gpuHybridGateState, gpuMhzSample, sessionElapsedMs)
                     } else {
@@ -505,14 +517,17 @@ class MiningForegroundService : Service() {
                         laneGpuHybridDeferHunt = it.deferHuntBandRamp
                     }
                     val cliffSleep = if (DeviceTelemetryReader.hasGpuThermalControl()) {
+                        val throttlePrevious = gpuThermalThrottleState.copy(
+                            filteredCliffTempC = cliffTempForThrottle,
+                        )
                         val step = ComputeThermalControl.stepThermalThrottle(
-                            tempC = cliffTemp,
+                            tempC = cliffTempForThrottle,
                             userMaxC = config.maxGpuTempC,
                             autoTuningEnabled = config.autoTuningByGpuTemp,
-                            previous = gpuThermalThrottleState,
+                            previous = throttlePrevious,
                             hybrid = gpuHybrid,
                         )
-                        gpuThermalThrottleState = step.state
+                        gpuThermalThrottleState = step.state.copy(filteredCliffTempC = cliffTempForThrottle)
                         step.sleepForEngineMs
                     } else {
                         0L
@@ -525,7 +540,19 @@ class MiningForegroundService : Service() {
                         userMaxC = config.maxGpuTempC,
                         autoTuningEnabled = config.autoTuningByGpuTemp,
                     )
-                    gpuEarlySleepMs = ComputeEarlyWarning.coupledGpuSleep(cpuEarlySleepMs, earlyGpu.copy(sleepMs = gpuEarlyEffective))
+                    val gpuHealthy = ComputeEarlyWarning.isGpuHealthyForEarlyDecoupling(
+                        gpuCliffControlTempC = cliffTemp,
+                        maxGpuTempC = config.maxGpuTempC,
+                        earlyGpu = earlyGpu.copy(sleepMs = gpuEarlyEffective),
+                        gpuCurHz = telemetrySnap.gpuCurHz,
+                        gpuMaxHz = telemetrySnap.gpuMaxHz,
+                    )
+                    laneGpuEarlyCoupleSkip = gpuHealthy
+                    gpuEarlySleepMs = ComputeEarlyWarning.gpuEarlySleepMs(
+                        cpuEarlySleepMs = cpuEarlySleepMs,
+                        gpuEarlySleepMs = gpuEarlyEffective,
+                        gpuHealthy = gpuHealthy,
+                    )
                     laneGpuEarlySleep = gpuEarlySleepMs
                     gpuThermalSleep = maxOf(cliffSleep, gpuEarlySleepMs)
                     gpuEarlyFullCliff = gpuThermalSleep >= THROTTLE_SLEEP_MS
@@ -655,6 +682,7 @@ class MiningForegroundService : Service() {
                 cpuHybridDeferHunt = laneCpuHybridDeferHunt,
                 gpuHybridAllowFull = laneGpuHybridAllowFull,
                 gpuHybridDeferHunt = laneGpuHybridDeferHunt,
+                gpuEarlyCoupleSkip = laneGpuEarlyCoupleSkip,
             )
             maybeLogThrottleUi(throttleLaneSnapshot, getAutoTuneUiState())
             publishThrottleState(config, cpuLaneSleepMs, gpuLaneSleepMs)
@@ -934,8 +962,14 @@ class MiningForegroundService : Service() {
             false -> "false"
             null -> "na"
         }
+        val couple = when (lanes.gpuEarlyCoupleSkip) {
+            true -> "skip"
+            false -> "follow"
+            null -> "na"
+        }
         return "cpuHybridAllow=${tri(lanes.cpuHybridAllowFull)} cpuHybridDeferHunt=${tri(lanes.cpuHybridDeferHunt)} " +
-            "gpuHybridAllow=${tri(lanes.gpuHybridAllowFull)} gpuHybridDeferHunt=${tri(lanes.gpuHybridDeferHunt)}"
+            "gpuHybridAllow=${tri(lanes.gpuHybridAllowFull)} gpuHybridDeferHunt=${tri(lanes.gpuHybridDeferHunt)} " +
+            "gpuCouple=$couple"
     }
 
     override fun onCreate() {
@@ -1983,6 +2017,7 @@ class MiningForegroundService : Service() {
         val cpuHybridDeferHunt: Boolean? = null,
         val gpuHybridAllowFull: Boolean? = null,
         val gpuHybridDeferHunt: Boolean? = null,
+        val gpuEarlyCoupleSkip: Boolean? = null,
     )
 
     private fun trimLevelName(level: Int): String = when (level) {

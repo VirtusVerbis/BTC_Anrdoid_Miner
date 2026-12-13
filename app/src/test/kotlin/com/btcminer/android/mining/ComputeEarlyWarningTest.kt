@@ -85,14 +85,66 @@ class ComputeEarlyWarningTest {
 
     @Test
     fun coupledGpuSleep_followsCpu() {
-        val gpu = ComputeEarlyWarning.StepResult(
+        assertEquals(
+            60_000L,
+            ComputeEarlyWarning.gpuEarlySleepMs(
+                cpuEarlySleepMs = 60_000L,
+                gpuEarlySleepMs = 30_000L,
+                gpuHealthy = false,
+            ),
+        )
+    }
+
+    @Test
+    fun gpuEarlySleepMs_healthy_skipsCpuMirror() {
+        assertEquals(
+            1_000L,
+            ComputeEarlyWarning.gpuEarlySleepMs(
+                cpuEarlySleepMs = 60_000L,
+                gpuEarlySleepMs = 1_000L,
+                gpuHealthy = true,
+            ),
+        )
+    }
+
+    @Test
+    fun isGpuHealthyForEarlyDecoupling_falseWhenNearMaxTemp() {
+        val early = ComputeEarlyWarning.StepResult(
             state = ComputeEarlyWarning.State(),
-            sleepMs = 30_000L,
+            sleepMs = 0L,
             atFullCliff = false,
-            precursorActive = true,
+            precursorActive = false,
             outlierFullCliff = false,
         )
-        assertEquals(60_000L, ComputeEarlyWarning.coupledGpuSleep(60_000L, gpu))
+        assertFalse(
+            ComputeEarlyWarning.isGpuHealthyForEarlyDecoupling(
+                gpuCliffControlTempC = 70.0,
+                maxGpuTempC = 75,
+                earlyGpu = early,
+                gpuCurHz = 900_000_000L,
+                gpuMaxHz = 1_100_000_000L,
+            ),
+        )
+    }
+
+    @Test
+    fun isGpuHealthyForEarlyDecoupling_trueWhenCoolAndLowClk() {
+        val early = ComputeEarlyWarning.StepResult(
+            state = ComputeEarlyWarning.State(),
+            sleepMs = 0L,
+            atFullCliff = false,
+            precursorActive = false,
+            outlierFullCliff = false,
+        )
+        assertTrue(
+            ComputeEarlyWarning.isGpuHealthyForEarlyDecoupling(
+                gpuCliffControlTempC = 50.0,
+                maxGpuTempC = 75,
+                earlyGpu = early,
+                gpuCurHz = 222_000_000L,
+                gpuMaxHz = 1_100_000_000L,
+            ),
+        )
     }
 
     @Test

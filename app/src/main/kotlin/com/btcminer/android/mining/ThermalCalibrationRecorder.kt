@@ -88,7 +88,11 @@ class ThermalCalibrationRecorder(
             shadowCpuEmergencyState = emergency.state
             wouldStopCpu = emergency.shouldStop
             val top3 = ComputeThermalControl.top3MeanForDomain(snap, ComputeThermalControl.Domain.CPU)
-            val cliffTemp = ComputeThermalControl.cliffControlTempC(cpuStats, top3)
+            val cliffTempRaw = ComputeThermalControl.cliffControlTempC(cpuStats, top3)
+            val cliffTemp = ComputeThermalControl.emaCliffControlTempC(
+                cliffTempRaw,
+                shadowCpuThrottleState.filteredCliffTempC,
+            )
             val early = ComputeEarlyWarning.stepCpu(
                 stats = cpuStats,
                 top3MeanC = top3,
@@ -99,13 +103,14 @@ class ThermalCalibrationRecorder(
                 earlyFullThrottlePeakC = earlyPeakC,
             )
             shadowCpuEarlyState = early.state
+            val cpuThrottlePrevious = shadowCpuThrottleState.copy(filteredCliffTempC = cliffTemp)
             val step = ComputeThermalControl.stepThermalThrottle(
                 tempC = cliffTemp,
                 userMaxC = config.maxCpuTempC,
                 autoTuningEnabled = config.autoTuningByCpuTemp,
-                previous = shadowCpuThrottleState,
+                previous = cpuThrottlePrevious,
             )
-            shadowCpuThrottleState = step.state
+            shadowCpuThrottleState = step.state.copy(filteredCliffTempC = cliffTemp)
             cpuEarlySleepMs = ComputeEarlyWarning.effectiveEarlySleepMs(
                 step = early,
                 cliffSleepMs = step.sleepForEngineMs,
@@ -123,7 +128,11 @@ class ThermalCalibrationRecorder(
             shadowGpuEmergencyState = emergency.state
             wouldStopGpu = emergency.shouldStop
             val top3 = ComputeThermalControl.top3MeanForDomain(snap, ComputeThermalControl.Domain.GPU)
-            val cliffTemp = ComputeThermalControl.cliffControlTempC(gpuStats, top3)
+            val cliffTempRaw = ComputeThermalControl.cliffControlTempC(gpuStats, top3)
+            val cliffTemp = ComputeThermalControl.emaCliffControlTempC(
+                cliffTempRaw,
+                shadowGpuThrottleState.filteredCliffTempC,
+            )
             val earlyGpu = ComputeEarlyWarning.stepGpu(
                 stats = gpuStats,
                 top3MeanC = top3,
@@ -132,13 +141,14 @@ class ThermalCalibrationRecorder(
                 earlyFullThrottlePeakC = earlyPeakC,
             )
             shadowGpuEarlyState = earlyGpu.state
+            val gpuThrottlePrevious = shadowGpuThrottleState.copy(filteredCliffTempC = cliffTemp)
             val step = ComputeThermalControl.stepThermalThrottle(
                 tempC = cliffTemp,
                 userMaxC = config.maxGpuTempC,
                 autoTuningEnabled = config.autoTuningByGpuTemp,
-                previous = shadowGpuThrottleState,
+                previous = gpuThrottlePrevious,
             )
-            shadowGpuThrottleState = step.state
+            shadowGpuThrottleState = step.state.copy(filteredCliffTempC = cliffTemp)
             val gpuEarlyEffective = ComputeEarlyWarning.effectiveEarlySleepMs(
                 step = earlyGpu,
                 cliffSleepMs = step.sleepForEngineMs,
@@ -146,9 +156,17 @@ class ThermalCalibrationRecorder(
                 userMaxC = config.maxGpuTempC,
                 autoTuningEnabled = config.autoTuningByGpuTemp,
             )
-            val gpuEarlySleep = ComputeEarlyWarning.coupledGpuSleep(
-                cpuEarlySleepMs,
-                earlyGpu.copy(sleepMs = gpuEarlyEffective),
+            val gpuHealthy = ComputeEarlyWarning.isGpuHealthyForEarlyDecoupling(
+                gpuCliffControlTempC = cliffTemp,
+                maxGpuTempC = config.maxGpuTempC,
+                earlyGpu = earlyGpu.copy(sleepMs = gpuEarlyEffective),
+                gpuCurHz = snap.gpuCurHz,
+                gpuMaxHz = snap.gpuMaxHz,
+            )
+            val gpuEarlySleep = ComputeEarlyWarning.gpuEarlySleepMs(
+                cpuEarlySleepMs = cpuEarlySleepMs,
+                gpuEarlySleepMs = gpuEarlyEffective,
+                gpuHealthy = gpuHealthy,
             )
             val combined = maxOf(step.sleepForEngineMs, gpuEarlySleep)
             wouldThrottleGpu = combined > 0L || step.state.lastThrottleActive || earlyGpu.precursorActive

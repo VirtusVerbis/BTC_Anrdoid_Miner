@@ -19,6 +19,8 @@ object ComputeThermalControl {
         val lastThrottleActive: Boolean = false,
         /** Consecutive 1 Hz ticks with control temp at/above user max (auto-tune full-cliff sustain). */
         val atMaxStreak: Int = 0,
+        /** Smoothed cliff control temp for auto-tune stepping only. */
+        val filteredCliffTempC: Double? = null,
     )
 
     data class ThermalThrottleStepResult(
@@ -79,6 +81,14 @@ object ComputeThermalControl {
     /** Temperature for operating cliff and auto-tune (asymmetric core phones). */
     fun cliffControlTempC(stats: DomainTempStats, top3MeanC: Double): Double =
         maxOf(stats.avgC, top3MeanC.takeIf { it.isFinite() } ?: stats.avgC)
+
+    /** Exponential moving average of cliff control temp (spike guard for auto-tune). */
+    fun emaCliffControlTempC(rawC: Double, previousFiltered: Double?): Double {
+        if (!rawC.isFinite()) return previousFiltered?.takeIf { it.isFinite() } ?: rawC
+        val prev = previousFiltered?.takeIf { it.isFinite() } ?: return rawC
+        val alpha = MiningConfig.COMPUTE_CLIFF_CONTROL_TEMP_EMA_ALPHA
+        return alpha * rawC + (1.0 - alpha) * prev
+    }
 
     /** Peak across zones (treemap). */
     fun controlTempC(snapshot: DeviceTelemetryReader.Snapshot, domain: Domain): Double? =
@@ -159,11 +169,14 @@ object ComputeThermalControl {
                     sleepMs = tuning.throttleSleepMs
                     engineSleep = tuning.throttleSleepMs
                     direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
-                } else {
+                } else if (atMaxStreak >= MiningConfig.COMPUTE_CLIFF_RAMP_STEP_UP_MIN_STREAK) {
                     val cap = if (allowFull) tuning.sleepMaxMs else (tuning.throttleSleepMs - 1L).coerceAtLeast(0L)
                     sleepMs = (sleepMs + tuning.stepUpMs).coerceIn(0L, cap)
                     engineSleep = sleepMs
                     direction = MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING
+                } else {
+                    engineSleep = sleepMs
+                    direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
                 }
             }
             tempC < targetLo -> {
@@ -201,7 +214,13 @@ object ComputeThermalControl {
         }
 
         return ThermalThrottleStepResult(
-            state = ThermalThrottleState(sleepMs, direction, throttleActive, atMaxStreak),
+            state = ThermalThrottleState(
+                throttleSleepMs = sleepMs,
+                direction = direction,
+                lastThrottleActive = throttleActive,
+                atMaxStreak = atMaxStreak,
+                filteredCliffTempC = previous.filteredCliffTempC,
+            ),
             sleepForEngineMs = engineSleep,
         )
     }

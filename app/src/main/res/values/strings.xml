@@ -125,7 +125,7 @@
     <string name="thermal_calibration_notification_starting">Thermal calibration starting…</string>
     <string name="thermal_calibration_notification">Thermal calibration %1$d:%2$02d left</string>
     <string name="thermal_calibration_complete">Thermal calibration finished. Open the app to review recommended caps.</string>
-    <string name="thermal_calibration_apply_title">Apply recommended CPU/GPU max temps?</string>
+    <string name="thermal_calibration_apply_title">Apply recommended CPU/GPU temps and early peak?</string>
     <string name="thermal_calibration_apply_message">CPU max: %1$d → %2$d °C\nGPU max: %3$d → %4$d °C\nEarly outlier peak: %7$d → %8$d °C\n\n%5$s\n\nLogs: %6$s</string>
     <string name="thermal_calibration_apply_confirm">Apply</string>
     <string name="thermal_calibration_apply_dismiss">Not now</string>

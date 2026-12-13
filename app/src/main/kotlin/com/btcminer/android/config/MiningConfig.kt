@@ -128,6 +128,15 @@ data class MiningConfig(
          */
         const val COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS = 4
 
+        /**
+         * Consecutive 1 Hz ticks at/above user max before cliff ramp +[stepUpMs] (full cliff uses
+         * [COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS]).
+         */
+        const val COMPUTE_CLIFF_RAMP_STEP_UP_MIN_STREAK = 2
+
+        /** EMA weight for raw [ComputeThermalControl.cliffControlTempC] fed into cliff auto-tune (0–1). */
+        const val COMPUTE_CLIFF_CONTROL_TEMP_EMA_ALPHA = 0.35
+
         /** °C below auto-tune targetLo; at/below this extra margin, cliff sleep decays faster. */
         const val COMPUTE_AUTO_TUNE_FAST_DECAY_MARGIN_C = 5.0
 
@@ -152,6 +161,18 @@ data class MiningConfig(
          * defer temp-only +1 s/s ramp (MHz still has headroom).
          */
         const val COMPUTE_HYBRID_HUNT_MIN_CUR_RATIO = 0.85
+
+        /** GPU cliff control temp below userMax × this → eligible to skip CPU→GPU early coupling. */
+        const val COMPUTE_GPU_HEALTHY_MAX_RATIO = 0.92
+
+        /**
+         * When GPU cur/max is readable and below this, SoC already limited GPU — skip CPU early mirror.
+         * When at/above this, GPU still has clock headroom for the temp/early checks.
+         */
+        const val COMPUTE_GPU_HEALTHY_MIN_CLK_RATIO = 0.75
+
+        /** GPU precursor sleep at/above this → not healthy (apply CPU coupling). */
+        const val COMPUTE_GPU_HEALTHY_MAX_PRECURSOR_MS = 1_000L
 
         /** Re-read throttle policy every slice while workers sleep (avoids sticky long sleep). */
         const val THROTTLE_ENGINE_SLICE_MS = 1_000L

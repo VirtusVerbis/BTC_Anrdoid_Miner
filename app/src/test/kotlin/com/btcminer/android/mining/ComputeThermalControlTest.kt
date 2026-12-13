@@ -46,6 +46,23 @@ class ComputeThermalControlTest {
     }
 
     @Test
+    fun emaCliffControlTempC_dampensSingleSpike() {
+        val prev = 45.0
+        val filtered = ComputeThermalControl.emaCliffControlTempC(80.0, prev)
+        assertTrue(filtered < 75.0)
+        assertTrue(filtered > prev)
+    }
+
+    @Test
+    fun emaCliffControlTempC_tracksSustainedRise() {
+        var filtered = ComputeThermalControl.emaCliffControlTempC(70.0, null)
+        repeat(10) {
+            filtered = ComputeThermalControl.emaCliffControlTempC(72.0, filtered)
+        }
+        assertTrue(filtered >= 71.0)
+    }
+
+    @Test
     fun cliffControlTempC_usesMaxOfAvgAndTop3() {
         val stats = ComputeThermalControl.DomainTempStats(avgC = 65.0, peakC = 70.0)
         assertEquals(96.0, ComputeThermalControl.cliffControlTempC(stats, 96.0), 0.001)
@@ -94,6 +111,22 @@ class ComputeThermalControlTest {
         )
         assertEquals(1_000L, r.state.throttleSleepMs)
         assertEquals(MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING, r.state.direction)
+    }
+
+    @Test
+    fun autoTune_atMax_singleTickDoesNotRamp() {
+        val userMax = 75
+        val prev = ComputeThermalControl.ThermalThrottleState(throttleSleepMs = 5_000L)
+        val r = ComputeThermalControl.stepThermalThrottle(
+            tempC = userMax.toDouble(),
+            userMaxC = userMax,
+            autoTuningEnabled = true,
+            previous = prev,
+            tuning = tuning,
+        )
+        assertEquals(5_000L, r.sleepForEngineMs)
+        assertEquals(1, r.state.atMaxStreak)
+        assertEquals(MiningForegroundService.AUTO_TUNING_DIRECTION_NONE, r.state.direction)
     }
 
     @Test
