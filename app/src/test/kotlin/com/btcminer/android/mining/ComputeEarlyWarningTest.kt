@@ -190,6 +190,51 @@ class ComputeEarlyWarningTest {
     }
 
     @Test
+    fun stepGpu_osCapDrop_rampsSleepAfterBaselineWindow() {
+        val stats = ComputeThermalControl.DomainTempStats(avgC = 55.0, peakC = 58.0)
+        val baselineHz = 1_100_000_000L
+        val droppedHz = (baselineHz * 0.85).toLong()
+        var state = ComputeEarlyWarning.State(
+            sessionStartedAtMs = 1L,
+            sessionGpuMaxHzBaseline = baselineHz,
+        )
+        val afterBaselineMs = MiningConfig.COMPUTE_OS_CAP_BASELINE_MS + 5_000L
+        val r = ComputeEarlyWarning.stepGpu(
+            stats = stats,
+            top3MeanC = 56.0,
+            userMaxC = 75,
+            gpuMaxHz = droppedHz,
+            nowMs = afterBaselineMs,
+            previous = state,
+            fullThrottleMs = fullMs,
+        )
+        assertEquals(MiningForegroundService.AUTO_TUNING_STEP_UP_MS, r.state.osCapSleepMs)
+        assertTrue(r.precursorActive)
+    }
+
+    @Test
+    fun stepGpu_osCapRecovery_decaysSleep() {
+        val stats = ComputeThermalControl.DomainTempStats(avgC = 55.0, peakC = 58.0)
+        val baselineHz = 1_100_000_000L
+        var state = ComputeEarlyWarning.State(
+            sessionStartedAtMs = 1L,
+            sessionGpuMaxHzBaseline = baselineHz,
+            osCapSleepMs = 3_000L,
+        )
+        val afterBaselineMs = MiningConfig.COMPUTE_OS_CAP_BASELINE_MS + 5_000L
+        val r = ComputeEarlyWarning.stepGpu(
+            stats = stats,
+            top3MeanC = 56.0,
+            userMaxC = 75,
+            gpuMaxHz = baselineHz,
+            nowMs = afterBaselineMs,
+            previous = state,
+            fullThrottleMs = fullMs,
+        )
+        assertEquals(0L, r.state.osCapSleepMs)
+    }
+
+    @Test
     fun glitch_singleHotPeak_doesNotAdvanceOutlierStreak() {
         val stats = ComputeThermalControl.DomainTempStats(avgC = 60.0, peakC = 101.0)
         val r = ComputeEarlyWarning.stepCpu(

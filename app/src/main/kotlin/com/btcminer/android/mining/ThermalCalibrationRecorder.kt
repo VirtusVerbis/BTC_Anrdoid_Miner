@@ -137,6 +137,8 @@ class ThermalCalibrationRecorder(
                 stats = gpuStats,
                 top3MeanC = top3,
                 userMaxC = config.maxGpuTempC,
+                gpuMaxHz = snap.gpuMaxHz,
+                nowMs = nowMs,
                 previous = shadowGpuEarlyState,
                 earlyFullThrottlePeakC = earlyPeakC,
             )

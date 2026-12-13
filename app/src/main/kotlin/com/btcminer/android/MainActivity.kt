@@ -54,6 +54,7 @@ import com.btcminer.android.mining.hasFiniteTelemetryValues
 import com.btcminer.android.mining.HashRateDisplay
 import com.btcminer.android.mining.MiningConstraints
 import com.btcminer.android.mining.MiningForegroundService
+import com.btcminer.android.mining.ThermalCalibrationApply
 import com.btcminer.android.mining.ThermalCalibrationConstants
 import com.btcminer.android.mining.ThermalCalibrationFileStore
 import com.btcminer.android.mining.BestDifficultyChartEvent
@@ -901,29 +902,64 @@ class MainActivity : AppCompatActivity() {
         val current = configRepository.getConfig()
         val path = store.calibrationDirPath()
         val currentEarlyPeak = current.resolveEarlyFullThrottlePeakC()
-        val message = getString(
-            R.string.thermal_calibration_apply_message,
-            current.maxCpuTempC,
-            summary.recommendedMaxCpuTempC,
+        val applyAllGpuMax = ThermalCalibrationApply.resolveGpuMaxAfterApply(
             current.maxGpuTempC,
             summary.recommendedMaxGpuTempC,
-            summary.recommendationNote,
-            path,
-            currentEarlyPeak,
-            summary.recommendedEarlyFullThrottlePeakC,
         )
+        val message = buildString {
+            append(
+                getString(
+                    R.string.thermal_calibration_apply_message,
+                    current.maxCpuTempC,
+                    summary.recommendedMaxCpuTempC,
+                    current.maxGpuTempC,
+                    summary.recommendedMaxGpuTempC,
+                    summary.recommendationNote,
+                    path,
+                    currentEarlyPeak,
+                    summary.recommendedEarlyFullThrottlePeakC,
+                ),
+            )
+            append("\n\n")
+            append(getString(R.string.thermal_calibration_apply_early_peak_note))
+            if (summary.recommendedMaxGpuTempC < current.maxGpuTempC) {
+                append("\n")
+                append(
+                    getString(
+                        R.string.thermal_calibration_apply_gpu_not_lowered,
+                        current.maxGpuTempC,
+                        applyAllGpuMax,
+                    ),
+                )
+            }
+        }
+        fun saveCpuAndEarly() {
+            val updated = current.copy(
+                maxCpuTempC = summary.recommendedMaxCpuTempC,
+                earlyFullThrottlePeakC = summary.recommendedEarlyFullThrottlePeakC,
+            )
+            configRepository.saveConfig(updated)
+            store.clearPendingApplyPrompt()
+            Toast.makeText(this, R.string.config_saved, Toast.LENGTH_SHORT).show()
+        }
+        fun saveAllCaps() {
+            val updated = current.copy(
+                maxCpuTempC = summary.recommendedMaxCpuTempC,
+                maxGpuTempC = applyAllGpuMax,
+                earlyFullThrottlePeakC = summary.recommendedEarlyFullThrottlePeakC,
+            )
+            configRepository.saveConfig(updated)
+            store.clearPendingApplyPrompt()
+            Toast.makeText(this, R.string.config_saved, Toast.LENGTH_SHORT).show()
+        }
         thermalCalibrationApplyDialog = AlertDialog.Builder(this)
             .setTitle(R.string.thermal_calibration_apply_title)
             .setMessage(message)
-            .setPositiveButton(R.string.thermal_calibration_apply_confirm) { _, _ ->
-                val updated = current.copy(
-                    maxCpuTempC = summary.recommendedMaxCpuTempC,
-                    maxGpuTempC = summary.recommendedMaxGpuTempC,
-                    earlyFullThrottlePeakC = summary.recommendedEarlyFullThrottlePeakC,
-                )
-                configRepository.saveConfig(updated)
-                store.clearPendingApplyPrompt()
-                Toast.makeText(this, R.string.config_saved, Toast.LENGTH_SHORT).show()
+            .setPositiveButton(R.string.thermal_calibration_apply_cpu_early) { _, _ ->
+                saveCpuAndEarly()
+            }
+            .setNeutralButton(R.string.thermal_calibration_apply_all_caps) { _, _ ->
+                saveAllCaps()
             }
             .setNegativeButton(R.string.thermal_calibration_apply_dismiss) { _, _ ->
                 store.clearPendingApplyPrompt()
@@ -2014,6 +2050,7 @@ class MainActivity : AppCompatActivity() {
             AutoTuneUiState.ActiveTag.GPU_EARLY -> getString(R.string.auto_tune_tag_gpu_early)
             AutoTuneUiState.ActiveTag.HASH -> getString(R.string.auto_tune_tag_hash)
             AutoTuneUiState.ActiveTag.CPU_PCT -> getString(R.string.auto_tune_tag_cpu_pct)
+            AutoTuneUiState.ActiveTag.CPU_PKG -> getString(R.string.auto_tune_tag_cpu_pkg)
         }
 
     private fun updateLifetimeUi() {

@@ -26,6 +26,7 @@ data class AutoTuneUiState(
         GPU_EARLY,
         HASH,
         CPU_PCT,
+        CPU_PKG,
     }
 
     companion object {

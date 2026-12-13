@@ -174,6 +174,12 @@ data class MiningConfig(
         /** GPU precursor sleep at/above this → not healthy (apply CPU coupling). */
         const val COMPUTE_GPU_HEALTHY_MAX_PRECURSOR_MS = 1_000L
 
+        /** GPU cur/max below this with healthy zones → package-balanced CPU backoff may activate. */
+        const val COMPUTE_PACKAGE_GPU_CLK_STRESS_RATIO = 0.45
+
+        /** Hysteresis: release package backoff when cur/max rises above this. */
+        const val COMPUTE_PACKAGE_GPU_CLK_RECOVER_RATIO = 0.55
+
         /** Re-read throttle policy every slice while workers sleep (avoids sticky long sleep). */
         const val THROTTLE_ENGINE_SLICE_MS = 1_000L
 

@@ -125,9 +125,12 @@
     <string name="thermal_calibration_notification_starting">Thermal calibration starting…</string>
     <string name="thermal_calibration_notification">Thermal calibration %1$d:%2$02d left</string>
     <string name="thermal_calibration_complete">Thermal calibration finished. Open the app to review recommended caps.</string>
-    <string name="thermal_calibration_apply_title">Apply recommended CPU/GPU temps and early peak?</string>
-    <string name="thermal_calibration_apply_message">CPU max: %1$d → %2$d °C\nGPU max: %3$d → %4$d °C\nEarly outlier peak: %7$d → %8$d °C\n\n%5$s\n\nLogs: %6$s</string>
-    <string name="thermal_calibration_apply_confirm">Apply</string>
+    <string name="thermal_calibration_apply_title">Apply calibration recommendations?</string>
+    <string name="thermal_calibration_apply_message">CPU max: %1$d → %2$d °C\nGPU max: %3$d → %4$d °C (profile)\nEarly outlier peak: %7$d → %8$d °C\n\n%5$s\n\nLogs: %6$s</string>
+    <string name="thermal_calibration_apply_early_peak_note">Early outlier peak is a global hot-zone threshold (°C), not battery temperature.</string>
+    <string name="thermal_calibration_apply_gpu_not_lowered">“Apply all caps” never lowers GPU max below your current %1$d °C (would set %2$d °C).</string>
+    <string name="thermal_calibration_apply_cpu_early">Apply CPU &amp; early peak</string>
+    <string name="thermal_calibration_apply_all_caps">Apply all caps</string>
     <string name="thermal_calibration_apply_dismiss">Not now</string>
     <string name="config_hashrate_target">Hashrate target (H/s)</string>
     <string name="config_hashrate_target_hint">e.g. 100. Leave empty for no throttle</string>
@@ -152,6 +155,7 @@
     <string name="auto_tune_tag_gpu_early">GPU early</string>
     <string name="auto_tune_tag_hash">Hash</string>
     <string name="auto_tune_tag_cpu_pct">CPU%</string>
+    <string name="auto_tune_tag_cpu_pkg">CPU pkg</string>
     <string name="overheat_banner_message">Mining was stopped due to overheat</string>
     <string name="overheat_banner_dismiss">Dismiss</string>
     <string name="config_cores_used">CPU Cores</string>

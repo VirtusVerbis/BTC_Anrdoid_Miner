@@ -15,6 +15,7 @@ object ComputeEarlyWarning {
         val osCapSustainTicks: Int = 0,
         val osCapSleepMs: Long = 0L,
         val sessionCpuMaxKhzBaseline: Long? = null,
+        val sessionGpuMaxHzBaseline: Long? = null,
         val sessionStartedAtMs: Long = 0L,
     )
 
@@ -162,14 +163,27 @@ object ComputeEarlyWarning {
         stats: ComputeThermalControl.DomainTempStats,
         top3MeanC: Double,
         userMaxC: Int,
+        gpuMaxHz: Long?,
+        nowMs: Long,
         previous: State,
         fullThrottleMs: Long = MiningForegroundService.THROTTLE_SLEEP_MS,
         earlyFullThrottlePeakC: Int = MiningConfig.COMPUTE_EARLY_FULL_THROTTLE_PEAK_C,
     ): StepResult {
+        var state = previous
+        if (state.sessionStartedAtMs == 0L) {
+            state = state.copy(sessionStartedAtMs = nowMs)
+        }
+        val sessionAgeMs = nowMs - state.sessionStartedAtMs
+        if (sessionAgeMs <= MiningConfig.COMPUTE_OS_CAP_BASELINE_MS && gpuMaxHz != null) {
+            val baseline = state.sessionGpuMaxHzBaseline
+            val newBaseline = if (baseline == null) gpuMaxHz else maxOf(baseline, gpuMaxHz)
+            state = state.copy(sessionGpuMaxHzBaseline = newBaseline)
+        }
+
         val precursorBand = top3PrecursorBand(top3MeanC, userMaxC)
         val spreadPrecursor = spreadPrecursorActive(stats, userMaxC)
 
-        var precursorSleep = previous.precursorSleepMs
+        var precursorSleep = state.precursorSleepMs
         if (precursorBand || spreadPrecursor) {
             precursorSleep = (precursorSleep + MiningConfig.COMPUTE_EARLY_PRECURSOR_STEP_MS)
                 .coerceAtMost(MiningConfig.COMPUTE_EARLY_PRECURSOR_MAX_MS)
@@ -179,27 +193,52 @@ object ComputeEarlyWarning {
         }
 
         val peakThreshold = earlyFullThrottlePeakC.toDouble()
-        val recentBits = ((previous.recentPeakHardBits shl 1) or if (stats.peakC >= peakThreshold) 1 else 0) and 0b111
+        val peakHardThisTick = stats.peakC >= peakThreshold
+        val recentBits = ((state.recentPeakHardBits shl 1) or if (peakHardThisTick) 1 else 0) and 0b111
         val peakCounts = peakCountsTowardStreak(stats, recentBits, peakThreshold)
         val isOutlier = stats.peakC >= peakThreshold &&
             (stats.peakC - stats.avgC) >= MiningConfig.COMPUTE_OUTLIER_DELTA_C
         val outlierPeakStreak = if (isOutlier && peakCounts) {
-            previous.outlierPeakStreak + 1
+            state.outlierPeakStreak + 1
         } else {
             0
         }
         val outlierFullCliff = outlierPeakStreak >= MiningConfig.COMPUTE_EARLY_OUTLIER_PEAK_SECONDS
-        val sleepMs = if (outlierFullCliff) fullThrottleMs else precursorSleep
+
+        var osCapSleep = state.osCapSleepMs
+        var osCapSustain = state.osCapSustainTicks
+        val baselineHz = state.sessionGpuMaxHzBaseline
+        if (baselineHz != null && gpuMaxHz != null && sessionAgeMs > MiningConfig.COMPUTE_OS_CAP_BASELINE_MS) {
+            val threshold = (baselineHz * (1.0 - MiningConfig.COMPUTE_OS_CAP_DROP_FRACTION)).toLong()
+            if (gpuMaxHz <= threshold) {
+                osCapSustain++
+                osCapSleep = (osCapSleep + MiningForegroundService.AUTO_TUNING_STEP_UP_MS)
+                    .coerceAtMost(fullThrottleMs)
+            } else {
+                osCapSustain = 0
+                osCapSleep = (osCapSleep - MiningForegroundService.AUTO_TUNING_STEP_DOWN_MS).coerceAtLeast(0L)
+            }
+        }
+
+        val sleepMs = when {
+            outlierFullCliff -> fullThrottleMs
+            else -> maxOf(precursorSleep, osCapSleep)
+        }
+        val atFullCliff = outlierFullCliff || sleepMs >= fullThrottleMs
+
+        state = state.copy(
+            precursorSleepMs = precursorSleep,
+            outlierPeakStreak = outlierPeakStreak,
+            recentPeakHardBits = recentBits,
+            osCapSustainTicks = osCapSustain,
+            osCapSleepMs = osCapSleep,
+        )
 
         return StepResult(
-            state = previous.copy(
-                precursorSleepMs = precursorSleep,
-                outlierPeakStreak = outlierPeakStreak,
-                recentPeakHardBits = recentBits,
-            ),
+            state = state,
             sleepMs = sleepMs,
-            atFullCliff = outlierFullCliff,
-            precursorActive = precursorBand || spreadPrecursor,
+            atFullCliff = atFullCliff,
+            precursorActive = precursorBand || spreadPrecursor || osCapSleep > 0L,
             outlierFullCliff = outlierFullCliff,
         )
     }

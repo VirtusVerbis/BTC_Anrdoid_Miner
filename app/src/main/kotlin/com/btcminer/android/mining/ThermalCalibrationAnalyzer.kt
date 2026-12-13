@@ -139,7 +139,9 @@ object ThermalCalibrationAnalyzer {
                 append("CPU heat low; default cap suggested. ")
             }
             if (gpuP95.isFinite() && gpuP95 < ThermalCalibrationConstants.LOW_P95_FALLBACK_C) {
-                append("GPU heat low; default cap suggested.")
+                append(
+                    "GPU heat low; profile GPU cap may be conservative — warm up before profiling or keep manual GPU max. ",
+                )
             }
         }.trim()
         return Triple(cpu, gpu, note)
