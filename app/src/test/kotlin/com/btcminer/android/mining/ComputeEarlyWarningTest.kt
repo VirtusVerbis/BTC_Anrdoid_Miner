@@ -96,6 +96,26 @@ class ComputeEarlyWarningTest {
     }
 
     @Test
+    fun effectiveEarly_cappedToCliffWhenAutoTuneOn_precursor() {
+        val step = ComputeEarlyWarning.StepResult(
+            state = ComputeEarlyWarning.State(precursorSleepMs = 5_000L, sessionStartedAtMs = 1L),
+            sleepMs = 5_000L,
+            atFullCliff = false,
+            precursorActive = true,
+            outlierFullCliff = false,
+        )
+        val effective = ComputeEarlyWarning.effectiveEarlySleepMs(
+            step = step,
+            cliffSleepMs = 1_000L,
+            cliffTempC = 72.0,
+            userMaxC = 85,
+            autoTuningEnabled = true,
+            fullThrottleMs = fullMs,
+        )
+        assertEquals(1_000L, effective)
+    }
+
+    @Test
     fun effectiveEarly_deferredBelowUserMaxWhenAutoTuneOn() {
         val state = ComputeEarlyWarning.State(precursorSleepMs = 5_000L, sessionStartedAtMs = 1L)
         val step = ComputeEarlyWarning.StepResult(

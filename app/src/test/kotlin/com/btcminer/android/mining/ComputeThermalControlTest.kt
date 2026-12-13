@@ -97,6 +97,95 @@ class ComputeThermalControlTest {
     }
 
     @Test
+    fun autoTune_atMax_rampsUntilSustainThenFullThrottle() {
+        val userMax = 75
+        var state = ComputeThermalControl.ThermalThrottleState(throttleSleepMs = 5_000L)
+        val sustain = MiningConfig.COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS
+        repeat(sustain - 1) {
+            val r = ComputeThermalControl.stepThermalThrottle(
+                tempC = userMax.toDouble(),
+                userMaxC = userMax,
+                autoTuningEnabled = true,
+                previous = state,
+                tuning = tuning,
+            )
+            assertTrue(r.sleepForEngineMs < tuning.throttleSleepMs)
+            assertEquals(it + 1, r.state.atMaxStreak)
+            state = r.state
+        }
+        val full = ComputeThermalControl.stepThermalThrottle(
+            tempC = userMax.toDouble(),
+            userMaxC = userMax,
+            autoTuningEnabled = true,
+            previous = state,
+            tuning = tuning,
+        )
+        assertEquals(tuning.throttleSleepMs, full.sleepForEngineMs)
+        assertEquals(sustain, full.state.atMaxStreak)
+    }
+
+    @Test
+    fun autoTune_atMax_hybridBlocksFullUntilGateOpens() {
+        val userMax = 75
+        val blocked = ComputeHybridCliffGate.Context(
+            allowsFullCliffThrottle = false,
+            deferHuntBandRamp = false,
+        )
+        var state = ComputeThermalControl.ThermalThrottleState(throttleSleepMs = 5_000L)
+        val sustain = MiningConfig.COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS
+        repeat(sustain) {
+            val r = ComputeThermalControl.stepThermalThrottle(
+                tempC = userMax.toDouble(),
+                userMaxC = userMax,
+                autoTuningEnabled = true,
+                previous = state,
+                tuning = tuning,
+                hybrid = blocked,
+            )
+            assertTrue(r.sleepForEngineMs < tuning.throttleSleepMs)
+            state = r.state
+        }
+    }
+
+    @Test
+    fun autoTune_huntBand_deferredWhenHybridSaysSo() {
+        val userMax = 75
+        val defer = ComputeHybridCliffGate.Context(
+            allowsFullCliffThrottle = false,
+            deferHuntBandRamp = true,
+        )
+        val tempInBand = userMax * 0.96
+        val r = ComputeThermalControl.stepThermalThrottle(
+            tempC = tempInBand,
+            userMaxC = userMax,
+            autoTuningEnabled = true,
+            previous = ComputeThermalControl.ThermalThrottleState(throttleSleepMs = 0L),
+            tuning = tuning,
+            hybrid = defer,
+        )
+        assertEquals(0L, r.sleepForEngineMs)
+        assertEquals(MiningForegroundService.AUTO_TUNING_DIRECTION_NONE, r.state.direction)
+    }
+
+    @Test
+    fun autoTune_fastDecay_wellBelowTargetLo() {
+        val userMax = 75
+        val targetLo = userMax * tuning.targetLoRatio
+        val tempC = targetLo - MiningConfig.COMPUTE_AUTO_TUNE_FAST_DECAY_MARGIN_C - 1.0
+        val prev = ComputeThermalControl.ThermalThrottleState(throttleSleepMs = 50_000L)
+        val r = ComputeThermalControl.stepThermalThrottle(
+            tempC = tempC,
+            userMaxC = userMax,
+            autoTuningEnabled = true,
+            previous = prev,
+            tuning = tuning,
+        )
+        val expectedStep = tuning.stepDownMs * MiningConfig.COMPUTE_AUTO_TUNE_FAST_DECAY_MULTIPLIER
+        assertEquals(50_000L - expectedStep, r.sleepForEngineMs)
+        assertEquals(0, r.state.atMaxStreak)
+    }
+
+    @Test
     fun emergencyStop_avg_requiresSevenTicks() {
         var state = ComputeThermalControl.ComputeEmergencyStopState()
         val stats = ComputeThermalControl.DomainTempStats(avgC = 91.0, peakC = 95.0)

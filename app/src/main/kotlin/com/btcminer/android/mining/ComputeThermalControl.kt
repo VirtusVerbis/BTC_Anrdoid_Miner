@@ -17,6 +17,8 @@ object ComputeThermalControl {
         val throttleSleepMs: Long = 0L,
         val direction: Int = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE,
         val lastThrottleActive: Boolean = false,
+        /** Consecutive 1 Hz ticks with control temp at/above user max (auto-tune full-cliff sustain). */
+        val atMaxStreak: Int = 0,
     )
 
     data class ThermalThrottleStepResult(
@@ -118,6 +120,7 @@ object ComputeThermalControl {
         autoTuningEnabled: Boolean,
         previous: ThermalThrottleState,
         tuning: ThermalTuningConstants = ThermalTuningConstants.Default,
+        hybrid: ComputeHybridCliffGate.Context? = null,
     ): ThermalThrottleStepResult {
         val max = userMaxC.toDouble()
         val resumeC = max * 0.9
@@ -143,32 +146,62 @@ object ComputeThermalControl {
         var sleepMs = previous.throttleSleepMs
         var direction = previous.direction
         var throttleActive = previous.lastThrottleActive
+        var atMaxStreak = previous.atMaxStreak
+        var engineSleep = sleepMs
 
         when {
             tempC >= max -> {
-                sleepMs = tuning.throttleSleepMs
-                direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
+                atMaxStreak = previous.atMaxStreak + 1
                 throttleActive = true
+                val sustainFull = atMaxStreak >= MiningConfig.COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS
+                val allowFull = hybrid?.allowsFullCliffThrottle != false
+                if (sustainFull && allowFull) {
+                    sleepMs = tuning.throttleSleepMs
+                    engineSleep = tuning.throttleSleepMs
+                    direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
+                } else {
+                    val cap = if (allowFull) tuning.sleepMaxMs else (tuning.throttleSleepMs - 1L).coerceAtLeast(0L)
+                    sleepMs = (sleepMs + tuning.stepUpMs).coerceIn(0L, cap)
+                    engineSleep = sleepMs
+                    direction = MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING
+                }
             }
             tempC < targetLo -> {
-                sleepMs = (sleepMs - tuning.stepDownMs).coerceAtLeast(0L)
+                atMaxStreak = 0
+                val fastDecayThreshold = targetLo - MiningConfig.COMPUTE_AUTO_TUNE_FAST_DECAY_MARGIN_C
+                val stepDown = if (tempC <= fastDecayThreshold) {
+                    tuning.stepDownMs * MiningConfig.COMPUTE_AUTO_TUNE_FAST_DECAY_MULTIPLIER
+                } else {
+                    tuning.stepDownMs
+                }
+                sleepMs = (sleepMs - stepDown).coerceAtLeast(0L)
+                engineSleep = sleepMs
                 direction = MiningForegroundService.AUTO_TUNING_DIRECTION_DECREASING
                 throttleActive = false
             }
             tempC in targetLo..targetHi -> {
+                atMaxStreak = 0
+                engineSleep = sleepMs
                 direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
                 throttleActive = false
             }
             else -> {
-                sleepMs = (sleepMs + tuning.stepUpMs).coerceIn(0L, tuning.sleepMaxMs)
-                direction = MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING
-                throttleActive = true
+                atMaxStreak = 0
+                if (hybrid?.deferHuntBandRamp != true) {
+                    sleepMs = (sleepMs + tuning.stepUpMs).coerceIn(0L, tuning.sleepMaxMs)
+                }
+                engineSleep = sleepMs
+                direction = if (hybrid?.deferHuntBandRamp == true) {
+                    MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
+                } else {
+                    MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING
+                }
+                throttleActive = hybrid?.deferHuntBandRamp != true
             }
         }
 
-        val engineSleep = if (tempC >= max) tuning.throttleSleepMs else sleepMs
         return ThermalThrottleStepResult(
-            state = ThermalThrottleState(sleepMs, direction, throttleActive),
+            state = ThermalThrottleState(sleepMs, direction, throttleActive, atMaxStreak),
             sleepForEngineMs = engineSleep,
         )
     }

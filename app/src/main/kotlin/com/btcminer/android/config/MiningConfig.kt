@@ -122,6 +122,43 @@ data class MiningConfig(
         /** Give up session if max throttle cannot cool domain for this long. */
         const val COMPUTE_COOLDOWN_GIVEUP_MS = 180_000L
 
+        /**
+         * With compute auto-tune ON: consecutive 1 Hz ticks at/above user max before full cliff sleep.
+         * Below this count, cliff ramps +1 s/s instead of instant full throttle.
+         */
+        const val COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS = 4
+
+        /** °C below auto-tune targetLo; at/below this extra margin, cliff sleep decays faster. */
+        const val COMPUTE_AUTO_TUNE_FAST_DECAY_MARGIN_C = 5.0
+
+        /** Multiplier on step-down when temp is at/below (targetLo - [COMPUTE_AUTO_TUNE_FAST_DECAY_MARGIN_C]). */
+        const val COMPUTE_AUTO_TUNE_FAST_DECAY_MULTIPLIER = 4
+
+        /** Hybrid v1: capture session CPU/GPU max/cur peaks; MHz stress is evaluated after this window. */
+        const val COMPUTE_HYBRID_BASELINE_MS = 10_000L
+
+        /** Hybrid v1: min mining time before temp-only full cliff (profile OS cap ~31 s on NX799J). */
+        const val COMPUTE_HYBRID_FULL_CLIFF_MIN_ELAPSED_MS = 30_000L
+
+        const val COMPUTE_HYBRID_MAX_DROP_FRACTION = 0.10
+
+        /** Policy cur at/below baseline × this sustains → allow full cliff. */
+        const val COMPUTE_HYBRID_CUR_LOW_RATIO = 0.75
+
+        const val COMPUTE_HYBRID_SUSTAIN_TICKS = 3
+
+        /**
+         * While cur/max ≥ this in the hunt band and [COMPUTE_HYBRID_FULL_CLIFF_MIN_ELAPSED_MS] not reached,
+         * defer temp-only +1 s/s ramp (MHz still has headroom).
+         */
+        const val COMPUTE_HYBRID_HUNT_MIN_CUR_RATIO = 0.85
+
+        /** Re-read throttle policy every slice while workers sleep (avoids sticky long sleep). */
+        const val THROTTLE_ENGINE_SLICE_MS = 1_000L
+
+        /** Max throttle sleep applied after one nonce chunk (full cliff spreads across chunks). */
+        const val THROTTLE_ENGINE_CHUNK_CAP_MS = 10_000L
+
         fun clampComputeTempC(value: Int): Int =
             value.coerceIn(COMPUTE_TEMP_SLIDER_MIN, COMPUTE_TEMP_SLIDER_MAX)
         const val GPU_LOCAL_SIZE_X_MIN = 32

@@ -490,16 +490,17 @@ class NativeMiningEngine(
                     }
                     totalNoncesScanned.addAndGet(scanned)
                     val intensity = throttle?.effectiveIntensityPercent ?: config.maxIntensityPercent
-                    val throttleSleep = throttle?.throttleSleepMs ?: 0L
                     val cpuIntensityDelay = fixedIntensitySleepMs(intensity)
                     lastCpuIntensityDelayMs.set(cpuIntensityDelay)
-                    val totalSleep = cpuIntensityDelay + throttleSleep
-                    if (totalSleep > 0L) {
+                    if (cpuIntensityDelay > 0L) {
                         try {
-                            Thread.sleep(totalSleep)
+                            Thread.sleep(cpuIntensityDelay)
                         } catch (_: InterruptedException) {
                             break
                         }
+                    }
+                    throttleStateRef?.let { ref ->
+                        ThrottleSleep.sleepLaneThrottle(ref, { state -> state.cpuThrottleSleepMs })
                     }
                     if (scan.isHit) {
                         val nu = scan.nonceU32 and 0xFFFFFFFFL
@@ -630,16 +631,17 @@ class NativeMiningEngine(
                     pendingChunkEnd = nonceEndL
                     val gpuUtil = (throttle?.effectiveGpuUtilizationPercent ?: config.gpuUtilizationPercent)
                         .coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX)
-                    val throttleSleep = throttle?.throttleSleepMs ?: 0L
                     val gpuIntensityDelay = fixedIntensitySleepMs(gpuUtil)
                     lastGpuIntensityDelayMs.set(gpuIntensityDelay)
-                    val totalSleep = gpuIntensityDelay + throttleSleep
-                    if (totalSleep > 0L) {
+                    if (gpuIntensityDelay > 0L) {
                         try {
-                            Thread.sleep(totalSleep)
+                            Thread.sleep(gpuIntensityDelay)
                         } catch (_: InterruptedException) {
                             break
                         }
+                    }
+                    throttleStateRef?.let { ref ->
+                        ThrottleSleep.sleepLaneThrottle(ref, { state -> state.gpuThrottleSleepMs })
                     }
                 }
             } finally {

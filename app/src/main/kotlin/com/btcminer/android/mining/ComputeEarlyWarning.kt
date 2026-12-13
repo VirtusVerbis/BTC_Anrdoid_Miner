@@ -47,7 +47,8 @@ object ComputeEarlyWarning {
     }
 
     /**
-     * When CPU/GPU auto-tune is hunting below user max, defer early outlier 240s so cliff ramp can lead.
+     * When CPU/GPU auto-tune is on: early sleep never exceeds cliff ramp (hunt leads).
+     * Below user max, defer early outlier 240s so cliff can catch up.
      */
     fun effectiveEarlySleepMs(
         step: StepResult,
@@ -57,14 +58,20 @@ object ComputeEarlyWarning {
         autoTuningEnabled: Boolean,
         fullThrottleMs: Long = MiningForegroundService.THROTTLE_SLEEP_MS,
     ): Long {
-        if (!autoTuningEnabled || cliffTempC >= userMaxC) return step.sleepMs
-        if (!step.outlierFullCliff) return step.sleepMs
-        val precursorTier = maxOf(
-            cliffSleepMs,
-            step.state.precursorSleepMs,
-            step.state.osCapSleepMs,
-        ).coerceAtMost(MiningConfig.COMPUTE_EARLY_PRECURSOR_MAX_MS)
-        return precursorTier.coerceAtMost(fullThrottleMs - 1).coerceAtLeast(0L)
+        if (!autoTuningEnabled) return step.sleepMs
+        if (cliffTempC >= userMaxC) {
+            if (step.outlierFullCliff) return step.sleepMs
+            return minOf(step.sleepMs, cliffSleepMs)
+        }
+        if (step.outlierFullCliff) {
+            val precursorTier = maxOf(
+                cliffSleepMs,
+                step.state.precursorSleepMs,
+                step.state.osCapSleepMs,
+            ).coerceAtMost(MiningConfig.COMPUTE_EARLY_PRECURSOR_MAX_MS)
+            return precursorTier.coerceAtMost(fullThrottleMs - 1).coerceAtLeast(0L)
+        }
+        return minOf(step.sleepMs, cliffSleepMs)
     }
 
     fun stepCpu(

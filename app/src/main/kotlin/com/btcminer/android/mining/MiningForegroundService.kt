@@ -132,9 +132,20 @@ class MiningForegroundService : Service() {
     private var gpuCooldownState = ComputeThermalCooldown.State()
 
     @Volatile
+    private var cpuHybridGateState = ComputeHybridCliffGate.SessionState()
+
+    @Volatile
+    private var gpuHybridGateState = ComputeHybridCliffGate.SessionState()
+
+    @Volatile
     private var throttleLaneSnapshot = ThrottleLaneSnapshot()
 
     private var lastComputeThermalLogMs: Long = 0L
+
+    /** Dedupes [maybeLogThrottleUi]; cleared on thermal session reset. */
+    private var lastThrottleUiLogSignature: String? = null
+
+    private var lastThrottleUiHeartbeatMs: Long = 0L
 
     @Volatile
     private var thermalCalibrationActive = false
@@ -349,6 +360,10 @@ class MiningForegroundService : Service() {
             var laneGpuEarlySleep = 0L
             var laneHashrateSleep = 0L
             var laneCpuUtilSleep = 0L
+            var laneCpuHybridAllowFull: Boolean? = null
+            var laneCpuHybridDeferHunt: Boolean? = null
+            var laneGpuHybridAllowFull: Boolean? = null
+            var laneGpuHybridDeferHunt: Boolean? = null
             val earlyPeakC = config.resolveEarlyFullThrottlePeakC()
             if (thermalCalibrationActive && engine.isRunning()) {
                 maybeRunThermalCalibrationTick(config, tempC, tempTenthsC, totalHs)
@@ -393,8 +408,26 @@ class MiningForegroundService : Service() {
                 var gpuEarlySleepMs = 0L
                 var cpuEarlyFullCliff = false
                 var gpuEarlyFullCliff = false
+                val sessionElapsedMs = sessionElapsedForHybridGate(nowMs)
+                val cpuPolicies = DeviceTelemetryReader.readCpuPolicyClocks()
+                val cpuMhzSample = ComputeHybridCliffGate.cpuSampleFromSnapshot(telemetrySnap, cpuPolicies)
+                cpuHybridGateState = ComputeHybridCliffGate.tickCpu(cpuHybridGateState, cpuMhzSample, sessionElapsedMs)
+                val gpuMhzSample = ComputeHybridCliffGate.GpuMhzSample(
+                    curHz = telemetrySnap.gpuCurHz,
+                    maxHz = telemetrySnap.gpuMaxHz,
+                )
+                gpuHybridGateState = ComputeHybridCliffGate.tickGpu(gpuHybridGateState, gpuMhzSample, sessionElapsedMs)
                 if (config.maxWorkerThreads > 0 && cpuStats != null) {
                     val top3 = ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.CPU)
+                    val cpuHybrid = if (config.autoTuningByCpuTemp) {
+                        ComputeHybridCliffGate.contextForCpu(cpuHybridGateState, cpuMhzSample, sessionElapsedMs)
+                    } else {
+                        null
+                    }
+                    cpuHybrid?.let {
+                        laneCpuHybridAllowFull = it.allowsFullCliffThrottle
+                        laneCpuHybridDeferHunt = it.deferHuntBandRamp
+                    }
                     val early = ComputeEarlyWarning.stepCpu(
                         stats = cpuStats,
                         top3MeanC = top3,
@@ -414,6 +447,7 @@ class MiningForegroundService : Service() {
                             userMaxC = config.maxCpuTempC,
                             autoTuningEnabled = config.autoTuningByCpuTemp,
                             previous = cpuThermalThrottleState,
+                            hybrid = cpuHybrid,
                         )
                         cpuThermalThrottleState = step.state
                         step.sleepForEngineMs
@@ -461,12 +495,22 @@ class MiningForegroundService : Service() {
                     )
                     gpuEarlyWarningState = earlyGpu.state
                     val cliffTemp = ComputeThermalControl.cliffControlTempC(gpuStats, top3)
+                    val gpuHybrid = if (config.autoTuningByGpuTemp) {
+                        ComputeHybridCliffGate.contextForGpu(gpuHybridGateState, gpuMhzSample, sessionElapsedMs)
+                    } else {
+                        null
+                    }
+                    gpuHybrid?.let {
+                        laneGpuHybridAllowFull = it.allowsFullCliffThrottle
+                        laneGpuHybridDeferHunt = it.deferHuntBandRamp
+                    }
                     val cliffSleep = if (DeviceTelemetryReader.hasGpuThermalControl()) {
                         val step = ComputeThermalControl.stepThermalThrottle(
                             tempC = cliffTemp,
                             userMaxC = config.maxGpuTempC,
                             autoTuningEnabled = config.autoTuningByGpuTemp,
                             previous = gpuThermalThrottleState,
+                            hybrid = gpuHybrid,
                         )
                         gpuThermalThrottleState = step.state
                         step.sleepForEngineMs
@@ -593,9 +637,13 @@ class MiningForegroundService : Service() {
             laneBatterySleep = batterySleep
             laneHashrateSleep = hashrateSleep
             laneCpuUtilSleep = cpuSleep
-            val throttleSleepMs = maxOf(batterySleep, cpuThermalSleep, gpuThermalSleep, hashrateSleep, cpuSleep)
+            val cpuLaneSleepMs = maxOf(batterySleep, cpuThermalSleep, hashrateSleep, cpuSleep)
+            val gpuLaneSleepMs = maxOf(batterySleep, gpuThermalSleep, hashrateSleep)
+            val throttleSleepMs = maxOf(cpuLaneSleepMs, gpuLaneSleepMs)
             throttleLaneSnapshot = ThrottleLaneSnapshot(
                 appliedSleepMs = throttleSleepMs,
+                cpuAppliedSleepMs = cpuLaneSleepMs,
+                gpuAppliedSleepMs = gpuLaneSleepMs,
                 batterySleepMs = laneBatterySleep,
                 cpuCliffSleepMs = laneCpuCliffSleep,
                 cpuEarlySleepMs = laneCpuEarlySleep,
@@ -603,8 +651,13 @@ class MiningForegroundService : Service() {
                 gpuEarlySleepMs = laneGpuEarlySleep,
                 hashrateSleepMs = laneHashrateSleep,
                 cpuUtilSleepMs = laneCpuUtilSleep,
+                cpuHybridAllowFull = laneCpuHybridAllowFull,
+                cpuHybridDeferHunt = laneCpuHybridDeferHunt,
+                gpuHybridAllowFull = laneGpuHybridAllowFull,
+                gpuHybridDeferHunt = laneGpuHybridDeferHunt,
             )
-            throttleStateRef.set(ThrottleState(config.maxIntensityPercent, false, throttleSleepMs, config.gpuUtilizationPercent))
+            maybeLogThrottleUi(throttleLaneSnapshot, getAutoTuneUiState())
+            publishThrottleState(config, cpuLaneSleepMs, gpuLaneSleepMs)
             try {
                 Thread.sleep(1000L)
             } catch (_: InterruptedException) {
@@ -837,6 +890,54 @@ class MiningForegroundService : Service() {
             .map { it.tag }
     }
 
+    private fun activeTagLogLabel(tag: AutoTuneUiState.ActiveTag): String = when (tag) {
+        AutoTuneUiState.ActiveTag.BATTERY -> getString(R.string.auto_tune_tag_battery)
+        AutoTuneUiState.ActiveTag.CPU_CLIFF -> getString(R.string.auto_tune_tag_cpu_cliff)
+        AutoTuneUiState.ActiveTag.CPU_EARLY -> getString(R.string.auto_tune_tag_cpu_early)
+        AutoTuneUiState.ActiveTag.GPU_CLIFF -> getString(R.string.auto_tune_tag_gpu_cliff)
+        AutoTuneUiState.ActiveTag.GPU_EARLY -> getString(R.string.auto_tune_tag_gpu_early)
+        AutoTuneUiState.ActiveTag.HASH -> getString(R.string.auto_tune_tag_hash)
+        AutoTuneUiState.ActiveTag.CPU_PCT -> getString(R.string.auto_tune_tag_cpu_pct)
+    }
+
+    /**
+     * Logs overlay sub-text tags and per-lane sleep ms for adb correlation with hash rate.
+     * Emits on tag/applied change, or every 10s while [ThrottleLaneSnapshot.appliedSleepMs] > 0.
+     */
+    private fun maybeLogThrottleUi(lanes: ThrottleLaneSnapshot, ui: AutoTuneUiState) {
+        if (ui.configuredSources.isEmpty()) return
+        val tagsStr = ui.activeTags.joinToString(" · ") { activeTagLogLabel(it) }
+        val dirStr = when (ui.directionForDisplay) {
+            AUTO_TUNING_DIRECTION_DECREASING -> "DEC"
+            AUTO_TUNING_DIRECTION_INCREASING -> "INC"
+            else -> "NONE"
+        }
+        val hybSig = hybridFlagsLogSignature(lanes)
+        val signature = "${lanes.appliedSleepMs}|${lanes.cpuAppliedSleepMs}|${lanes.gpuAppliedSleepMs}|$tagsStr|$hybSig"
+        val now = System.currentTimeMillis()
+        val changed = signature != lastThrottleUiLogSignature
+        val heartbeat = lanes.appliedSleepMs > 0L && now - lastThrottleUiHeartbeatMs >= 10_000L
+        if (!changed && !heartbeat) return
+        if (changed) lastThrottleUiLogSignature = signature
+        lastThrottleUiHeartbeatMs = now
+        AppLog.d(LOG_TAG) {
+            "ThrottleUI: applied=${lanes.appliedSleepMs} dir=$dirStr tags=${tagsStr.ifEmpty { "—" }} " +
+                "batt=${lanes.batterySleepMs} cpuCliff=${lanes.cpuCliffSleepMs} cpuEarly=${lanes.cpuEarlySleepMs} " +
+                "gpuCliff=${lanes.gpuCliffSleepMs} gpuEarly=${lanes.gpuEarlySleepMs} hash=${lanes.hashrateSleepMs} " +
+                "cpuPct=${lanes.cpuUtilSleepMs} cpuApply=${lanes.cpuAppliedSleepMs} gpuApply=${lanes.gpuAppliedSleepMs} $hybSig"
+        }
+    }
+
+    private fun hybridFlagsLogSignature(lanes: ThrottleLaneSnapshot): String {
+        fun tri(v: Boolean?) = when (v) {
+            true -> "true"
+            false -> "false"
+            null -> "na"
+        }
+        return "cpuHybridAllow=${tri(lanes.cpuHybridAllowFull)} cpuHybridDeferHunt=${tri(lanes.cpuHybridDeferHunt)} " +
+            "gpuHybridAllow=${tri(lanes.gpuHybridAllowFull)} gpuHybridDeferHunt=${tri(lanes.gpuHybridDeferHunt)}"
+    }
+
     override fun onCreate() {
         super.onCreate()
         configRepository = MiningConfigRepository(applicationContext)
@@ -1019,7 +1120,7 @@ class MiningForegroundService : Service() {
                     Toast.makeText(applicationContext, R.string.security_reminder_defaulting_to_trust, Toast.LENGTH_SHORT).show()
                 }
             }
-            throttleStateRef.set(ThrottleState(config.maxIntensityPercent, false, 0L, config.gpuUtilizationPercent))
+            publishThrottleState(config, 0L, 0L)
             engine.start(config)
             if (!engine.isRunning()) {
                 val err = engine.getStatus().lastError ?: "Mining failed"
@@ -1070,7 +1171,7 @@ class MiningForegroundService : Service() {
                 }
                 val c = configRepository.getConfig()
                 resetThermalAutoTuneState(c)
-                throttleStateRef.set(ThrottleState(c.maxIntensityPercent, false, 0L, c.gpuUtilizationPercent))
+                publishThrottleState(c, 0L, 0L)
                 lastBatteryThrottleActive = false
                 lastHashrateThrottleActive = false
                 if (c.usePartialWakeLock) {
@@ -1093,6 +1194,30 @@ class MiningForegroundService : Service() {
                 startInProgress.set(false)
             }
         }.start()
+    }
+
+    private fun sessionElapsedForHybridGate(nowMs: Long): Long {
+        val start = hashingSegmentStartMs ?: miningStartTimeMillis ?: return 0L
+        return (nowMs - start).coerceAtLeast(0L)
+    }
+
+    private fun publishThrottleState(
+        config: MiningConfig,
+        cpuLaneSleepMs: Long,
+        gpuLaneSleepMs: Long,
+        stopDueToOverheat: Boolean = false,
+    ) {
+        val applied = maxOf(cpuLaneSleepMs, gpuLaneSleepMs)
+        throttleStateRef.set(
+            ThrottleState(
+                effectiveIntensityPercent = config.maxIntensityPercent,
+                stopDueToOverheat = stopDueToOverheat,
+                throttleSleepMs = applied,
+                cpuThrottleSleepMs = cpuLaneSleepMs,
+                gpuThrottleSleepMs = gpuLaneSleepMs,
+                effectiveGpuUtilizationPercent = config.gpuUtilizationPercent,
+            ),
+        )
     }
 
     private fun maybeLogComputeThermal(
@@ -1120,6 +1245,8 @@ class MiningForegroundService : Service() {
         cpuCooldownState = ComputeThermalCooldown.State()
         gpuCooldownState = ComputeThermalCooldown.State()
         lastComputeThermalLogMs = 0L
+        lastThrottleUiLogSignature = null
+        lastThrottleUiHeartbeatMs = 0L
         if (c.autoTuningByBatteryTemp) {
             autoTuningThrottleSleepMs = AUTO_TUNING_DEFAULT_SLEEP_MS
             autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
@@ -1130,6 +1257,8 @@ class MiningForegroundService : Service() {
         if (c.autoTuningByGpuTemp) {
             gpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
         }
+        cpuHybridGateState = ComputeHybridCliffGate.SessionState()
+        gpuHybridGateState = ComputeHybridCliffGate.SessionState()
         if (c.cpuUsageTargetPercent != null) {
             cpuThrottleSleepMs = 0L
             lastCpuThrottleActive = false
@@ -1173,7 +1302,7 @@ class MiningForegroundService : Service() {
                     Toast.makeText(applicationContext, R.string.security_reminder_defaulting_to_trust, Toast.LENGTH_SHORT).show()
                 }
             }
-            throttleStateRef.set(ThrottleState(config.maxIntensityPercent, false, 0L, config.gpuUtilizationPercent))
+            publishThrottleState(config, 0L, 0L)
             engine.start(config)
             if (!engine.isRunning()) {
                 Handler(Looper.getMainLooper()).post { stopMining() }
@@ -1194,7 +1323,7 @@ class MiningForegroundService : Service() {
                 beginHashingClock(0L)
                 val c = configRepository.getConfig()
                 resetThermalAutoTuneState(c)
-                throttleStateRef.set(ThrottleState(c.maxIntensityPercent, false, 0L, c.gpuUtilizationPercent))
+                publishThrottleState(c, 0L, 0L)
                 lastBatteryThrottleActive = false
                 lastHashrateThrottleActive = false
                 if (c.usePartialWakeLock) {
@@ -1585,12 +1714,7 @@ class MiningForegroundService : Service() {
         showOverheatNotification(cause)
         val ts = throttleStateRef.get()
         throttleStateRef.set(
-            ThrottleState(
-                ts.effectiveIntensityPercent,
-                stopDueToOverheat = true,
-                throttleSleepMs = ts.throttleSleepMs,
-                effectiveGpuUtilizationPercent = ts.effectiveGpuUtilizationPercent,
-            ),
+            ts.copy(stopDueToOverheat = true),
         )
         NativeMiner.gpuRequestInterrupt()
         NativeMiner.cpuRequestInterrupt()
@@ -1846,6 +1970,8 @@ class MiningForegroundService : Service() {
 
     private data class ThrottleLaneSnapshot(
         val appliedSleepMs: Long = 0L,
+        val cpuAppliedSleepMs: Long = 0L,
+        val gpuAppliedSleepMs: Long = 0L,
         val batterySleepMs: Long = 0L,
         val cpuCliffSleepMs: Long = 0L,
         val cpuEarlySleepMs: Long = 0L,
@@ -1853,6 +1979,10 @@ class MiningForegroundService : Service() {
         val gpuEarlySleepMs: Long = 0L,
         val hashrateSleepMs: Long = 0L,
         val cpuUtilSleepMs: Long = 0L,
+        val cpuHybridAllowFull: Boolean? = null,
+        val cpuHybridDeferHunt: Boolean? = null,
+        val gpuHybridAllowFull: Boolean? = null,
+        val gpuHybridDeferHunt: Boolean? = null,
     )
 
     private fun trimLevelName(level: Int): String = when (level) {
