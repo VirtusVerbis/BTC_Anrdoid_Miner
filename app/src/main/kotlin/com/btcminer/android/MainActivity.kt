@@ -22,6 +22,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.widget.NestedScrollView
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -47,6 +48,7 @@ import com.btcminer.android.ui.digitalrain.DigitalRainRenderBackend
 import com.btcminer.android.ui.digitalrain.DigitalRainSettingsRepository
 import com.btcminer.android.config.MiningConfigRepository
 import com.btcminer.android.databinding.ActivityMainBinding
+import com.btcminer.android.databinding.FragmentDashboardPage1Binding
 import com.btcminer.android.mining.AutoTuneUiState
 import com.btcminer.android.mining.DeviceTelemetryReader
 import com.btcminer.android.mining.HeatStopCause
@@ -63,6 +65,7 @@ import com.btcminer.android.mining.PerformanceProfilingFileStore
 import com.btcminer.android.mining.PerformanceProfilingApplyPrompt
 import com.btcminer.android.mining.PerformanceProfilingSheetContent
 import com.btcminer.android.mining.PerformanceProfilingStatusLabels
+import com.btcminer.android.mining.TelemetrySheetContent
 import com.btcminer.android.mining.BestDifficultyChartEvent
 import com.btcminer.android.mining.ChartSnapshot
 import com.btcminer.android.mining.MiningStatsRepository
@@ -270,7 +273,10 @@ class MainActivity : AppCompatActivity() {
     private val dashboardFragmentCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
         override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
             when (f) {
-                is DashboardStatsPage1Fragment -> page1Fragment = f
+                is DashboardStatsPage1Fragment -> {
+                    page1Fragment = f
+                    f.pageBinding?.let { setupHashRateTelemetryClickListeners(it) }
+                }
                 is DashboardStatsPage2Fragment -> page2Fragment = f
                 is DashboardStatsPage3Fragment -> page3Fragment = f
                 is DashboardStatsPage4Fragment -> page4Fragment = f
@@ -371,11 +377,14 @@ class MainActivity : AppCompatActivity() {
     private var thermalCalibrationApplyDialog: AlertDialog? = null
     private var performanceProfilingApplyDialog: AlertDialog? = null
     private var performanceProfilingSnackbar: Snackbar? = null
-    private var performanceProfilingBottomSheet: BottomSheetDialog? = null
-    private val profilingSheetRefreshRunnable = object : Runnable {
+    private enum class TelemetryBottomSheetMode { PROFILING, MINING }
+
+    private var telemetryBottomSheet: BottomSheetDialog? = null
+    private var telemetryBottomSheetMode: TelemetryBottomSheetMode? = null
+    private val telemetrySheetRefreshRunnable = object : Runnable {
         override fun run() {
-            if (performanceProfilingBottomSheet?.isShowing == true) {
-                refreshProfilingBottomSheetBody()
+            if (telemetryBottomSheet?.isShowing == true) {
+                refreshTelemetryBottomSheetBody()
                 handler.postDelayed(this, 1_000L)
             }
         }
@@ -917,11 +926,22 @@ class MainActivity : AppCompatActivity() {
         updatePerformanceProfilingBanner()
     }
 
+    private fun onUserStopPerformanceProfilingFromUi() {
+        MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+        dismissPerformanceProfilingSnackbar()
+    }
+
+    private fun dismissPerformanceProfilingSnackbar() {
+        performanceProfilingSnackbar?.dismiss()
+        performanceProfilingSnackbar = null
+    }
+
     private fun updatePerformanceProfilingBanner() {
         if (miningService?.isProfilingSessionInProgress() != true) {
-            performanceProfilingSnackbar?.dismiss()
-            performanceProfilingSnackbar = null
-            dismissProfilingBottomSheet()
+            dismissPerformanceProfilingSnackbar()
+            if (telemetryBottomSheetMode == TelemetryBottomSheetMode.PROFILING) {
+                dismissTelemetryBottomSheet()
+            }
             return
         }
         val service = miningService ?: return
@@ -944,24 +964,53 @@ class MainActivity : AppCompatActivity() {
         if (performanceProfilingSnackbar == null) {
             performanceProfilingSnackbar = Snackbar.make(binding.root, text, Snackbar.LENGTH_INDEFINITE)
                 .setAction(R.string.performance_profiling_stop_action) {
-                    MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+                    onUserStopPerformanceProfilingFromUi()
                 }
             performanceProfilingSnackbar?.view?.setOnClickListener {
-                showProfilingBottomSheet()
+                showTelemetryBottomSheet(TelemetryBottomSheetMode.PROFILING)
             }
         } else {
             performanceProfilingSnackbar?.setText(text)
         }
         performanceProfilingSnackbar?.show()
-        if (performanceProfilingBottomSheet?.isShowing == true) {
-            refreshProfilingBottomSheetBody()
+        if (telemetryBottomSheet?.isShowing == true) {
+            if (telemetryBottomSheetMode == TelemetryBottomSheetMode.MINING) {
+                telemetryBottomSheetMode = TelemetryBottomSheetMode.PROFILING
+                applyTelemetryBottomSheetChrome()
+            }
+            refreshTelemetryBottomSheetBody()
         }
     }
 
-    private fun showProfilingBottomSheet() {
-        if (miningService?.isProfilingSessionInProgress() != true) return
-        if (performanceProfilingBottomSheet?.isShowing == true) {
-            refreshProfilingBottomSheetBody()
+    private fun setupHashRateTelemetryClickListeners(p1: FragmentDashboardPage1Binding) {
+        val listener = View.OnClickListener { onHashRateTelemetryClicked() }
+        p1.hashRateValue.setOnClickListener(listener)
+        p1.gpuHashRateValue.setOnClickListener(listener)
+        val hint = getString(R.string.telemetry_sheet_hash_rate_a11y_hint)
+        p1.hashRateValue.contentDescription = "${getString(R.string.hash_rate_label)}. $hint"
+        p1.gpuHashRateValue.contentDescription = "${getString(R.string.hash_rate_gpu_label)}. $hint"
+    }
+
+    private fun onHashRateTelemetryClicked() {
+        if (miningService?.isProfilingSessionInProgress() == true) {
+            showTelemetryBottomSheet(TelemetryBottomSheetMode.PROFILING)
+        } else {
+            showTelemetryBottomSheet(TelemetryBottomSheetMode.MINING)
+        }
+    }
+
+    private fun showTelemetryBottomSheet(mode: TelemetryBottomSheetMode) {
+        if (mode == TelemetryBottomSheetMode.PROFILING &&
+            miningService?.isProfilingSessionInProgress() != true
+        ) {
+            return
+        }
+        if (telemetryBottomSheet?.isShowing == true) {
+            telemetryBottomSheetMode = mode
+            applyTelemetryBottomSheetChrome()
+            refreshTelemetryBottomSheetBody()
+            telemetryBottomSheet?.findViewById<View>(R.id.profiling_sheet_root)
+                ?.let { applyTelemetrySheetScrollMaxHeight(it) }
             return
         }
         val dialog = BottomSheetDialog(this)
@@ -971,47 +1020,168 @@ class MainActivity : AppCompatActivity() {
         dialog.behavior.isFitToContents = true
         sheetView.findViewById<View>(R.id.profiling_sheet_hide).setOnClickListener { dialog.dismiss() }
         sheetView.findViewById<View>(R.id.profiling_sheet_stop).setOnClickListener {
-            MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+            onUserStopPerformanceProfilingFromUi()
             dialog.dismiss()
         }
         dialog.setOnDismissListener {
-            handler.removeCallbacks(profilingSheetRefreshRunnable)
-            performanceProfilingBottomSheet = null
+            handler.removeCallbacks(telemetrySheetRefreshRunnable)
+            telemetryBottomSheet = null
+            telemetryBottomSheetMode = null
         }
-        performanceProfilingBottomSheet = dialog
-        val maxScrollPx = (resources.displayMetrics.heightPixels * 0.85f).toInt()
-        sheetView.findViewById<View>(R.id.profiling_sheet_scroll)?.let { scroll ->
-            scroll.post {
-                scroll.layoutParams = scroll.layoutParams.apply { height = maxScrollPx }
+        telemetryBottomSheet = dialog
+        telemetryBottomSheetMode = mode
+        applyTelemetryBottomSheetChrome()
+        applyTelemetrySheetScrollMaxHeight(sheetView)
+        refreshTelemetryBottomSheetBody()
+        dialog.show()
+        handler.removeCallbacks(telemetrySheetRefreshRunnable)
+        handler.postDelayed(telemetrySheetRefreshRunnable, 1_000L)
+    }
+
+    private fun applyTelemetryBottomSheetChrome() {
+        val dialog = telemetryBottomSheet ?: return
+        val mode = telemetryBottomSheetMode ?: return
+        val stop = dialog.findViewById<View>(R.id.profiling_sheet_stop)
+        val title = dialog.findViewById<android.widget.TextView>(R.id.profiling_sheet_title)
+        when (mode) {
+            TelemetryBottomSheetMode.MINING -> {
+                stop?.visibility = View.GONE
+                title?.text = getString(R.string.telemetry_sheet_title)
+            }
+            TelemetryBottomSheetMode.PROFILING -> {
+                stop?.visibility = View.VISIBLE
+                title?.text = profilingBottomSheetTitle()
             }
         }
-        refreshProfilingBottomSheetBody()
-        dialog.show()
-        handler.removeCallbacks(profilingSheetRefreshRunnable)
-        handler.postDelayed(profilingSheetRefreshRunnable, 1_000L)
+        dialog.findViewById<View>(R.id.profiling_sheet_root)?.let { applyTelemetrySheetScrollMaxHeight(it) }
     }
 
-    private fun dismissProfilingBottomSheet() {
-        performanceProfilingBottomSheet?.dismiss()
-        performanceProfilingBottomSheet = null
-        handler.removeCallbacks(profilingSheetRefreshRunnable)
+    /**
+     * Caps scroll area so title + body + footer fit in ~85% of screen height.
+     * A fixed 85% scroll height previously squashed the footer buttons to a thin line.
+     */
+    private fun applyTelemetrySheetScrollMaxHeight(sheetRoot: View) {
+        sheetRoot.post {
+            val scroll = sheetRoot.findViewById<NestedScrollView>(R.id.profiling_sheet_scroll) ?: return@post
+            val root = sheetRoot as? ViewGroup ?: return@post
+            val maxSheetPx = (resources.displayMetrics.heightPixels * 0.85f).toInt()
+            val widthPx = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val widthSpec = View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY)
+            val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            var chromePx = root.paddingTop + root.paddingBottom
+            for (i in 0 until root.childCount) {
+                val child = root.getChildAt(i)
+                if (child.id == R.id.profiling_sheet_scroll || child.visibility == View.GONE) continue
+                child.measure(widthSpec, unspecified)
+                val margins = (child.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                    it.topMargin + it.bottomMargin
+                } ?: 0
+                chromePx += child.measuredHeight + margins
+            }
+            val scrollHeightPx = (maxSheetPx - chromePx).coerceAtLeast(120)
+            scroll.layoutParams = scroll.layoutParams.apply {
+                height = scrollHeightPx
+            }
+            scroll.requestLayout()
+        }
     }
 
-    private fun refreshProfilingBottomSheetBody() {
-        val dialog = performanceProfilingBottomSheet ?: return
-        val service = miningService ?: return
-        val store = PerformanceProfilingFileStore(applicationContext)
-        val ui = service.getPerformanceProfilingUiState()
-        val state = store.loadActiveState() ?: return
-        val body = PerformanceProfilingSheetContent.formatSheetBody(
-            context = this,
-            runState = state,
-            ui = ui,
-            miningStatus = service.getStatus(),
-            includeLiveTelemetry = true,
-            cooldownTickerForDedup = ui.cooldownTicker,
+    private fun profilingBottomSheetTitle(): String =
+        getString(R.string.config_performance_profiling_title)
+
+    private fun dismissTelemetryBottomSheet() {
+        telemetryBottomSheet?.dismiss()
+        telemetryBottomSheet = null
+        telemetryBottomSheetMode = null
+        handler.removeCallbacks(telemetrySheetRefreshRunnable)
+    }
+
+    private fun refreshTelemetryBottomSheetBody() {
+        val dialog = telemetryBottomSheet ?: return
+        when (telemetryBottomSheetMode) {
+            TelemetryBottomSheetMode.MINING -> {
+                applyTelemetryBottomSheetChrome()
+                val body = TelemetrySheetContent.formatBody(
+                    this,
+                    buildTelemetrySheetInputs(),
+                )
+                dialog.findViewById<android.widget.TextView>(R.id.profiling_sheet_body)?.text = body
+            }
+            TelemetryBottomSheetMode.PROFILING -> {
+                val service = miningService ?: return
+                val store = PerformanceProfilingFileStore(applicationContext)
+                val ui = service.getPerformanceProfilingUiState()
+                val state = store.loadActiveState() ?: return
+                applyTelemetryBottomSheetChrome()
+                val body = PerformanceProfilingSheetContent.formatSheetBody(
+                    context = this,
+                    runState = state,
+                    ui = ui,
+                    miningStatus = service.getStatus(),
+                    includeLiveTelemetry = true,
+                    cooldownTickerForDedup = ui.cooldownTicker,
+                )
+                dialog.findViewById<android.widget.TextView>(R.id.profiling_sheet_body)?.text = body
+            }
+            null -> Unit
+        }
+    }
+
+    private fun buildTelemetrySheetInputs(): TelemetrySheetContent.Inputs {
+        val service = miningService
+        val status = service?.getStatus()
+        val snapshot = DeviceTelemetryReader.readSnapshot()
+        val profilingStore = PerformanceProfilingFileStore(applicationContext)
+        val profilingInProgress = service?.isProfilingSessionInProgress() == true
+        val profilingDisplayConfig = if (profilingInProgress) {
+            service?.getPerformanceProfilingDisplayConfig()
+                ?: profilingStore.displayConfigForDashboard()
+        } else {
+            null
+        }
+        val config = profilingDisplayConfig ?: configRepository.getConfig()
+        val miningRequested = MiningResumePolicy.effectiveMiningRequestedForDisplay(
+            persistedMiningRequested = service?.isMiningRequested() == true ||
+                statsRepository.isMiningRequested(),
+            profilingSessionLiveOnService = profilingInProgress,
+            hasIncompleteProfilingRunOnDisk = profilingStore.hasIncompleteActiveRun(),
         )
-        dialog.findViewById<android.widget.TextView>(R.id.profiling_sheet_body)?.text = body
+        val startInProgress = service?.isStartInProgress() == true
+        val state = status?.state ?: MiningStatus.State.Idle
+        val connectingOrResuming = HashRateDisplay.connectingOrResuming(
+            state,
+            miningRequested,
+            startInProgress,
+        )
+        val mining = state == MiningStatus.State.Mining
+        val cpuWanted = config.maxWorkerThreads > 0
+        val gpuWanted = if (profilingDisplayConfig != null) {
+            config.gpuEnabled && GpuCapabilities.isVulkanAvailable()
+        } else {
+            status?.gpuWanted == true || (config.gpuEnabled && GpuCapabilities.isVulkanAvailable())
+        }
+        val cpuRow = HashRateDisplay.rowStatus(
+            backendWanted = cpuWanted,
+            stateMining = mining,
+            connectingOrResuming = connectingOrResuming,
+            backendRetrying = false,
+        )
+        val gpuRow = HashRateDisplay.rowStatus(
+            backendWanted = gpuWanted,
+            stateMining = mining,
+            connectingOrResuming = connectingOrResuming,
+            backendRetrying = gpuWanted && status?.gpuAvailable == false,
+        )
+        return TelemetrySheetContent.Inputs(
+            miningStatus = status,
+            snapshot = snapshot,
+            lanes = service?.getThrottleLaneUiSnapshot(),
+            autoTune = service?.getAutoTuneUiState(),
+            cpuRow = cpuRow,
+            gpuRow = gpuRow,
+            cpuRateHs = status?.hashrateHs ?: 0.0,
+            gpuRateHs = status?.gpuHashrateHs ?: 0.0,
+        )
     }
 
     private fun maybeShowPerformanceProfilingApplyDialog() {

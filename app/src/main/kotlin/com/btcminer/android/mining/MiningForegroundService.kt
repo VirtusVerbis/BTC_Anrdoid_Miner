@@ -926,6 +926,28 @@ class MiningForegroundService : Service() {
     /** 0 = NONE, 1 = DECREASING, 2 = INCREASING. For dashboard color. */
     fun getAutoTuningDirection(): Int = getAutoTuneUiState().directionForDisplay
 
+    fun getThrottleLaneUiSnapshot(): ThrottleLaneUiSnapshot {
+        val lanes = throttleLaneSnapshot
+        return ThrottleLaneUiSnapshot(
+            appliedSleepMs = lanes.appliedSleepMs,
+            cpuAppliedSleepMs = lanes.cpuAppliedSleepMs,
+            gpuAppliedSleepMs = lanes.gpuAppliedSleepMs,
+            batterySleepMs = lanes.batterySleepMs,
+            cpuCliffSleepMs = lanes.cpuCliffSleepMs,
+            cpuEarlySleepMs = lanes.cpuEarlySleepMs,
+            gpuCliffSleepMs = lanes.gpuCliffSleepMs,
+            gpuEarlySleepMs = lanes.gpuEarlySleepMs,
+            hashrateSleepMs = lanes.hashrateSleepMs,
+            cpuUtilSleepMs = lanes.cpuUtilSleepMs,
+            cpuPackageSleepMs = lanes.cpuPackageSleepMs,
+            cpuHybridAllowFull = lanes.cpuHybridAllowFull,
+            cpuHybridDeferHunt = lanes.cpuHybridDeferHunt,
+            gpuHybridAllowFull = lanes.gpuHybridAllowFull,
+            gpuHybridDeferHunt = lanes.gpuHybridDeferHunt,
+            gpuEarlyCoupleSkip = lanes.gpuEarlyCoupleSkip,
+        )
+    }
+
     fun getAutoTuneUiState(): AutoTuneUiState {
         val c = configRepository.getConfig()
         if (!c.autoTuningByBatteryTemp && !c.autoTuningByCpuTemp && !c.autoTuningByGpuTemp) {

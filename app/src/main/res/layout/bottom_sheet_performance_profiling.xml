@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/profiling_sheet_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -14,6 +16,17 @@
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="12dp"
         android:background="?attr/colorOutline" />
+
+    <TextView
+        android:id="@+id/profiling_sheet_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Headline6"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        tools:text="Telemetry" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/profiling_sheet_scroll"
@@ -34,18 +47,26 @@
     </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
+        android:id="@+id/profiling_sheet_footer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:gravity="end"
-        android:orientation="horizontal">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="end|center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/profiling_sheet_stop"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/performance_profiling_stop_action" />
+            android:minHeight="48dp"
+            android:text="@string/performance_profiling_stop_action"
+            app:minTouchTargetSize="48dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/profiling_sheet_hide"
@@ -53,6 +74,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="@string/performance_profiling_sheet_hide" />
+            android:minHeight="48dp"
+            android:text="@string/performance_profiling_sheet_hide"
+            app:minTouchTargetSize="48dp" />
     </LinearLayout>
 </LinearLayout>
