@@ -60,6 +60,8 @@ import com.btcminer.android.mining.ThermalCalibrationConstants
 import com.btcminer.android.mining.ThermalCalibrationFileStore
 import com.btcminer.android.mining.PerformanceProfilingConstants
 import com.btcminer.android.mining.PerformanceProfilingFileStore
+import com.btcminer.android.mining.PerformanceProfilingApplyPrompt
+import com.btcminer.android.mining.PerformanceProfilingSheetContent
 import com.btcminer.android.mining.PerformanceProfilingStatusLabels
 import com.btcminer.android.mining.BestDifficultyChartEvent
 import com.btcminer.android.mining.ChartSnapshot
@@ -94,6 +96,7 @@ import com.btcminer.android.util.FractalPlotKind
 import com.btcminer.android.util.MandelbrotEscapeRenderer
 import com.btcminer.android.util.NumberFormatUtils
 import com.btcminer.android.util.StratumJsonUiFormatter
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayoutMediator
 import kotlinx.coroutines.Dispatchers
@@ -367,7 +370,16 @@ class MainActivity : AppCompatActivity() {
     private var lastBitcoinAddress: String = ""
     private var thermalCalibrationApplyDialog: AlertDialog? = null
     private var performanceProfilingApplyDialog: AlertDialog? = null
-    private var performanceProfilingSnackbar: com.google.android.material.snackbar.Snackbar? = null
+    private var performanceProfilingSnackbar: Snackbar? = null
+    private var performanceProfilingBottomSheet: BottomSheetDialog? = null
+    private val profilingSheetRefreshRunnable = object : Runnable {
+        override fun run() {
+            if (performanceProfilingBottomSheet?.isShowing == true) {
+                refreshProfilingBottomSheetBody()
+                handler.postDelayed(this, 1_000L)
+            }
+        }
+    }
     private val calibrationSummaryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != ThermalCalibrationConstants.ACTION_SUMMARY_READY) return
@@ -901,6 +913,7 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
         maybeShowThermalCalibrationApplyDialog()
+        maybeShowPerformanceProfilingApplyDialog()
         updatePerformanceProfilingBanner()
     }
 
@@ -908,6 +921,7 @@ class MainActivity : AppCompatActivity() {
         if (miningService?.isProfilingSessionInProgress() != true) {
             performanceProfilingSnackbar?.dismiss()
             performanceProfilingSnackbar = null
+            dismissProfilingBottomSheet()
             return
         }
         val service = miningService ?: return
@@ -921,71 +935,92 @@ class MainActivity : AppCompatActivity() {
         val gpuSeg = PerformanceProfilingStatusLabels.formatProgressSegment(this, gpuPct)
         val waitDetail = ui?.waitDetail.orEmpty()
         val cooldownTicker = ui?.cooldownTicker.orEmpty()
-        val phaseTelemetry = ui?.phaseTelemetry.orEmpty()
-        val statusLabel = status?.let {
-            PerformanceProfilingStatusLabels.statusLineWithCooldownTicker(
-                this,
-                it,
-                cooldownTicker,
-                waitDetail,
-                phaseTelemetry,
-            )
-        }.orEmpty()
+        val statusLabel = if (status != null) {
+            PerformanceProfilingSheetContent.formatSnackbarLine(this, status, cooldownTicker, waitDetail)
+        } else {
+            ""
+        }
         val text = getString(R.string.performance_profiling_banner, cpuSeg, gpuSeg, statusLabel)
         if (performanceProfilingSnackbar == null) {
             performanceProfilingSnackbar = Snackbar.make(binding.root, text, Snackbar.LENGTH_INDEFINITE)
                 .setAction(R.string.performance_profiling_stop_action) {
                     MiningForegroundService.userStopPerformanceProfiling(applicationContext)
                 }
+            performanceProfilingSnackbar?.view?.setOnClickListener {
+                showProfilingBottomSheet()
+            }
         } else {
             performanceProfilingSnackbar?.setText(text)
         }
         performanceProfilingSnackbar?.show()
+        if (performanceProfilingBottomSheet?.isShowing == true) {
+            refreshProfilingBottomSheetBody()
+        }
+    }
+
+    private fun showProfilingBottomSheet() {
+        if (miningService?.isProfilingSessionInProgress() != true) return
+        if (performanceProfilingBottomSheet?.isShowing == true) {
+            refreshProfilingBottomSheetBody()
+            return
+        }
+        val dialog = BottomSheetDialog(this)
+        val sheetView = layoutInflater.inflate(R.layout.bottom_sheet_performance_profiling, null)
+        dialog.setContentView(sheetView)
+        dialog.behavior.peekHeight = resources.getDimensionPixelSize(R.dimen.profiling_sheet_peek_height)
+        dialog.behavior.isFitToContents = true
+        sheetView.findViewById<View>(R.id.profiling_sheet_hide).setOnClickListener { dialog.dismiss() }
+        sheetView.findViewById<View>(R.id.profiling_sheet_stop).setOnClickListener {
+            MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+            dialog.dismiss()
+        }
+        dialog.setOnDismissListener {
+            handler.removeCallbacks(profilingSheetRefreshRunnable)
+            performanceProfilingBottomSheet = null
+        }
+        performanceProfilingBottomSheet = dialog
+        val maxScrollPx = (resources.displayMetrics.heightPixels * 0.85f).toInt()
+        sheetView.findViewById<View>(R.id.profiling_sheet_scroll)?.let { scroll ->
+            scroll.post {
+                scroll.layoutParams = scroll.layoutParams.apply { height = maxScrollPx }
+            }
+        }
+        refreshProfilingBottomSheetBody()
+        dialog.show()
+        handler.removeCallbacks(profilingSheetRefreshRunnable)
+        handler.postDelayed(profilingSheetRefreshRunnable, 1_000L)
+    }
+
+    private fun dismissProfilingBottomSheet() {
+        performanceProfilingBottomSheet?.dismiss()
+        performanceProfilingBottomSheet = null
+        handler.removeCallbacks(profilingSheetRefreshRunnable)
+    }
+
+    private fun refreshProfilingBottomSheetBody() {
+        val dialog = performanceProfilingBottomSheet ?: return
+        val service = miningService ?: return
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val ui = service.getPerformanceProfilingUiState()
+        val state = store.loadActiveState() ?: return
+        val body = PerformanceProfilingSheetContent.formatSheetBody(
+            this,
+            state,
+            ui,
+            service.getStatus(),
+        )
+        dialog.findViewById<android.widget.TextView>(R.id.profiling_sheet_body)?.text = body
     }
 
     private fun maybeShowPerformanceProfilingApplyDialog() {
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         if (performanceProfilingApplyDialog?.isShowing == true) return
-        val store = PerformanceProfilingFileStore(applicationContext)
-        val summary = store.loadLatestSummary() ?: return
-        val current = configRepository.getConfig()
-        val message = buildString {
-            append(summary.notes).append("\n\n")
-            summary.bestValidCpuTrial?.let { append("CPU: ").append(it.label).append("\n") }
-            summary.bestValidGpuTrial?.let { append("GPU: ").append(it.label).append("\n") }
-        }
-        performanceProfilingApplyDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.performance_profiling_apply_title)
-            .setMessage(message)
-            .setPositiveButton(R.string.performance_profiling_apply_cpu) { _, _ ->
-                val trial = summary.bestValidCpuTrial
-                if (trial != null) {
-                    configRepository.saveConfig(
-                        current.copy(
-                            maxWorkerThreads = trial.maxWorkerThreads ?: current.maxWorkerThreads,
-                            cpuSha256Flavor = trial.cpuSha256Flavor ?: current.cpuSha256Flavor,
-                            maxIntensityPercent = 100,
-                        ),
-                    )
-                }
-            }
-            .setNeutralButton(R.string.performance_profiling_apply_gpu) { _, _ ->
-                val trial = summary.bestValidGpuTrial
-                if (trial != null) {
-                    configRepository.saveConfig(
-                        current.copy(
-                            gpuEnabled = true,
-                            gpuSha256Mode = trial.gpuSha256Mode ?: current.gpuSha256Mode,
-                            gpuLocalSizeX = trial.gpuLocalSizeX ?: current.gpuLocalSizeX,
-                            gpuHashesPerThread = trial.gpuHashesPerThread ?: current.gpuHashesPerThread,
-                            gpuUtilizationPercent = 100,
-                        ),
-                    )
-                }
-            }
-            .setNegativeButton(R.string.performance_profiling_apply_dismiss, null)
-            .setOnDismissListener { performanceProfilingApplyDialog = null }
-            .show()
+        performanceProfilingApplyDialog = PerformanceProfilingApplyPrompt.showIfReady(
+            context = this,
+            configRepository = configRepository,
+            requirePendingFlag = true,
+            onDismissed = { performanceProfilingApplyDialog = null },
+        )
     }
 
     private fun maybeShowThermalCalibrationApplyDialog() {
@@ -1094,7 +1129,6 @@ class MainActivity : AppCompatActivity() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(profilingSummaryReceiver, profilingFilter)
         }
-        PerformanceProfilingFileStore(applicationContext).clearPendingApplyPrompt()
     }
 
     override fun onStop() {

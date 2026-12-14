@@ -24,6 +24,7 @@ import com.btcminer.android.mining.AlarmScheduleHelper
 import com.btcminer.android.mining.DeviceTelemetryReader
 import com.btcminer.android.mining.MiningForegroundService
 import com.btcminer.android.mining.PerformanceProfilingBaselineStore
+import com.btcminer.android.mining.PerformanceProfilingApplyPrompt
 import com.btcminer.android.mining.PerformanceProfilingFileStore
 import com.btcminer.android.mining.PerformanceProfilingConfigPolicy
 import com.btcminer.android.mining.PerformanceProfilingFocus
@@ -146,6 +147,7 @@ class ConfigActivity : AppCompatActivity() {
             refreshPerformanceProfilingUi()
         }
         binding.configDiscardPerformanceProfiling.setOnClickListener { confirmDiscardProfiling() }
+        binding.configApplyPerformanceProfiling.setOnClickListener { showProfilingApplyDialog() }
         binding.configSummaryPerformanceProfiling.setOnClickListener { showProfilingSummaryDialog() }
         binding.configResetProfilingBaseline.setOnClickListener { confirmResetProfilingBaseline() }
         binding.configProfilingPhaseToggle.setOnClickListener {
@@ -735,6 +737,14 @@ class ConfigActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showProfilingApplyDialog() {
+        PerformanceProfilingApplyPrompt.showIfReady(
+            context = this,
+            configRepository = repository,
+            requirePendingFlag = false,
+        ) ?: Toast.makeText(this, R.string.performance_profiling_apply_unavailable, Toast.LENGTH_SHORT).show()
+    }
+
     private fun showProfilingSummaryDialog() {
         val store = PerformanceProfilingFileStore(applicationContext)
         val live = store.loadActiveState()
@@ -843,6 +853,11 @@ class ConfigActivity : AppCompatActivity() {
             if (profilingPhaseDetailVisible) R.string.config_profiling_hide_phases
             else R.string.config_profiling_show_phases,
         )
+        val latest = store.loadLatestSummary()
+        val canApply =
+            latest != null &&
+                (latest.bestValidCpuTrial != null || latest.bestValidGpuTrial != null)
+        binding.configApplyPerformanceProfiling.visibility = if (canApply) View.VISIBLE else View.GONE
     }
 
     private fun bindProfilingProgressRow(

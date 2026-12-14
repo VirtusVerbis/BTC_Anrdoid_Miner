@@ -2146,8 +2146,16 @@ class MiningForegroundService : Service() {
             )
             performanceProfilingNotificationLabel = formatProfilingNotification(postTickState)
         }
+        val cooldownForTelemetry = postTickState?.let {
+            PerformanceProfilingCooldown.formatCompactTicker(performanceProfilingPendingWaits)
+        }.orEmpty()
         profilingPhaseTelemetryBlock = postTickState?.let { runState ->
-            PerformanceProfilingLiveTelemetry.formatWarmupBlock(runState, status, telemetrySnap)
+            PerformanceProfilingLiveTelemetry.formatPhaseDetailsBlock(
+                runState,
+                status,
+                telemetrySnap,
+                cooldownForTelemetry,
+            )
         }.orEmpty()
         if (postTickState?.status == PerformanceProfilingRunStatus.PREFLIGHT ||
             postTickState?.status == PerformanceProfilingRunStatus.THERMAL_PAUSED

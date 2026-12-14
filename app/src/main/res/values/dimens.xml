@@ -5,4 +5,5 @@
     <!-- Dot size + pitch: pitch = 2 × diameter so edge gap between neighbors equals diameter. -->
     <dimen name="dashboard_tab_dot_diameter">3dp</dimen>
     <dimen name="dashboard_tab_dot_pitch">6dp</dimen>
+    <dimen name="profiling_sheet_peek_height">88dp</dimen>
 </resources>

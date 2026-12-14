@@ -11,7 +11,7 @@ data class PerformanceProfilingUiState(
     val waitDetail: String,
     /** Log-style cool-down line, e.g. `stable 42/60` (updates ~1 Hz while service runs). */
     val cooldownTicker: String,
-    /** Mining log-style stats + telemetry during warm-up (~1 Hz); empty in other phases. */
+    /** Current-phase stats/telemetry block (~1 Hz); replaced each tick, shown in profiling sheet. */
     val phaseTelemetry: String,
     val bundleId: String?,
 ) {

@@ -108,7 +108,7 @@ class PerformanceProfilingFileStore(context: Context) {
         enforceCompletedFifo()
         setActiveBundleId(null)
         prefs.edit()
-            .putBoolean(PerformanceProfilingConstants.KEY_PENDING_APPLY_PROMPT, false)
+            .putBoolean(PerformanceProfilingConstants.KEY_PENDING_APPLY_PROMPT, true)
             .putString(PerformanceProfilingConstants.KEY_LATEST_COMPLETED_BUNDLE_ID, summary.bundleId)
             .apply()
         appContext.sendBroadcast(

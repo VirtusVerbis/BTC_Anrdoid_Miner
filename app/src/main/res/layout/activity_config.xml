@@ -558,6 +558,15 @@
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/config_apply_performance_profiling"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/config_apply_performance_profiling"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/config_summary_performance_profiling"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="match_parent"
