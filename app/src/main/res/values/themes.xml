@@ -10,4 +10,8 @@
         <item name="colorOutline">#FF79747E</item>
         <item name="android:windowBackground">@color/black</item>
     </style>
+
+    <style name="Theme.BTCMiner.ProfilingKeepScreen" parent="Theme.BTCMiner">
+        <item name="android:windowFullscreen">true</item>
+    </style>
 </resources>

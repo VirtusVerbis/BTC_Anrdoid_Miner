@@ -43,6 +43,12 @@
             android:exported="false"
             android:parentActivityName=".config.ConfigHubActivity"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".mining.ProfilingKeepScreenActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.BTCMiner.ProfilingKeepScreen" />
         <receiver
             android:name=".mining.AlarmWakeReceiver"
             android:exported="false">

@@ -61,6 +61,8 @@ class NativeMiningEngine(
         /** Fixed intensity sleep (ms per chunk). 0% = 10 min, 100% = 0. */
         private fun fixedIntensitySleepMs(intensityPercent: Int): Long =
             MiningConfig.intensityDelayMs(intensityPercent)
+
+        private const val STOP_JOIN_TIMEOUT_MS = 30_000L
     }
 
     private data class FoundResult(
@@ -301,14 +303,26 @@ class NativeMiningEngine(
     override fun stop() {
         running.set(false)
         clientRef.getAndSet(null)?.disconnect()
-        minerThreadRef.getAndSet(null)?.interrupt()
-        cpuSupervisorThread?.interrupt()
+        minerThreadRef.getAndSet(null)?.let { t ->
+            t.interrupt()
+            joinThreadQuietly(t, STOP_JOIN_TIMEOUT_MS)
+        }
+        cpuSupervisorThread?.let { t ->
+            t.interrupt()
+            joinThreadQuietly(t, STOP_JOIN_TIMEOUT_MS)
+        }
         cpuSupervisorThread = null
-        gpuSupervisorThread?.interrupt()
+        gpuSupervisorThread?.let { t ->
+            t.interrupt()
+            joinThreadQuietly(t, STOP_JOIN_TIMEOUT_MS)
+        }
         gpuSupervisorThread = null
         // Stop GPU retry thread if running.
         gpuRetryThreadRunning.set(false)
-        gpuRetryThread?.interrupt()
+        gpuRetryThread?.let { t ->
+            t.interrupt()
+            joinThreadQuietly(t, STOP_JOIN_TIMEOUT_MS)
+        }
         gpuRetryThread = null
         statusRef.set(MiningStatus(
             MiningStatus.State.Idle,
@@ -320,6 +334,14 @@ class NativeMiningEngine(
             bestDifficulty = bestDifficultyRef.get(),
             blockTemplates = blockTemplatesCount.get(),
         ))
+    }
+
+    private fun joinThreadQuietly(thread: Thread, timeoutMs: Long) {
+        try {
+            thread.join(timeoutMs)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
     }
 
     override fun resetAllCounters() {

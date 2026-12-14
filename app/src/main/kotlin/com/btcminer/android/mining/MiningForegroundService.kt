@@ -164,6 +164,34 @@ class MiningForegroundService : Service() {
     @Volatile
     private var thermalCalibrationNotificationLabel: String? = null
 
+    @Volatile
+    private var performanceProfilingActive = false
+
+    private var performanceProfilingOrchestrator: PerformanceProfilingOrchestrator? = null
+
+    @Volatile
+    private var performanceProfilingNotificationLabel: String? = null
+
+    private var lastProfilingEngineConfigKey: String? = null
+
+    /** Engine stopped during [PerformanceProfilingRunStatus.THERMAL_PAUSED]; throttle loop keeps running. */
+    private var profilingMiningPausedForCooling = false
+
+    @Volatile
+    private var performanceProfilingPendingWaits: List<PerformanceProfilingWaitItem> = emptyList()
+    private var profilingPhaseTelemetryBlock: String = ""
+
+    private var lastProfilingCooldownLogSignature: String = ""
+
+    /** Inter-trial engine swap; must not run concurrently or overlap [NativeMiningEngine.stop]/start. */
+    @Volatile
+    private var profilingEngineRecycleInProgress = false
+
+    /** Partial wake lock held for the whole profiling session (independent of Config Partial Wake Lock). */
+    @Volatile
+    private var profilingSessionWakeLockHeld = false
+    private var profilingKeepScreenVisible = false
+
     /** Samples (timestampMs, processCpuJiffies, systemCpuJiffies) for rolling-window CPU %. */
     private val cpuUtilizationSamples = mutableListOf<Triple<Long, Long, Long>>()
 
@@ -242,6 +270,7 @@ class MiningForegroundService : Service() {
                         maybePersistRuntimeSnapshots(force = false)
                     }
                     val contentText = when {
+                        performanceProfilingNotificationLabel != null -> performanceProfilingNotificationLabel!!
                         thermalCalibrationNotificationLabel != null -> thermalCalibrationNotificationLabel!!
                         MiningConstraints.isBothWifiAndDataUnavailable(applicationContext) && status.connectionLost ->
                             getString(R.string.mining_reconnecting)
@@ -321,7 +350,17 @@ class MiningForegroundService : Service() {
 
     /** Runs on a dedicated thread; updates throttle every second so it is not deferred during Doze. */
     private fun runThrottleLoop() {
-        while (throttleThreadRunning.get() && engine.isRunning()) {
+        while (throttleThreadRunning.get()) {
+            if (performanceProfilingActive) {
+                if (!runProfilingThrottleLoopIteration()) return
+                try {
+                    Thread.sleep(1000L)
+                } catch (_: InterruptedException) {
+                    break
+                }
+                continue
+            }
+            if (!engine.isRunning()) break
             val config = configRepository.getConfig()
             val status = engine.getStatus()
             val tempTenthsC = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -1013,38 +1052,92 @@ class MiningForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> tryStartMining(freshSession = true)
+            ACTION_START -> {
+                if (isProfilingSessionInProgress()) {
+                    Handler(Looper.getMainLooper()).post {
+                        Toast.makeText(
+                            applicationContext,
+                            R.string.performance_profiling_blocks_mining,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                } else {
+                    tryStartMining(freshSession = true)
+                }
+            }
             ACTION_RESUME, ACTION_WATCHDOG -> handleWatchdogOrResume()
             ACTION_STOP -> stopMining()
             ACTION_RESTART -> restartMining()
             ACTION_ALARM_WAKEUP -> handleAlarmWakeup()
             ACTION_THERMAL_CALIBRATION -> startThermalCalibrationSession()
+            ACTION_PERFORMANCE_PROFILING_START -> startPerformanceProfilingSession(newRun = true)
+            ACTION_PERFORMANCE_PROFILING_RESUME -> startPerformanceProfilingSession(newRun = false)
+            ACTION_PERFORMANCE_PROFILING_USER_STOP -> userStopPerformanceProfiling()
+            ACTION_PERFORMANCE_PROFILING_DISCARD -> discardPerformanceProfiling(intent?.getStringExtra(EXTRA_PROFILING_BUNDLE_ID))
             else -> {
                 // Sticky restart (null intent) or bind-created start: resume if still wanted.
-                if (MiningResumePolicy.shouldAttemptResume(
-                        miningRequested = statsRepository.isMiningRequested(),
-                        engineRunning = engine.isRunning(),
-                        startInProgress = startInProgress.get(),
-                    )
-                ) {
+                clearStaleMiningRequestedForPausedProfiling()
+                restoreProfilingSessionAfterProcessRestartIfNeeded()
+                if (attemptProcessDeathResume()) {
                     startForeground(NOTIFICATION_ID, createMinimalNotification())
                     tryStartMining(freshSession = false)
                 }
             }
         }
-        return if (statsRepository.isMiningRequested() || engine.isRunning()) START_STICKY else START_NOT_STICKY
+        return if (shouldKeepMiningServiceAlive()) START_STICKY else START_NOT_STICKY
+    }
+
+    private fun shouldKeepMiningServiceAlive(): Boolean =
+        performanceProfilingActive ||
+            statsRepository.isMiningRequested() ||
+            engine.isRunning()
+
+    /**
+     * After process death, in-memory orchestrator is gone but disk may still be mid-trial with
+     * [mining requested][MiningStatsRepository.isMiningRequested] true.
+     */
+    private fun restoreProfilingSessionAfterProcessRestartIfNeeded() {
+        if (performanceProfilingActive) return
+        if (!statsRepository.isMiningRequested()) return
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val disk = store.loadActiveState() ?: return
+        if (disk.status !in PerformanceProfilingFileStore.PROFILING_IN_PROGRESS_STATUSES) return
+        val orchestrator = PerformanceProfilingOrchestrator(applicationContext)
+        val restored = orchestrator.resumeRun(disk.bundleId) ?: return
+        performanceProfilingActive = true
+        performanceProfilingOrchestrator = orchestrator
+        acquireProfilingSessionWakeLock()
+        syncProfilingKeepScreen()
+        PerformanceProfilingLog.service(
+            "session_restore",
+            "bundle=${restored.bundleId} status=${restored.status}",
+        )
+        handler.post {
+            if (!throttleThreadRunning.get()) {
+                attachProfilingOrchestratorWithoutEngine(freshSession = false)
+            }
+            scheduleWatchdog()
+        }
     }
 
     private fun handleWatchdogOrResume() {
         startForeground(NOTIFICATION_ID, createMinimalNotification())
-        if (MiningResumePolicy.shouldAttemptResume(
-                miningRequested = statsRepository.isMiningRequested(),
-                engineRunning = engine.isRunning(),
-                startInProgress = startInProgress.get(),
-            )
-        ) {
+        restoreProfilingSessionAfterProcessRestartIfNeeded()
+        if (clearStaleMiningRequestedForPausedProfiling()) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+        if (performanceProfilingActive) {
+            if (!throttleThreadRunning.get()) {
+                attachProfilingOrchestratorWithoutEngine(freshSession = false)
+            }
+            scheduleWatchdog()
+            return
+        }
+        if (attemptProcessDeathResume()) {
             tryStartMining(freshSession = false)
-        } else if (statsRepository.isMiningRequested()) {
+        } else if (shouldKeepMiningServiceAlive()) {
             scheduleWatchdog()
         } else if (!engine.isRunning()) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -1052,20 +1145,53 @@ class MiningForegroundService : Service() {
         }
     }
 
+    private fun hasIncompleteProfilingAwaitingManualResume(): Boolean =
+        PerformanceProfilingFileStore(applicationContext).hasIncompleteActiveRun()
+
+    private fun attemptProcessDeathResume(): Boolean =
+        MiningResumePolicy.shouldAttemptResume(
+            miningRequested = statsRepository.isMiningRequested(),
+            engineRunning = engine.isRunning(),
+            startInProgress = startInProgress.get(),
+            performanceProfilingActiveOnService = performanceProfilingActive,
+            hasIncompleteProfilingRun = hasIncompleteProfilingAwaitingManualResume(),
+        )
+
+    /** Profiling stopped or app died mid-run: drop persisted mine flag so watchdog does not auto-start. */
+    private fun clearStaleMiningRequestedForPausedProfiling(): Boolean {
+        if (!statsRepository.isMiningRequested() || performanceProfilingActive) return false
+        if (!hasIncompleteProfilingAwaitingManualResume()) return false
+        statsRepository.setMiningRequested(false)
+        cancelWatchdog()
+        return true
+    }
+
     private fun handleAlarmWakeup() {
         startForeground(NOTIFICATION_ID, createMinimalNotification())
-        if (MiningResumePolicy.shouldAttemptResume(
-                miningRequested = statsRepository.isMiningRequested(),
-                engineRunning = engine.isRunning(),
-                startInProgress = startInProgress.get(),
-            )
-        ) {
+        if (clearStaleMiningRequestedForPausedProfiling()) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+        restoreProfilingSessionAfterProcessRestartIfNeeded()
+        if (performanceProfilingActive) {
+            if (!throttleThreadRunning.get()) {
+                attachProfilingOrchestratorWithoutEngine(freshSession = false)
+            }
+            scheduleWatchdog()
+            return
+        }
+        if (attemptProcessDeathResume()) {
             tryStartMining(freshSession = false)
             return
         }
-        if (!engine.isRunning()) {
+        if (!shouldKeepMiningServiceAlive()) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+            return
+        }
+        if (!engine.isRunning()) {
+            scheduleWatchdog()
             return
         }
         acquireWakeLock()
@@ -1106,6 +1232,7 @@ class MiningForegroundService : Service() {
         if (!statsRepository.isMiningRequested()) {
             cancelWatchdog()
         }
+        releaseProfilingSessionWakeLock()
         releaseWakeLock()
         super.onDestroy()
     }
@@ -1127,16 +1254,45 @@ class MiningForegroundService : Service() {
         }
         if (!startInProgress.compareAndSet(false, true)) return
         if (!freshSession && !statsRepository.isMiningRequested()) {
+            restoreProfilingSessionAfterProcessRestartIfNeeded()
+            if (performanceProfilingActive) {
+                startInProgress.set(false)
+                if (!throttleThreadRunning.get()) {
+                    attachProfilingOrchestratorWithoutEngine(freshSession = false)
+                }
+                scheduleWatchdog()
+                return
+            }
             startInProgress.set(false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
         }
-        val config = configRepository.getConfig()
+        val config = if (performanceProfilingActive) {
+            performanceProfilingOrchestrator?.resolveEngineStartConfig() ?: run {
+                startInProgress.set(false)
+                clearPerformanceProfilingRuntimeState()
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(
+                        applicationContext,
+                        R.string.performance_profiling_start_failed,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+                return
+            }
+        } else {
+            configRepository.getConfig()
+        }
         if (!config.isValidForMining() || !config.hasActiveHashingConfig()) {
             startInProgress.set(false)
             if (thermalCalibrationActive) {
                 clearThermalCalibrationRuntimeState()
+            }
+            if (performanceProfilingActive) {
+                clearPerformanceProfilingRuntimeState()
             }
             if (freshSession) {
                 Handler(Looper.getMainLooper()).post {
@@ -1176,6 +1332,32 @@ class MiningForegroundService : Service() {
             restoreChartSnapshotIfPresent()
             sessionAccumulatedHashedMs = statsRepository.getSessionAccumulatedHashedMs()
         }
+        val tempTenthsForProfiling = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        val tempCForProfiling = tempTenthsForProfiling / 10.0
+        val batteryKnownForProfiling = tempTenthsForProfiling != 0
+        if (performanceProfilingActive) {
+            val st = performanceProfilingOrchestrator?.activeState()
+            if (st != null) {
+                val snap = DeviceTelemetryReader.readSnapshot()
+                val waitLine = logProfilingCooldownWaits(
+                    st,
+                    engine.getStatus(),
+                    tempCForProfiling,
+                    batteryKnownForProfiling,
+                    snap,
+                    engine.isRunning(),
+                    profilingEngineIdleForStableCount(),
+                )
+                PerformanceProfilingLog.service(
+                    "session_throttle_only",
+                    "status=${st.status} stable=${st.stableInRangeTicks}/${PerformanceProfilingConstants.STABLE_IN_RANGE_TICKS}" +
+                        waitLine?.let { " — $it" }.orEmpty(),
+                )
+                attachProfilingOrchestratorWithoutEngine(freshSession)
+                return
+            }
+        }
         AppLog.d(LOG_TAG) { "startForeground done, starting engine on background thread" }
         Thread {
             val host = StratumPinCapture.normalizeHost(config.stratumUrl)
@@ -1187,6 +1369,7 @@ class MiningForegroundService : Service() {
             }
             publishThrottleState(config, 0L, 0L)
             engine.start(config)
+            performanceProfilingOrchestrator?.clearPendingEngineStart()
             if (!engine.isRunning()) {
                 val err = engine.getStatus().lastError ?: "Mining failed"
                 AppLog.e(LOG_TAG) { "Mining start failed: $err" }
@@ -1194,6 +1377,9 @@ class MiningForegroundService : Service() {
                     startInProgress.set(false)
                     if (thermalCalibrationActive) {
                         clearThermalCalibrationRuntimeState()
+                    }
+                    if (performanceProfilingActive) {
+                        clearPerformanceProfilingRuntimeState()
                     }
                     if (freshSession) {
                         val toastText = when (err) {
@@ -1259,6 +1445,118 @@ class MiningForegroundService : Service() {
                 startInProgress.set(false)
             }
         }.start()
+    }
+
+    private fun profilingEnvelopeAllowsEngineStart(
+        state: PerformanceProfilingRunState,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        snapshot: DeviceTelemetryReader.Snapshot,
+        status: MiningStatus,
+    ): Boolean {
+        val input = PerformanceProfilingEnvelope.tickInput(
+            trial = state.currentTrial,
+            status = status,
+            batteryTempC = batteryTempC,
+            batteryKnown = batteryKnown,
+            snapshot = snapshot,
+            forUpcomingEngineStart = true,
+        )
+        return PerformanceProfilingEnvelope.inOperatingRange(state.envelope, input) &&
+            PerformanceProfilingEnvelope.batteryWithinPreFlight(state.envelope, batteryTempC, batteryKnown)
+    }
+
+    /** Foreground + profiling throttle loop only; engine starts when envelope + preflight allow. */
+    private fun attachProfilingOrchestratorWithoutEngine(freshSession: Boolean) {
+        handler.post {
+            if (freshSession) {
+                statsRepository.clearHeatStopForNewSession()
+                statsRepository.clearResumeStateForNewSession()
+                statsRepository.clearChartSnapshot()
+                statsRepository.clearThermalChartState()
+                statsRepository.clearMiningTimeCheckpoint()
+                sessionAccumulatedHashedMs = 0L
+                lastChartSnapshotSaveMs = 0L
+                lastMiningTimeCheckpointSaveMs = 0L
+                lastThermalReadMs = 0L
+                recordShareSessionBaselines()
+                beginHashingClock(0L)
+                statsRepository.setMiningRequested(true)
+            } else {
+                lastThermalReadMs = 0L
+                beginHashingClock(sessionAccumulatedHashedMs)
+            }
+            scheduleWatchdog()
+            registerConstraintReceiver()
+            throttleThreadRunning.set(true)
+            lastCpuJiffiesFailureLogMs = 0L
+            throttleThread = Thread { runThrottleLoop() }.apply { isDaemon = true; start() }
+            startInProgress.set(false)
+        }
+    }
+
+    private fun profilingEngineIdleForStableCount(): Boolean =
+        !engine.isRunning() && !profilingEngineRecycleInProgress && !startInProgress.get()
+
+    /**
+     * No pool hashing while stabilizing (stable below 60 ticks) or in thermal pause.
+     * After stable gate passes, engine may run briefly in PREFLIGHT until orchestrator enters WARMUP.
+     */
+    private fun ensureProfilingEngineStoppedForIdlePhase(state: PerformanceProfilingRunState) {
+        if (profilingEngineRecycleInProgress || startInProgress.get()) return
+        if (!engine.isRunning()) return
+        when (state.status) {
+            PerformanceProfilingRunStatus.THERMAL_PAUSED -> requestProfilingEngineStopForCooling()
+            PerformanceProfilingRunStatus.PREFLIGHT -> {
+                if (state.stableInRangeTicks < PerformanceProfilingConstants.STABLE_IN_RANGE_TICKS) {
+                    requestProfilingEngineStopForCooling()
+                }
+            }
+            else -> { }
+        }
+    }
+
+    private fun maybeStartProfilingEngineWhenReady(
+        status: MiningStatus,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        telemetrySnap: DeviceTelemetryReader.Snapshot,
+    ) {
+        if (!performanceProfilingActive || profilingEngineRecycleInProgress ||
+            engine.isRunning() || startInProgress.get()
+        ) {
+            return
+        }
+        if (!profilingEngineIdleForStableCount()) return
+        val st = performanceProfilingOrchestrator?.activeState() ?: return
+        if (st.status == PerformanceProfilingRunStatus.THERMAL_PAUSED ||
+            st.status == PerformanceProfilingRunStatus.WAITING_STRATUM
+        ) {
+            return
+        }
+        if (!profilingEnvelopeAllowsEngineStart(st, batteryTempC, batteryKnown, telemetrySnap, status)) return
+        if (st.status == PerformanceProfilingRunStatus.PREFLIGHT &&
+            st.stableInRangeTicks < PerformanceProfilingConstants.STABLE_IN_RANGE_TICKS
+        ) {
+            return
+        }
+        val trialConfig = performanceProfilingOrchestrator?.resolveEngineStartConfig() ?: return
+        PerformanceProfilingLog.service("engine_start", "envelope ok trial=${st.currentTrial?.id}")
+        profilingStartEngineTrial(trialConfig)
+        lastProfilingEngineConfigKey =
+            trialConfig.perfFingerprint() + "@" + (st.currentTrial?.id ?: "")
+        profilingMiningPausedForCooling = false
+    }
+
+    private fun requestProfilingEngineStopForCooling() {
+        handler.post {
+            if (startInProgress.get() || profilingEngineRecycleInProgress) return@post
+            if (!engine.isRunning()) return@post
+            PerformanceProfilingLog.service("engine_stop", "profiling idle / cooldown")
+            handler.removeCallbacks(sampleRunnable)
+            engine.stop()
+            profilingMiningPausedForCooling = true
+        }
     }
 
     private fun sessionElapsedForHybridGate(nowMs: Long): Long {
@@ -1474,6 +1772,48 @@ class MiningForegroundService : Service() {
         }
     }
 
+    private fun acquireProfilingSessionWakeLock() {
+        if (profilingSessionWakeLockHeld) return
+        acquireWakeLock()
+        profilingSessionWakeLockHeld = true
+        PerformanceProfilingLog.service("wake_lock", "acquire (profiling session)")
+    }
+
+    private fun syncProfilingKeepScreen() {
+        val want = performanceProfilingActive && configRepository.getConfig().profilingKeepScreenOn
+        if (want && !profilingKeepScreenVisible) {
+            profilingKeepScreenVisible = true
+            val intent = Intent(this, ProfilingKeepScreenActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            PerformanceProfilingLog.service("keep_screen", "start")
+        } else if (!want) {
+            stopProfilingKeepScreenIfShown()
+        }
+    }
+
+    private fun stopProfilingKeepScreenIfShown() {
+        if (!profilingKeepScreenVisible) return
+        profilingKeepScreenVisible = false
+        val intent = Intent(this, ProfilingKeepScreenActivity::class.java).apply {
+            action = ProfilingKeepScreenActivity.ACTION_STOP
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+            )
+        }
+        startActivity(intent)
+        PerformanceProfilingLog.service("keep_screen", "stop")
+    }
+
+    private fun releaseProfilingSessionWakeLock() {
+        if (!profilingSessionWakeLockHeld) return
+        profilingSessionWakeLockHeld = false
+        releaseWakeLock()
+        PerformanceProfilingLog.service("wake_lock", "release (profiling session)")
+    }
+
     private fun scheduleAlarm(intervalSec: Int, useLegacyAlarm: Boolean) {
         val intervalMs = (intervalSec * 1000).toLong()
         val pending = PendingIntent.getBroadcast(
@@ -1627,7 +1967,12 @@ class MiningForegroundService : Service() {
             gpuHist,
             if (status.gpuAvailable) status.gpuHashrateHs else 0.0,
         )
-        statsRepository.addLifetimeSessionContribution(status.noncesScanned, avgCpu, avgGpu)
+        if (!performanceProfilingActive) {
+            statsRepository.addLifetimeSessionContribution(status.noncesScanned, avgCpu, avgGpu)
+            val cfg = configRepository.getConfig()
+            statsRepository.saveLastSessionHashratesForProfiling(avgCpu, avgGpu, cfg.perfFingerprint())
+            PerformanceProfilingBaselineStore(applicationContext).seedFromSessionIfEmpty(cfg, avgCpu, avgGpu)
+        }
     }
 
     /**
@@ -1733,6 +2078,433 @@ class MiningForegroundService : Service() {
                 )
                 lastChartSnapshotSaveMs = now
             }
+        }
+    }
+
+  /** Profiling orchestrator tick each second; engine may be stopped while cooling. */
+    private fun runProfilingThrottleLoopIteration(): Boolean {
+        val config = configRepository.getConfig()
+        val status = engine.getStatus()
+        val tempTenthsC = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        val tempC = tempTenthsC / 10.0
+        if (tempTenthsC != 0 && tempC >= MiningConfig.BATTERY_TEMP_HARD_STOP_C) {
+            val tempAtStopC = tempTenthsC / 10f
+            handler.post {
+                performanceProfilingOrchestrator?.abortBattery()
+                clearPerformanceProfilingRuntimeState()
+                Toast.makeText(
+                    applicationContext,
+                    R.string.performance_profiling_aborted_battery,
+                    Toast.LENGTH_LONG,
+                ).show()
+                stopMining()
+            }
+            return false
+        }
+        val telemetrySnap = DeviceTelemetryReader.readSnapshot()
+        runPerformanceProfilingThrottleTick(config, status, tempC, tempTenthsC != 0, telemetrySnap)
+        return true
+    }
+
+    private fun runPerformanceProfilingThrottleTick(
+        repositoryConfig: MiningConfig,
+        status: MiningStatus,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        telemetrySnap: DeviceTelemetryReader.Snapshot,
+    ) {
+        val orchestrator = performanceProfilingOrchestrator ?: return
+        val preTickState = orchestrator.activeState()
+        if (preTickState != null &&
+            (
+                preTickState.status == PerformanceProfilingRunStatus.PREFLIGHT ||
+                    preTickState.status == PerformanceProfilingRunStatus.THERMAL_PAUSED
+                )
+        ) {
+            ensureProfilingEngineStoppedForIdlePhase(preTickState)
+        }
+        val engineIdle = profilingEngineIdleForStableCount()
+        orchestrator.onThrottleTick(
+            status = status,
+            batteryTempC = batteryTempC,
+            batteryKnown = batteryKnown,
+            snapshot = telemetrySnap,
+            connectionLost = status.connectionLost,
+            engineIdleForStableCount = engineIdle,
+        )
+        val postTickState = orchestrator.activeState()
+        if (postTickState != null) {
+            logProfilingCooldownWaits(
+                postTickState,
+                status,
+                batteryTempC,
+                batteryKnown,
+                telemetrySnap,
+                engine.isRunning(),
+                profilingEngineIdleForStableCount(),
+            )
+            performanceProfilingNotificationLabel = formatProfilingNotification(postTickState)
+        }
+        profilingPhaseTelemetryBlock = postTickState?.let { runState ->
+            PerformanceProfilingLiveTelemetry.formatWarmupBlock(runState, status, telemetrySnap)
+        }.orEmpty()
+        if (postTickState?.status == PerformanceProfilingRunStatus.PREFLIGHT ||
+            postTickState?.status == PerformanceProfilingRunStatus.THERMAL_PAUSED
+        ) {
+            ensureProfilingEngineStoppedForIdlePhase(postTickState)
+            publishThrottleState(repositoryConfig, 0L, 0L)
+            maybeStartProfilingEngineWhenReady(status, batteryTempC, batteryKnown, telemetrySnap)
+            return
+        }
+        maybeStartProfilingEngineWhenReady(status, batteryTempC, batteryKnown, telemetrySnap)
+        if (!engine.isRunning()) {
+            publishThrottleState(repositoryConfig, 0L, 0L)
+            return
+        }
+        val trialConfig = orchestrator.activeState()?.currentTrial?.let { trial ->
+            postTickState?.frozenConfig()?.applyTrial(trial)
+        } ?: orchestrator.pendingEngineStart ?: repositoryConfig
+        val envelope = postTickState?.envelope
+        val batterySleep = if (envelope != null && batteryKnown && batteryTempC >= envelope.maxBatteryTempC) {
+            THROTTLE_SLEEP_MS
+        } else {
+            0L
+        }
+        var cpuSleep = 0L
+        var gpuSleep = 0L
+        if (envelope != null) {
+            val trial = orchestrator.activeState()?.currentTrial
+            if (trial?.phase == PerformanceProfilingPhase.CPU) {
+                val stats = ComputeThermalControl.domainTempStats(telemetrySnap, ComputeThermalControl.Domain.CPU)
+                if (stats != null) {
+                    val top3 = ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.CPU)
+                    val cliff = ComputeThermalControl.cliffControlTempC(stats, top3)
+                    if (cliff >= envelope.maxCpuTempC) cpuSleep = THROTTLE_SLEEP_MS
+                }
+            }
+            if (trial?.phase == PerformanceProfilingPhase.GPU) {
+                val stats = ComputeThermalControl.domainTempStats(telemetrySnap, ComputeThermalControl.Domain.GPU)
+                if (stats != null) {
+                    val top3 = ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.GPU)
+                    val cliff = ComputeThermalControl.cliffControlTempC(stats, top3)
+                    if (cliff >= envelope.maxGpuTempC) gpuSleep = THROTTLE_SLEEP_MS
+                }
+            }
+        }
+        val lane = maxOf(batterySleep, cpuSleep, gpuSleep)
+        publishThrottleState(trialConfig, lane, lane)
+        if (performanceProfilingOrchestrator?.activeState() == null) {
+            handler.post { completePerformanceProfilingAndStop() }
+        }
+    }
+
+    private fun formatProfilingNotification(state: PerformanceProfilingRunState): String {
+        val waitDetail = PerformanceProfilingStatusLabels.formatWaitDetail(
+            this,
+            performanceProfilingPendingWaits,
+        )
+        val statusStr = PerformanceProfilingStatusLabels.statusWithWaits(
+            this,
+            state.status,
+            waitDetail,
+        )
+        return getString(
+            R.string.performance_profiling_notification,
+            statusStr,
+            PerformanceProfilingStatusLabels.formatProgressSegment(this, state.cpuProgressPercent()),
+            PerformanceProfilingStatusLabels.formatProgressSegment(this, state.gpuProgressPercent()),
+        )
+    }
+
+    /**
+     * Updates [performanceProfilingPendingWaits] and logs when the pending set changes
+     * (or on stable-tick milestones). Returns the log line when logged.
+     */
+    private fun logProfilingCooldownWaits(
+        state: PerformanceProfilingRunState,
+        status: MiningStatus,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        snapshot: DeviceTelemetryReader.Snapshot,
+        engineRunning: Boolean,
+        engineIdleForStableCount: Boolean,
+    ): String? {
+        val waits = PerformanceProfilingCooldown.evaluate(
+            envelope = state.envelope,
+            runStatus = state.status,
+            trial = state.currentTrial,
+            stableTicks = state.stableInRangeTicks,
+            status = status,
+            batteryTempC = batteryTempC,
+            batteryKnown = batteryKnown,
+            snapshot = snapshot,
+            connectionLost = status.connectionLost,
+            engineRunning = engineRunning,
+            engineIdleForStableCount = engineIdleForStableCount,
+        )
+        performanceProfilingPendingWaits = waits
+        val sig = PerformanceProfilingCooldown.signature(waits)
+        val stableMilestone = waits.any { it.code == PerformanceProfilingWaitItem.CODE_STABLE } &&
+            (
+                state.stableInRangeTicks == 0 ||
+                    state.stableInRangeTicks % 15 == 0 ||
+                    state.stableInRangeTicks >= PerformanceProfilingConstants.STABLE_IN_RANGE_TICKS
+                )
+        val shouldLog = sig != lastProfilingCooldownLogSignature ||
+            (waits.isNotEmpty() && stableMilestone)
+        if (!shouldLog) return null
+        lastProfilingCooldownLogSignature = sig
+        val line = PerformanceProfilingCooldown.formatLogLine(waits)
+        PerformanceProfilingLog.cooldownPending(line)
+        return line
+    }
+
+    /** Start trial engine without tearing down the profiling throttle loop (e.g. after thermal cool-down). */
+    private fun profilingStartEngineTrial(trialConfig: MiningConfig) {
+        if (startInProgress.getAndSet(true)) return
+        Thread {
+            try {
+                publishThrottleState(trialConfig, 0L, 0L)
+                engine.start(trialConfig)
+                Handler(Looper.getMainLooper()).post {
+                    if (engine.isRunning()) {
+                        handler.post(sampleRunnable)
+                    }
+                    startInProgress.set(false)
+                }
+            } catch (t: Throwable) {
+                AppLog.e(LOG_TAG) { "profilingStartEngineTrial failed: ${t.message}" }
+                Handler(Looper.getMainLooper()).post { startInProgress.set(false) }
+            }
+        }.apply { isDaemon = true; name = "ProfilingEngineStart" }.start()
+    }
+
+    private fun profilingRecycleEngine(trialConfig: MiningConfig) {
+        if (profilingEngineRecycleInProgress) return
+        profilingEngineRecycleInProgress = true
+        handler.removeCallbacks(sampleRunnable)
+        Thread {
+            try {
+                engine.stop()
+                publishThrottleState(trialConfig, 0L, 0L)
+                engine.start(trialConfig)
+                handler.post {
+                    if (engine.isRunning()) {
+                        handler.post(sampleRunnable)
+                    } else {
+                        PerformanceProfilingLog.service(
+                            "engine_recycle_failed",
+                            "trial start did not run",
+                        )
+                    }
+                }
+            } catch (t: Throwable) {
+                AppLog.e(LOG_TAG) { "profilingRecycleEngine failed: ${t.message}" }
+                PerformanceProfilingLog.service("engine_recycle_failed", t.message ?: t.javaClass.simpleName)
+            } finally {
+                profilingEngineRecycleInProgress = false
+            }
+        }.apply { isDaemon = true; name = "ProfilingEngineRecycle" }.start()
+    }
+
+    private fun startPerformanceProfilingSession(newRun: Boolean) {
+        if (thermalCalibrationActive) return
+        val orchestrator = PerformanceProfilingOrchestrator(applicationContext)
+        val focusOrd = pendingProfilingFocusExtra
+        val focus = focusOrd?.let { PerformanceProfilingFocus.entries.getOrNull(it) }
+            ?: PerformanceProfilingFocus.CPU
+        pendingProfilingFocusExtra = null
+        val config = configRepository.getConfig()
+        if (!config.isValidForMining()) {
+            Toast.makeText(applicationContext, R.string.performance_profiling_need_pool, Toast.LENGTH_LONG).show()
+            return
+        }
+        val maxCores = Runtime.getRuntime().availableProcessors()
+        val maxLs = com.btcminer.android.config.GpuCapabilities.maxLocalSizeX()
+        val vulkan = com.btcminer.android.config.GpuCapabilities.isVulkanAvailable()
+        if (!PerformanceProfilingConfigPolicy.focusIsRunnable(focus, vulkan)) {
+            Toast.makeText(applicationContext, R.string.performance_profiling_need_gpu, Toast.LENGTH_LONG).show()
+            return
+        }
+        val state = if (newRun) {
+            if (PerformanceProfilingFileStore(applicationContext).hasIncompleteActiveRun()) {
+                Toast.makeText(applicationContext, R.string.performance_profiling_resume_existing, Toast.LENGTH_LONG).show()
+                return
+            }
+            orchestrator.createNewRun(focus, config, maxCores, maxLs)
+        } else {
+            val id = PerformanceProfilingFileStore(applicationContext).activeBundleId() ?: run {
+                Toast.makeText(applicationContext, R.string.performance_profiling_nothing_to_resume, Toast.LENGTH_LONG).show()
+                return
+            }
+            orchestrator.resumeRun(id)
+        }
+        if (state == null) {
+            Toast.makeText(applicationContext, R.string.performance_profiling_start_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        performanceProfilingActive = true
+        performanceProfilingOrchestrator = orchestrator
+        acquireProfilingSessionWakeLock()
+        syncProfilingKeepScreen()
+        profilingMiningPausedForCooling = false
+        lastProfilingEngineConfigKey = null
+        performanceProfilingNotificationLabel = getString(R.string.performance_profiling_notification_starting)
+        PerformanceProfilingLog.service(
+            "session_start",
+            "newRun=$newRun focus=$focus bundle=${state.bundleId} status=${state.status}",
+        )
+        statsRepository.setMiningRequested(true)
+        tryStartMining(freshSession = true)
+    }
+
+    private fun userStopPerformanceProfiling() {
+        performanceProfilingOrchestrator?.userStop()
+        performanceProfilingNotificationLabel = null
+        clearPerformanceProfilingRuntimeState()
+        statsRepository.setMiningRequested(false)
+        stopMining()
+    }
+
+    private fun discardPerformanceProfiling(bundleId: String?) {
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val id = bundleId ?: store.activeBundleId()
+        if (id != null) {
+            store.discardActiveRun(id)
+            performanceProfilingOrchestrator?.discardActive(id)
+        }
+        clearPerformanceProfilingRuntimeState()
+        stopMining()
+    }
+
+    private fun completePerformanceProfilingAndStop() {
+        Toast.makeText(applicationContext, R.string.performance_profiling_complete, Toast.LENGTH_LONG).show()
+        clearPerformanceProfilingRuntimeState()
+        stopMining()
+    }
+
+    private fun clearPerformanceProfilingRuntimeState() {
+        stopProfilingKeepScreenIfShown()
+        releaseProfilingSessionWakeLock()
+        performanceProfilingActive = false
+        performanceProfilingOrchestrator = null
+        performanceProfilingNotificationLabel = null
+        lastProfilingEngineConfigKey = null
+        profilingMiningPausedForCooling = false
+        performanceProfilingPendingWaits = emptyList()
+        profilingPhaseTelemetryBlock = ""
+        lastProfilingCooldownLogSignature = ""
+        profilingEngineRecycleInProgress = false
+    }
+
+    fun getPerformanceProfilingUiState(): PerformanceProfilingUiState {
+        if (!performanceProfilingActive) {
+            val store = PerformanceProfilingFileStore(applicationContext)
+            val saved = store.loadActiveState()
+            if (saved != null && saved.status != PerformanceProfilingRunStatus.COMPLETE) {
+                val running = saved.status in PerformanceProfilingFileStore.PROFILING_IN_PROGRESS_STATUSES
+                return PerformanceProfilingUiState(
+                    active = running,
+                    status = saved.status,
+                    focus = saved.focus,
+                    cpuProgressPercent = saved.cpuProgressPercent(),
+                    gpuProgressPercent = saved.gpuProgressPercent(),
+                    phaseDetail = profilingPhaseDetail(saved),
+                    waitDetail = "",
+                    cooldownTicker = offlineProfilingCooldownTicker(saved),
+                    phaseTelemetry = "",
+                    bundleId = saved.bundleId,
+                )
+            }
+            return PerformanceProfilingUiState.HIDDEN
+        }
+        val st = performanceProfilingOrchestrator?.activeState() ?: return PerformanceProfilingUiState.HIDDEN
+        val waitDetail = PerformanceProfilingStatusLabels.formatWaitDetail(
+            this,
+            performanceProfilingPendingWaits,
+        )
+        val cooldownTicker = PerformanceProfilingCooldown.formatCompactTicker(performanceProfilingPendingWaits)
+        return PerformanceProfilingUiState(
+            active = true,
+            status = st.status,
+            focus = st.focus,
+            cpuProgressPercent = st.cpuProgressPercent(),
+            gpuProgressPercent = st.gpuProgressPercent(),
+            phaseDetail = profilingPhaseDetail(st, waitDetail),
+            waitDetail = waitDetail,
+            cooldownTicker = cooldownTicker,
+            phaseTelemetry = profilingPhaseTelemetryBlock,
+            bundleId = st.bundleId,
+        )
+    }
+
+    private fun offlineProfilingCooldownTicker(saved: PerformanceProfilingRunState): String {
+        if (saved.status != PerformanceProfilingRunStatus.PREFLIGHT &&
+            saved.status != PerformanceProfilingRunStatus.THERMAL_PAUSED
+        ) {
+            return ""
+        }
+        val need = PerformanceProfilingConstants.STABLE_IN_RANGE_TICKS
+        if (saved.stableInRangeTicks >= need) return "engine_starting"
+        return "stable ${saved.stableInRangeTicks}/$need"
+    }
+
+    /**
+     * True only while this service instance is running the profiling orchestrator through trials
+     * (including thermal cool-down with engine paused). Persisted bundle state alone does not count.
+     */
+    fun isProfilingSessionInProgress(): Boolean {
+        if (!performanceProfilingActive) return false
+        val status = performanceProfilingOrchestrator?.activeState()?.status ?: return false
+        return status in PerformanceProfilingFileStore.PROFILING_IN_PROGRESS_STATUSES
+    }
+
+    fun isPerformanceProfilingBlockingMining(): Boolean = isProfilingSessionInProgress()
+
+    /** Trial overlay for dashboard hash rows only during an active profiling session. */
+    fun getPerformanceProfilingDisplayConfig(): com.btcminer.android.config.MiningConfig? {
+        if (!isProfilingSessionInProgress()) return null
+        performanceProfilingOrchestrator?.activeState()?.let { st ->
+            val frozen = st.frozenConfig() ?: return@let null
+            val trial = st.currentTrial ?: return frozen
+            return PerformanceProfilingConfigPolicy.engineConfigForTrial(frozen, trial)
+        }
+        return PerformanceProfilingFileStore(applicationContext).displayConfigForDashboard()
+    }
+
+    private fun profilingPhaseDetail(
+        state: PerformanceProfilingRunState,
+        waitDetail: String = "",
+    ): String {
+        val trial = state.currentTrial
+        if (waitDetail.isNotEmpty() &&
+            (
+                state.status == PerformanceProfilingRunStatus.THERMAL_PAUSED ||
+                    state.status == PerformanceProfilingRunStatus.PREFLIGHT ||
+                    state.status == PerformanceProfilingRunStatus.WAITING_STRATUM
+                )
+        ) {
+            return waitDetail
+        }
+        return when {
+            state.status == PerformanceProfilingRunStatus.THERMAL_PAUSED ->
+                getString(R.string.performance_profiling_status_cooling)
+            state.status == PerformanceProfilingRunStatus.USER_STOPPED ->
+                getString(R.string.performance_profiling_status_user_stopped)
+            trial == null -> ""
+            trial.phase == PerformanceProfilingPhase.CPU ->
+                getString(
+                    R.string.performance_profiling_phase_cpu,
+                    state.completedCpuSteps + 1,
+                    state.planCpuTrials.size,
+                )
+            else ->
+                getString(
+                    R.string.performance_profiling_phase_gpu,
+                    state.completedGpuSteps + 1,
+                    state.estimatedGpuSteps.coerceAtLeast(1),
+                )
         }
     }
 
@@ -1880,13 +2652,28 @@ class MiningForegroundService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val stopProfiling = PendingIntent.getService(
+            this,
+            31,
+            Intent(this, MiningForegroundService::class.java).apply {
+                action = ACTION_PERFORMANCE_PROFILING_USER_STOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.mining_notification_title))
             .setContentText(contentText)
             .setSmallIcon(R.drawable.ic_mining_notification)
             .setContentIntent(open)
             .setOngoing(true)
-            .build()
+        if (performanceProfilingActive) {
+            builder.addAction(
+                0,
+                getString(R.string.performance_profiling_stop_action),
+                stopProfiling,
+            )
+        }
+        return builder.build()
     }
 
     private fun createNotificationChannel() {
@@ -2026,6 +2813,40 @@ class MiningForegroundService : Service() {
 
         fun startThermalCalibration(context: Context) {
             startAsForeground(context, ACTION_THERMAL_CALIBRATION)
+        }
+
+        const val ACTION_PERFORMANCE_PROFILING_START = "com.btcminer.android.mining.PERFORMANCE_PROFILING_START"
+        const val ACTION_PERFORMANCE_PROFILING_RESUME = "com.btcminer.android.mining.PERFORMANCE_PROFILING_RESUME"
+        const val ACTION_PERFORMANCE_PROFILING_USER_STOP = "com.btcminer.android.mining.PERFORMANCE_PROFILING_USER_STOP"
+        const val ACTION_PERFORMANCE_PROFILING_DISCARD = "com.btcminer.android.mining.PERFORMANCE_PROFILING_DISCARD"
+        const val EXTRA_PROFILING_FOCUS = "profiling_focus"
+        const val EXTRA_PROFILING_BUNDLE_ID = "profiling_bundle_id"
+
+        @Volatile
+        var pendingProfilingFocusExtra: Int? = null
+
+        fun startPerformanceProfiling(context: Context, focus: PerformanceProfilingFocus) {
+            pendingProfilingFocusExtra = focus.ordinal
+            startAsForeground(context, ACTION_PERFORMANCE_PROFILING_START)
+        }
+
+        fun resumePerformanceProfiling(context: Context) {
+            startAsForeground(context, ACTION_PERFORMANCE_PROFILING_RESUME)
+        }
+
+        fun userStopPerformanceProfiling(context: Context) {
+            val intent = Intent(context, MiningForegroundService::class.java).apply {
+                action = ACTION_PERFORMANCE_PROFILING_USER_STOP
+            }
+            context.startService(intent)
+        }
+
+        fun discardPerformanceProfiling(context: Context, bundleId: String? = null) {
+            val intent = Intent(context, MiningForegroundService::class.java).apply {
+                action = ACTION_PERFORMANCE_PROFILING_DISCARD
+                bundleId?.let { putExtra(EXTRA_PROFILING_BUNDLE_ID, it) }
+            }
+            context.startService(intent)
         }
     }
 

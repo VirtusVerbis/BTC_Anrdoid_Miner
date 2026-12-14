@@ -325,8 +325,9 @@ object DeviceTelemetryReader {
         }
     }
 
-    fun formatPeriodicLine(): String {
-        val snap = readSnapshot()
+    fun formatPeriodicLine(): String = formatPeriodicLine(readSnapshot())
+
+    fun formatPeriodicLine(snap: Snapshot): String {
         val prefix = if (snap.access == SysfsAccess.OK) {
             ""
         } else {

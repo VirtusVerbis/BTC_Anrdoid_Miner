@@ -36,6 +36,8 @@ data class MiningConfig(
     val gpuHashesPerThread: Int = GPU_HASHES_PER_THREAD_DEFAULT,
     val gpuUtilizationPercent: Int = 75,
     val usePartialWakeLock: Boolean = false,
+    /** When true, performance profiling keeps the display on (dim) so CPU workers stay scheduled on strict OEMs. */
+    val profilingKeepScreenOn: Boolean = false,
     val useLegacyAlarm: Boolean = false,
     val miningThreadPriority: Int = 0,
     val alarmWakeIntervalSec: Int = 60,

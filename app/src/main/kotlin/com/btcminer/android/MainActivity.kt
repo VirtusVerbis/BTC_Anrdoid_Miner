@@ -52,11 +52,15 @@ import com.btcminer.android.mining.DeviceTelemetryReader
 import com.btcminer.android.mining.HeatStopCause
 import com.btcminer.android.mining.hasFiniteTelemetryValues
 import com.btcminer.android.mining.HashRateDisplay
+import com.btcminer.android.mining.MiningResumePolicy
 import com.btcminer.android.mining.MiningConstraints
 import com.btcminer.android.mining.MiningForegroundService
 import com.btcminer.android.mining.ThermalCalibrationApply
 import com.btcminer.android.mining.ThermalCalibrationConstants
 import com.btcminer.android.mining.ThermalCalibrationFileStore
+import com.btcminer.android.mining.PerformanceProfilingConstants
+import com.btcminer.android.mining.PerformanceProfilingFileStore
+import com.btcminer.android.mining.PerformanceProfilingStatusLabels
 import com.btcminer.android.mining.BestDifficultyChartEvent
 import com.btcminer.android.mining.ChartSnapshot
 import com.btcminer.android.mining.MiningStatsRepository
@@ -362,10 +366,18 @@ class MainActivity : AppCompatActivity() {
     }
     private var lastBitcoinAddress: String = ""
     private var thermalCalibrationApplyDialog: AlertDialog? = null
+    private var performanceProfilingApplyDialog: AlertDialog? = null
+    private var performanceProfilingSnackbar: com.google.android.material.snackbar.Snackbar? = null
     private val calibrationSummaryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != ThermalCalibrationConstants.ACTION_SUMMARY_READY) return
             handler.post { maybeShowThermalCalibrationApplyDialog() }
+        }
+    }
+    private val profilingSummaryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != PerformanceProfilingConstants.ACTION_SUMMARY_READY) return
+            handler.post { maybeShowPerformanceProfilingApplyDialog() }
         }
     }
     private val handler = Handler(Looper.getMainLooper())
@@ -510,6 +522,7 @@ class MainActivity : AppCompatActivity() {
             }
             tryRestoreIdleFractalArt()
             updateThermalChartUi()
+            updatePerformanceProfilingBanner()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -888,6 +901,91 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
         maybeShowThermalCalibrationApplyDialog()
+        updatePerformanceProfilingBanner()
+    }
+
+    private fun updatePerformanceProfilingBanner() {
+        if (miningService?.isProfilingSessionInProgress() != true) {
+            performanceProfilingSnackbar?.dismiss()
+            performanceProfilingSnackbar = null
+            return
+        }
+        val service = miningService ?: return
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val ui = service.getPerformanceProfilingUiState()
+        val state = store.loadActiveState()
+        val cpuPct = ui?.cpuProgressPercent ?: state?.cpuProgressPercent()
+        val gpuPct = ui?.gpuProgressPercent ?: state?.gpuProgressPercent()
+        val status = ui?.status ?: state?.status
+        val cpuSeg = PerformanceProfilingStatusLabels.formatProgressSegment(this, cpuPct)
+        val gpuSeg = PerformanceProfilingStatusLabels.formatProgressSegment(this, gpuPct)
+        val waitDetail = ui?.waitDetail.orEmpty()
+        val cooldownTicker = ui?.cooldownTicker.orEmpty()
+        val phaseTelemetry = ui?.phaseTelemetry.orEmpty()
+        val statusLabel = status?.let {
+            PerformanceProfilingStatusLabels.statusLineWithCooldownTicker(
+                this,
+                it,
+                cooldownTicker,
+                waitDetail,
+                phaseTelemetry,
+            )
+        }.orEmpty()
+        val text = getString(R.string.performance_profiling_banner, cpuSeg, gpuSeg, statusLabel)
+        if (performanceProfilingSnackbar == null) {
+            performanceProfilingSnackbar = Snackbar.make(binding.root, text, Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.performance_profiling_stop_action) {
+                    MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+                }
+        } else {
+            performanceProfilingSnackbar?.setText(text)
+        }
+        performanceProfilingSnackbar?.show()
+    }
+
+    private fun maybeShowPerformanceProfilingApplyDialog() {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (performanceProfilingApplyDialog?.isShowing == true) return
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val summary = store.loadLatestSummary() ?: return
+        val current = configRepository.getConfig()
+        val message = buildString {
+            append(summary.notes).append("\n\n")
+            summary.bestValidCpuTrial?.let { append("CPU: ").append(it.label).append("\n") }
+            summary.bestValidGpuTrial?.let { append("GPU: ").append(it.label).append("\n") }
+        }
+        performanceProfilingApplyDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.performance_profiling_apply_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.performance_profiling_apply_cpu) { _, _ ->
+                val trial = summary.bestValidCpuTrial
+                if (trial != null) {
+                    configRepository.saveConfig(
+                        current.copy(
+                            maxWorkerThreads = trial.maxWorkerThreads ?: current.maxWorkerThreads,
+                            cpuSha256Flavor = trial.cpuSha256Flavor ?: current.cpuSha256Flavor,
+                            maxIntensityPercent = 100,
+                        ),
+                    )
+                }
+            }
+            .setNeutralButton(R.string.performance_profiling_apply_gpu) { _, _ ->
+                val trial = summary.bestValidGpuTrial
+                if (trial != null) {
+                    configRepository.saveConfig(
+                        current.copy(
+                            gpuEnabled = true,
+                            gpuSha256Mode = trial.gpuSha256Mode ?: current.gpuSha256Mode,
+                            gpuLocalSizeX = trial.gpuLocalSizeX ?: current.gpuLocalSizeX,
+                            gpuHashesPerThread = trial.gpuHashesPerThread ?: current.gpuHashesPerThread,
+                            gpuUtilizationPercent = 100,
+                        ),
+                    )
+                }
+            }
+            .setNegativeButton(R.string.performance_profiling_apply_dismiss, null)
+            .setOnDismissListener { performanceProfilingApplyDialog = null }
+            .show()
     }
 
     private fun maybeShowThermalCalibrationApplyDialog() {
@@ -976,7 +1074,8 @@ class MainActivity : AppCompatActivity() {
         handler.post(flashRunnable)
         handler.post(mempoolFetchRunnable)
         MiningForegroundService.gpuRetryUiListener = gpuRetryUiListener
-        if (statsRepository.isMiningRequested()) {
+        val incompleteProfiling = PerformanceProfilingFileStore(applicationContext).hasIncompleteActiveRun()
+        if (statsRepository.isMiningRequested() && !incompleteProfiling) {
             MiningForegroundService.startAsForeground(this, MiningForegroundService.ACTION_RESUME)
         }
         bindService(
@@ -985,18 +1084,26 @@ class MainActivity : AppCompatActivity() {
             Context.BIND_AUTO_CREATE
         )
         val calibrationFilter = IntentFilter(ThermalCalibrationConstants.ACTION_SUMMARY_READY)
+        val profilingFilter = IntentFilter(PerformanceProfilingConstants.ACTION_SUMMARY_READY)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(calibrationSummaryReceiver, calibrationFilter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(profilingSummaryReceiver, profilingFilter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(calibrationSummaryReceiver, calibrationFilter)
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(profilingSummaryReceiver, profilingFilter)
         }
+        PerformanceProfilingFileStore(applicationContext).clearPendingApplyPrompt()
     }
 
     override fun onStop() {
         super.onStop()
         try {
             unregisterReceiver(calibrationSummaryReceiver)
+        } catch (_: IllegalArgumentException) { }
+        try {
+            unregisterReceiver(profilingSummaryReceiver)
         } catch (_: IllegalArgumentException) { }
         stopRainBackdrop()
         if (!glViewPaused) {
@@ -1778,8 +1885,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateStatsUi(status: MiningStatus, service: MiningForegroundService?) {
         page1Fragment?.pageBinding?.let { p1 ->
-            val config = configRepository.getConfig()
-            val miningRequested = service?.isMiningRequested() == true || statsRepository.isMiningRequested()
+            val profilingStore = PerformanceProfilingFileStore(applicationContext)
+            val profilingInProgress = service?.isProfilingSessionInProgress() == true
+            val profilingDisplayConfig = if (profilingInProgress) {
+                service?.getPerformanceProfilingDisplayConfig()
+                    ?: profilingStore.displayConfigForDashboard()
+            } else {
+                null
+            }
+            val config = profilingDisplayConfig ?: configRepository.getConfig()
+            val incompleteProfilingOnDisk = profilingStore.hasIncompleteActiveRun()
+            val miningRequested = MiningResumePolicy.effectiveMiningRequestedForDisplay(
+                persistedMiningRequested = service?.isMiningRequested() == true ||
+                    statsRepository.isMiningRequested(),
+                profilingSessionLiveOnService = profilingInProgress,
+                hasIncompleteProfilingRunOnDisk = incompleteProfilingOnDisk,
+            )
             val startInProgress = service?.isStartInProgress() == true
             val connectingOrResuming = HashRateDisplay.connectingOrResuming(
                 status.state,
@@ -1788,7 +1909,11 @@ class MainActivity : AppCompatActivity() {
             )
             val mining = status.state == MiningStatus.State.Mining
             val cpuWanted = config.maxWorkerThreads > 0
-            val gpuWanted = status.gpuWanted || (config.gpuEnabled && GpuCapabilities.isVulkanAvailable())
+            val gpuWanted = if (profilingDisplayConfig != null) {
+                config.gpuEnabled && GpuCapabilities.isVulkanAvailable()
+            } else {
+                status.gpuWanted || (config.gpuEnabled && GpuCapabilities.isVulkanAvailable())
+            }
             p1.hashRateValue.text = formatHashRateRowText(
                 HashRateDisplay.rowStatus(
                     backendWanted = cpuWanted,
@@ -1825,7 +1950,7 @@ class MainActivity : AppCompatActivity() {
             p1.cpuUtilizationValue.text = formatStratumDifficultyDisplay(status)
             p1.noncesValue.text = NumberFormatUtils.formatWithSpaces(status.noncesScanned)
             val sessionActive = service?.isSessionActiveForDisplay() == true ||
-                (service == null && statsRepository.isMiningRequested())
+                (service == null && miningRequested)
             val (sessionAcc, sessionRej, sessionId) = if (sessionActive && service != null) {
                 service.getSessionShareDisplayedCounts()
             } else if (sessionActive) {
@@ -1881,6 +2006,9 @@ class MainActivity : AppCompatActivity() {
         if (service != null) {
             val status = service.getStatus()
             updateStatsUi(status, service)
+            if (service.isProfilingSessionInProgress()) {
+                updatePerformanceProfilingBanner()
+            }
             val isMining = status.state == MiningStatus.State.Mining
             val cpu = service.getHashrateHistoryCpu()
             val gpu = service.getHashrateHistoryGpu()
@@ -2865,6 +2993,10 @@ class MainActivity : AppCompatActivity() {
         }
         if (!config.hasActiveHashingConfig()) {
             Toast.makeText(this, R.string.mining_start_fail_both_hashers_disabled, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (miningService?.isProfilingSessionInProgress() == true) {
+            Toast.makeText(this, R.string.performance_profiling_blocks_mining, Toast.LENGTH_LONG).show()
             return
         }
         // Refresh Bitcoin balance when starting mining

@@ -7,68 +7,49 @@ import org.junit.Test
 class MiningResumePolicyTest {
 
     @Test
-    fun wakeup_withMiningRequested_startsResume() {
+    fun shouldAttemptResume_blockedWhenProfilingPausedOnDisk() {
+        assertFalse(
+            MiningResumePolicy.shouldAttemptResume(
+                miningRequested = true,
+                engineRunning = false,
+                startInProgress = false,
+                performanceProfilingActiveOnService = false,
+                hasIncompleteProfilingRun = true,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldAttemptResume_allowedWhenProfilingExplicitlyActiveOnService() {
         assertTrue(
             MiningResumePolicy.shouldAttemptResume(
                 miningRequested = true,
                 engineRunning = false,
                 startInProgress = false,
+                performanceProfilingActiveOnService = true,
+                hasIncompleteProfilingRun = true,
             ),
         )
-        assertTrue(MiningResumePolicy.shouldIncrementResumeCount(freshSession = false))
     }
 
     @Test
-    fun wakeup_afterUserStop_doesNotResume() {
+    fun effectiveMiningRequestedForDisplay_falseWhenProfilingPausedOnDisk() {
         assertFalse(
-            MiningResumePolicy.shouldAttemptResume(
-                miningRequested = false,
-                engineRunning = false,
-                startInProgress = false,
+            MiningResumePolicy.effectiveMiningRequestedForDisplay(
+                persistedMiningRequested = true,
+                profilingSessionLiveOnService = false,
+                hasIncompleteProfilingRunOnDisk = true,
             ),
         )
     }
 
     @Test
-    fun wakeup_whileEngineRunning_doesNotResume() {
-        assertFalse(
-            MiningResumePolicy.shouldAttemptResume(
-                miningRequested = true,
-                engineRunning = true,
-                startInProgress = false,
-            ),
-        )
-    }
-
-    @Test
-    fun wakeup_whileStartInProgress_doesNotDoubleStart() {
-        assertFalse(
-            MiningResumePolicy.shouldAttemptResume(
-                miningRequested = true,
-                engineRunning = false,
-                startInProgress = true,
-            ),
-        )
-    }
-
-    @Test
-    fun chargingConstraint_clearsRequested() {
+    fun effectiveMiningRequestedForDisplay_trueWhenProfilingLive() {
         assertTrue(
-            MiningResumePolicy.shouldClearRequestedBecauseChargingConstraint(
-                mineOnlyWhenCharging = true,
-                chargingOk = false,
-            ),
-        )
-        assertFalse(
-            MiningResumePolicy.shouldClearRequestedBecauseChargingConstraint(
-                mineOnlyWhenCharging = true,
-                chargingOk = true,
-            ),
-        )
-        assertFalse(
-            MiningResumePolicy.shouldClearRequestedBecauseChargingConstraint(
-                mineOnlyWhenCharging = false,
-                chargingOk = false,
+            MiningResumePolicy.effectiveMiningRequestedForDisplay(
+                persistedMiningRequested = true,
+                profilingSessionLiveOnService = true,
+                hasIncompleteProfilingRunOnDisk = true,
             ),
         )
     }

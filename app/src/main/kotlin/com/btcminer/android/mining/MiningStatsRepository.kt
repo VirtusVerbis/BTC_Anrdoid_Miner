@@ -644,6 +644,21 @@ class MiningStatsRepository(context: Context) {
         ed.apply()
     }
 
+    fun saveLastSessionHashratesForProfiling(sessionAvgCpuHs: Double, sessionAvgGpuHs: Double, perfFingerprint: String) {
+        prefs.edit()
+            .putLong(KEY_LAST_SESSION_AVG_CPU_HS, sessionAvgCpuHs.toRawBits())
+            .putLong(KEY_LAST_SESSION_AVG_GPU_HS, sessionAvgGpuHs.toRawBits())
+            .putString(KEY_LAST_SESSION_PERF_FINGERPRINT, perfFingerprint)
+            .apply()
+    }
+
+    fun getLastSessionHashratesForProfiling(): Triple<Double, Double, String> {
+        val cpu = Double.fromBits(prefs.getLong(KEY_LAST_SESSION_AVG_CPU_HS, 0L))
+        val gpu = Double.fromBits(prefs.getLong(KEY_LAST_SESSION_AVG_GPU_HS, 0L))
+        val fp = prefs.getString(KEY_LAST_SESSION_PERF_FINGERPRINT, "") ?: ""
+        return Triple(cpu, gpu, fp)
+    }
+
     companion object {
         /** Ignore negligible averages when accumulating lifetime hash-rate sums. */
         const val LIFETIME_HASHRATE_EPSILON = 1e-6
@@ -694,6 +709,9 @@ class MiningStatsRepository(context: Context) {
         private const val KEY_SESSION_BASELINE_IDENTIFIED_CPU = "session_baseline_identified_cpu"
         private const val KEY_SESSION_BASELINE_IDENTIFIED_GPU = "session_baseline_identified_gpu"
         private const val KEY_SESSION_BASELINE_BLOCK_TEMPLATES = "session_baseline_block_templates"
+        private const val KEY_LAST_SESSION_AVG_CPU_HS = "last_session_avg_cpu_hs"
+        private const val KEY_LAST_SESSION_AVG_GPU_HS = "last_session_avg_gpu_hs"
+        private const val KEY_LAST_SESSION_PERF_FINGERPRINT = "last_session_perf_fingerprint"
     }
 
     private fun downsampleForSnapshot(

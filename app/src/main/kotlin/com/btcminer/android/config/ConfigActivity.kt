@@ -23,6 +23,12 @@ import com.btcminer.android.databinding.ActivityConfigBinding
 import com.btcminer.android.mining.AlarmScheduleHelper
 import com.btcminer.android.mining.DeviceTelemetryReader
 import com.btcminer.android.mining.MiningForegroundService
+import com.btcminer.android.mining.PerformanceProfilingBaselineStore
+import com.btcminer.android.mining.PerformanceProfilingFileStore
+import com.btcminer.android.mining.PerformanceProfilingConfigPolicy
+import com.btcminer.android.mining.PerformanceProfilingFocus
+import com.btcminer.android.mining.PerformanceProfilingStatusLabels
+import com.btcminer.android.mining.PerformanceProfilingRunStatus
 import com.btcminer.android.util.BitcoinAddressValidator
 import com.btcminer.android.util.NumberFormatUtils
 import com.btcminer.android.network.StratumPinCapture
@@ -37,6 +43,29 @@ class ConfigActivity : AppCompatActivity() {
     private lateinit var binding: ActivityConfigBinding
     private lateinit var repository: MiningConfigRepository
     private var loadedConfig: MiningConfig? = null
+    private var profilingPhaseDetailVisible = false
+    private var miningService: MiningForegroundService? = null
+    private val profilingUiRefreshRunnable = object : Runnable {
+        override fun run() {
+            refreshPerformanceProfilingUi()
+            val incomplete = PerformanceProfilingFileStore(applicationContext).hasIncompleteActiveRun()
+            val inProgress = miningService?.isProfilingSessionInProgress() == true ||
+                PerformanceProfilingFileStore(applicationContext).isProfilingSessionInProgress()
+            if (incomplete || inProgress) {
+                binding.root.postDelayed(this, 1_000L)
+            }
+        }
+    }
+    private val miningServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            miningService = (service as MiningForegroundService.LocalBinder).getService()
+            refreshPerformanceProfilingUi()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            miningService = null
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +139,19 @@ class ConfigActivity : AppCompatActivity() {
         binding.configRequestBatteryExemption.setOnClickListener { requestBatteryExemption() }
         binding.configOpenBatteryOptimizationSettings.setOnClickListener { openBatteryOptimizationSettings() }
         binding.configRunThermalCalibration.setOnClickListener { confirmAndRunThermalCalibration() }
+        binding.configRunPerformanceProfiling.setOnClickListener { confirmAndRunPerformanceProfiling() }
+        binding.configResumePerformanceProfiling.setOnClickListener { resumePerformanceProfiling() }
+        binding.configStopPerformanceProfiling.setOnClickListener {
+            MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+            refreshPerformanceProfilingUi()
+        }
+        binding.configDiscardPerformanceProfiling.setOnClickListener { confirmDiscardProfiling() }
+        binding.configSummaryPerformanceProfiling.setOnClickListener { showProfilingSummaryDialog() }
+        binding.configResetProfilingBaseline.setOnClickListener { confirmResetProfilingBaseline() }
+        binding.configProfilingPhaseToggle.setOnClickListener {
+            profilingPhaseDetailVisible = !profilingPhaseDetailVisible
+            refreshPerformanceProfilingUi()
+        }
         updateFloatingButtonVisibility()
         binding.configScroll.viewTreeObserver.addOnGlobalLayoutListener {
             updateFloatingButtonVisibility()
@@ -136,6 +178,24 @@ class ConfigActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateExactAlarmUi()
+        bindService(
+            Intent(this, MiningForegroundService::class.java),
+            miningServiceConnection,
+            Context.BIND_AUTO_CREATE,
+        )
+        refreshPerformanceProfilingUi()
+        binding.root.removeCallbacks(profilingUiRefreshRunnable)
+        binding.root.post(profilingUiRefreshRunnable)
+    }
+
+    override fun onPause() {
+        binding.root.removeCallbacks(profilingUiRefreshRunnable)
+        try {
+            unbindService(miningServiceConnection)
+        } catch (_: IllegalArgumentException) {
+        }
+        miningService = null
+        super.onPause()
     }
 
     private fun needsExactAlarmForWakeConfig(): Boolean {
@@ -355,6 +415,7 @@ class ConfigActivity : AppCompatActivity() {
         binding.configLightningAddress.editText?.setText(c.lightningAddress)
         binding.configWorkerName.editText?.setText(c.workerName)
         binding.configPartialWakeLock.isChecked = c.usePartialWakeLock
+        binding.configProfilingKeepScreenOn.isChecked = c.profilingKeepScreenOn
         binding.configUseLegacyAlarm.isChecked = c.useLegacyAlarm
         val alarmSec = c.alarmWakeIntervalSec.coerceIn(MiningConfig.ALARM_WAKE_INTERVAL_SEC_MIN, MiningConfig.ALARM_WAKE_INTERVAL_SEC_MAX)
         binding.configSliderAlarmWakeInterval.valueFrom = MiningConfig.ALARM_WAKE_INTERVAL_SEC_MIN.toFloat()
@@ -477,6 +538,11 @@ class ConfigActivity : AppCompatActivity() {
     }
 
     private fun saveConfig() {
+        val profilingStore = PerformanceProfilingFileStore(applicationContext)
+        if (miningService?.isProfilingSessionInProgress() == true) {
+            Toast.makeText(this, R.string.performance_profiling_in_progress_save, Toast.LENGTH_LONG).show()
+            return
+        }
         val stratumUrlRaw = binding.configStratumUrl.editText?.text?.toString()?.trim() ?: ""
         val port = binding.configStratumPort.editText?.text?.toString()?.toIntOrNull() ?: MiningConfig.DEFAULT_STRATUM_PORT
         val portCoerced = port.coerceIn(1, 65535)
@@ -499,6 +565,7 @@ class ConfigActivity : AppCompatActivity() {
             lightningAddress = MiningConfig.sanitize(binding.configLightningAddress.editText?.text?.toString()?.trim() ?: "", MiningConfig.MAX_LIGHTNING_ADDRESS_LEN),
             workerName = MiningConfig.sanitize(binding.configWorkerName.editText?.text?.toString()?.trim() ?: "", MiningConfig.MAX_WORKER_NAME_LEN),
             usePartialWakeLock = binding.configPartialWakeLock.isChecked,
+            profilingKeepScreenOn = binding.configProfilingKeepScreenOn.isChecked,
             useLegacyAlarm = binding.configUseLegacyAlarm.isChecked,
             miningThreadPriority = binding.configSliderThreadPriority.value.toInt().coerceIn(
                 MiningConfig.MINING_THREAD_PRIORITY_MIN,
@@ -604,5 +671,196 @@ class ConfigActivity : AppCompatActivity() {
         })
         Toast.makeText(this, R.string.config_saved, Toast.LENGTH_SHORT).show()
         finishAndReturnToMainDashboard()
+    }
+
+    private fun profilingFocusFromUi(): PerformanceProfilingFocus = when (binding.configProfilingFocusGroup.checkedRadioButtonId) {
+        R.id.config_profiling_focus_gpu -> PerformanceProfilingFocus.GPU
+        R.id.config_profiling_focus_both -> PerformanceProfilingFocus.BOTH
+        else -> PerformanceProfilingFocus.CPU
+    }
+
+    private fun confirmAndRunPerformanceProfiling() {
+        val focus = profilingFocusFromUi()
+        if (!repository.getConfig().isValidForMining()) {
+            Toast.makeText(this, R.string.performance_profiling_need_pool, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!PerformanceProfilingConfigPolicy.focusIsRunnable(focus, GpuCapabilities.isVulkanAvailable())) {
+            Toast.makeText(this, R.string.performance_profiling_need_gpu, Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.performance_profiling_confirm_title)
+            .setMessage(R.string.performance_profiling_confirm_message)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                MiningForegroundService.startPerformanceProfiling(applicationContext, focus)
+                startActivity(Intent(this, com.btcminer.android.MainActivity::class.java))
+                finish()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun resumePerformanceProfiling() {
+        MiningForegroundService.resumePerformanceProfiling(applicationContext)
+        startActivity(Intent(this, com.btcminer.android.MainActivity::class.java))
+        finish()
+    }
+
+    private fun confirmDiscardProfiling() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.config_discard_performance_profiling)
+            .setMessage(R.string.performance_profiling_confirm_message)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val store = PerformanceProfilingFileStore(applicationContext)
+                val bundleId = store.activeBundleId()
+                if (bundleId != null) {
+                    store.discardActiveRun(bundleId)
+                }
+                MiningForegroundService.discardPerformanceProfiling(applicationContext, bundleId)
+                refreshPerformanceProfilingUi()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmResetProfilingBaseline() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.config_reset_profiling_baseline)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                PerformanceProfilingBaselineStore(applicationContext).reset()
+                Toast.makeText(this, R.string.config_saved, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showProfilingSummaryDialog() {
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val live = store.loadActiveState()
+        val ui = miningService?.getPerformanceProfilingUiState()
+        val summary = if (live != null && live.status != PerformanceProfilingRunStatus.COMPLETE) {
+            store.buildLiveSummary(live)
+        } else {
+            store.loadLatestSummary()
+        }
+        if (summary == null) {
+            Toast.makeText(this, R.string.performance_profiling_nothing_to_resume, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val waitDetail = ui?.waitDetail.orEmpty()
+        val cooldownTicker = ui?.cooldownTicker.orEmpty()
+        val phaseTelemetry = ui?.phaseTelemetry.orEmpty()
+        val message = buildString {
+            append(summary.notes).append("\n\n")
+            summary.bestValidCpuTrial?.let { append("CPU: ").append(it.label).append("\n") }
+            summary.bestValidCpu?.let { append("  ").append("%.0f".format(it.cpuSustainedHs)).append(" H/s\n") }
+            summary.bestValidGpuTrial?.let { append("GPU: ").append(it.label).append("\n") }
+            summary.bestValidGpu?.let { append("  ").append("%.0f".format(it.gpuSustainedHs)).append(" H/s\n") }
+            if (phaseTelemetry.isNotEmpty()) {
+                append("\n")
+                append(getString(R.string.performance_profiling_summary_phase_telemetry)).append("\n")
+                append(phaseTelemetry)
+            } else if (cooldownTicker.isNotEmpty()) {
+                append("\n")
+                append(getString(R.string.performance_profiling_summary_cooldown_ticker)).append("\n")
+                append(cooldownTicker)
+            } else if (waitDetail.isNotEmpty()) {
+                append("\n")
+                append(getString(R.string.performance_profiling_summary_waits_header)).append("\n")
+                append(waitDetail)
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.performance_profiling_summary_title)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun refreshPerformanceProfilingUi() {
+        val store = PerformanceProfilingFileStore(applicationContext)
+        val incomplete = store.hasIncompleteActiveRun()
+        val poolOk = repository.getConfig().isValidForMining()
+        val vulkan = GpuCapabilities.isVulkanAvailable()
+        binding.configProfilingFocusGpu.isEnabled = vulkan
+        binding.configProfilingFocusBoth.isEnabled = vulkan
+        if (!vulkan) binding.configProfilingFocusCpu.isChecked = true
+        binding.configRunPerformanceProfiling.visibility = if (incomplete) View.GONE else View.VISIBLE
+        binding.configRunPerformanceProfiling.isEnabled = poolOk
+        binding.configRunPerformanceProfiling.text =
+            getString(R.string.config_start_performance_profiling)
+        binding.configResumePerformanceProfiling.visibility = if (incomplete) View.VISIBLE else View.GONE
+        binding.configDiscardPerformanceProfiling.visibility = if (incomplete) View.VISIBLE else View.GONE
+        val ui = miningService?.getPerformanceProfilingUiState()
+        val active = ui?.active == true || incomplete
+        val progressVisible = if (active) View.VISIBLE else View.GONE
+        binding.configProfilingStatus.visibility = progressVisible
+        binding.configProfilingCpuLabel.visibility = progressVisible
+        binding.configProfilingCpuProgress.visibility = progressVisible
+        binding.configProfilingGpuLabel.visibility = progressVisible
+        binding.configProfilingGpuProgress.visibility = progressVisible
+        binding.configProfilingPhaseToggle.visibility = progressVisible
+        val state = store.loadActiveState()
+        val cpuPct = ui?.cpuProgressPercent ?: state?.cpuProgressPercent()
+        val gpuPct = ui?.gpuProgressPercent ?: state?.gpuProgressPercent()
+        bindProfilingProgressRow(
+            binding.configProfilingCpuLabel,
+            binding.configProfilingCpuProgress,
+            R.string.config_profiling_cpu_progress,
+            cpuPct,
+        )
+        bindProfilingProgressRow(
+            binding.configProfilingGpuLabel,
+            binding.configProfilingGpuProgress,
+            R.string.config_profiling_gpu_progress,
+            gpuPct,
+        )
+        val status = ui?.status ?: state?.status
+        val waitDetail = ui?.waitDetail.orEmpty()
+        val cooldownTicker = ui?.cooldownTicker.orEmpty()
+        binding.configProfilingStatus.text = status?.let {
+            PerformanceProfilingStatusLabels.label(this, it)
+        }.orEmpty()
+        binding.configProfilingCooldownTicker.text = cooldownTicker
+        binding.configProfilingCooldownTicker.visibility =
+            if (progressVisible == View.VISIBLE && cooldownTicker.isNotEmpty()) View.VISIBLE else View.GONE
+        val phaseTelemetry = ui?.phaseTelemetry.orEmpty()
+        binding.configProfilingPhaseTelemetry.text = phaseTelemetry
+        binding.configProfilingPhaseTelemetry.visibility =
+            if (progressVisible == View.VISIBLE && phaseTelemetry.isNotEmpty()) View.VISIBLE else View.GONE
+        binding.configStopPerformanceProfiling.visibility =
+            if (active && status != PerformanceProfilingRunStatus.USER_STOPPED) View.VISIBLE else View.GONE
+        val phaseDetail = ui?.phaseDetail.orEmpty()
+        binding.configProfilingPhaseDetail.visibility =
+            if (progressVisible == View.VISIBLE && profilingPhaseDetailVisible && phaseDetail.isNotEmpty()) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+        binding.configProfilingPhaseDetail.text = phaseDetail
+        binding.configProfilingPhaseToggle.text = getString(
+            if (profilingPhaseDetailVisible) R.string.config_profiling_hide_phases
+            else R.string.config_profiling_show_phases,
+        )
+    }
+
+    private fun bindProfilingProgressRow(
+        label: android.widget.TextView,
+        bar: android.widget.ProgressBar,
+        labelRes: Int,
+        percent: Int?,
+    ) {
+        if (percent == null) {
+            bar.visibility = View.GONE
+            label.text = getString(
+                R.string.config_profiling_progress_with_na,
+                getString(labelRes),
+            )
+        } else {
+            bar.visibility = View.VISIBLE
+            label.text = getString(labelRes)
+            bar.progress = percent
+        }
     }
 }
