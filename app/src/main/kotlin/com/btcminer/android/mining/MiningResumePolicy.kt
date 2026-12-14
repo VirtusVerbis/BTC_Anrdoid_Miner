@@ -15,6 +15,7 @@ object MiningResumePolicy {
     /**
      * Process-death / app relaunch must not restart mining while a profiling bundle awaits manual Resume.
      * Explicit [ACTION_PERFORMANCE_PROFILING_RESUME] sets profiling active on the service first.
+     * Normal mining sessions ([normalMiningSessionActive]) may resume even with a paused bundle on disk.
      */
     fun shouldAttemptResume(
         miningRequested: Boolean,
@@ -22,8 +23,11 @@ object MiningResumePolicy {
         startInProgress: Boolean,
         performanceProfilingActiveOnService: Boolean,
         hasIncompleteProfilingRun: Boolean,
+        normalMiningSessionActive: Boolean = false,
     ): Boolean {
-        if (hasIncompleteProfilingRun && !performanceProfilingActiveOnService) return false
+        if (hasIncompleteProfilingRun && !performanceProfilingActiveOnService && !normalMiningSessionActive) {
+            return false
+        }
         return shouldAttemptResume(miningRequested, engineRunning, startInProgress)
     }
 
@@ -36,14 +40,49 @@ object MiningResumePolicy {
 
     /**
      * Persisted [mining requested][MiningStatsRepository.isMiningRequested] after process death
-     * while a profiling bundle awaits Config → Resume must not show hash rows as "Initializing…".
+     * while a profiling bundle awaits Config → Resume must not show hash rows as "Initializing…",
+     * unless the user explicitly started a normal mining session.
      */
     fun effectiveMiningRequestedForDisplay(
         persistedMiningRequested: Boolean,
         profilingSessionLiveOnService: Boolean,
         hasIncompleteProfilingRunOnDisk: Boolean,
+        normalMiningSessionActive: Boolean = false,
     ): Boolean {
-        if (hasIncompleteProfilingRunOnDisk && !profilingSessionLiveOnService) return false
+        if (hasIncompleteProfilingRunOnDisk && !profilingSessionLiveOnService && !normalMiningSessionActive) {
+            return false
+        }
         return persistedMiningRequested
     }
+
+    fun shouldReconnectMiningServiceOnUiStart(
+        miningRequested: Boolean,
+        hasIncompleteProfilingRunOnDisk: Boolean,
+        normalMiningSessionActive: Boolean,
+    ): Boolean {
+        if (!miningRequested) return false
+        if (hasIncompleteProfilingRunOnDisk && !normalMiningSessionActive) return false
+        return true
+    }
+
+    /**
+     * When a profiling bundle awaits Config → Resume, persisted [mining requested] after process death
+     * should be cleared so the watchdog does not restart normal mining. Does not apply while the engine
+     * is hashing or while a [normal mining session][MiningStatsRepository.isNormalMiningSession] is active.
+     */
+    fun shouldClearStaleMiningRequestedForPausedProfiling(
+        miningRequested: Boolean,
+        performanceProfilingActiveOnService: Boolean,
+        hasIncompleteProfilingRunOnDisk: Boolean,
+        engineRunning: Boolean,
+        normalMiningSessionActive: Boolean = false,
+    ): Boolean {
+        if (!miningRequested || performanceProfilingActiveOnService) return false
+        if (!hasIncompleteProfilingRunOnDisk) return false
+        if (engineRunning || normalMiningSessionActive) return false
+        return true
+    }
+
+    fun blocksNormalMiningStart(profilingSessionInProgressOnService: Boolean): Boolean =
+        profilingSessionInProgressOnService
 }

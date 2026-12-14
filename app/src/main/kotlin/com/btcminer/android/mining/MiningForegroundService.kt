@@ -1075,7 +1075,7 @@ class MiningForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                if (isProfilingSessionInProgress()) {
+                if (MiningResumePolicy.blocksNormalMiningStart(isProfilingSessionInProgress())) {
                     Handler(Looper.getMainLooper()).post {
                         Toast.makeText(
                             applicationContext,
@@ -1084,6 +1084,7 @@ class MiningForegroundService : Service() {
                         ).show()
                     }
                 } else {
+                    statsRepository.setNormalMiningSession(true)
                     tryStartMining(freshSession = true)
                 }
             }
@@ -1126,6 +1127,7 @@ class MiningForegroundService : Service() {
         if (disk.status !in PerformanceProfilingFileStore.PROFILING_IN_PROGRESS_STATUSES) return
         val orchestrator = PerformanceProfilingOrchestrator(applicationContext)
         val restored = orchestrator.resumeRun(disk.bundleId) ?: return
+        statsRepository.setNormalMiningSession(false)
         performanceProfilingActive = true
         performanceProfilingOrchestrator = orchestrator
         acquireProfilingSessionWakeLock()
@@ -1177,12 +1179,25 @@ class MiningForegroundService : Service() {
             startInProgress = startInProgress.get(),
             performanceProfilingActiveOnService = performanceProfilingActive,
             hasIncompleteProfilingRun = hasIncompleteProfilingAwaitingManualResume(),
+            normalMiningSessionActive = statsRepository.isNormalMiningSession(),
         )
 
     /** Profiling stopped or app died mid-run: drop persisted mine flag so watchdog does not auto-start. */
     private fun clearStaleMiningRequestedForPausedProfiling(): Boolean {
-        if (!statsRepository.isMiningRequested() || performanceProfilingActive) return false
-        if (!hasIncompleteProfilingAwaitingManualResume()) return false
+        if (
+            !MiningResumePolicy.shouldClearStaleMiningRequestedForPausedProfiling(
+                miningRequested = statsRepository.isMiningRequested(),
+                performanceProfilingActiveOnService = performanceProfilingActive,
+                hasIncompleteProfilingRunOnDisk = hasIncompleteProfilingAwaitingManualResume(),
+                engineRunning = engine.isRunning(),
+                normalMiningSessionActive = statsRepository.isNormalMiningSession(),
+            )
+        ) {
+            return false
+        }
+        AppLog.d(LOG_TAG) {
+            "clearStaleMiningRequestedForPausedProfiling: incomplete profiling on disk; clearing mining requested"
+        }
         statsRepository.setMiningRequested(false)
         cancelWatchdog()
         return true
@@ -2374,6 +2389,7 @@ class MiningForegroundService : Service() {
             Toast.makeText(applicationContext, R.string.performance_profiling_start_failed, Toast.LENGTH_LONG).show()
             return
         }
+        statsRepository.setNormalMiningSession(false)
         performanceProfilingActive = true
         performanceProfilingOrchestrator = orchestrator
         acquireProfilingSessionWakeLock()
@@ -2598,6 +2614,7 @@ class MiningForegroundService : Service() {
             Toast.makeText(applicationContext, R.string.thermal_calibration_unavailable, Toast.LENGTH_LONG).show()
             return
         }
+        statsRepository.setNormalMiningSession(false)
         thermalCalibrationActive = true
         thermalCalibrationStopPosted.set(false)
         thermalCalibrationRecorderStarted = false

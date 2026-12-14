@@ -55,6 +55,15 @@ class MiningStatsResumeTest {
     }
 
     @Test
+    fun normalMiningSession_clearedWhenMiningRequestedCleared() {
+        repository.setNormalMiningSession(true)
+        assertTrue(repository.isNormalMiningSession())
+        repository.setMiningRequested(true)
+        repository.setMiningRequested(false)
+        assertFalse(repository.isNormalMiningSession())
+    }
+
+    @Test
     fun heatStopCause_roundTrip() {
         repository.setHeatStopSnapshot(12_000L, 80f, HeatStopCause.CPU)
         assertEquals(12_000L, repository.getHeatStopSessionMs())

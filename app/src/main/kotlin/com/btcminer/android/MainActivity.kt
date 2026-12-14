@@ -1145,6 +1145,7 @@ class MainActivity : AppCompatActivity() {
                 statsRepository.isMiningRequested(),
             profilingSessionLiveOnService = profilingInProgress,
             hasIncompleteProfilingRunOnDisk = profilingStore.hasIncompleteActiveRun(),
+            normalMiningSessionActive = statsRepository.isNormalMiningSession(),
         )
         val startInProgress = service?.isStartInProgress() == true
         val state = status?.state ?: MiningStatus.State.Idle
@@ -1282,7 +1283,13 @@ class MainActivity : AppCompatActivity() {
         handler.post(mempoolFetchRunnable)
         MiningForegroundService.gpuRetryUiListener = gpuRetryUiListener
         val incompleteProfiling = PerformanceProfilingFileStore(applicationContext).hasIncompleteActiveRun()
-        if (statsRepository.isMiningRequested() && !incompleteProfiling) {
+        if (
+            MiningResumePolicy.shouldReconnectMiningServiceOnUiStart(
+                miningRequested = statsRepository.isMiningRequested(),
+                hasIncompleteProfilingRunOnDisk = incompleteProfiling,
+                normalMiningSessionActive = statsRepository.isNormalMiningSession(),
+            )
+        ) {
             MiningForegroundService.startAsForeground(this, MiningForegroundService.ACTION_RESUME)
         }
         bindService(
@@ -2106,6 +2113,7 @@ class MainActivity : AppCompatActivity() {
                     statsRepository.isMiningRequested(),
                 profilingSessionLiveOnService = profilingInProgress,
                 hasIncompleteProfilingRunOnDisk = incompleteProfilingOnDisk,
+                normalMiningSessionActive = statsRepository.isNormalMiningSession(),
             )
             val startInProgress = service?.isStartInProgress() == true
             val connectingOrResuming = HashRateDisplay.connectingOrResuming(

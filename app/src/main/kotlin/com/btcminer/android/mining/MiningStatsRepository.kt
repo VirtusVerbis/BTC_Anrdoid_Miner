@@ -250,7 +250,23 @@ class MiningStatsRepository(context: Context) {
     fun isMiningRequested(): Boolean = prefs.getBoolean(KEY_MINING_REQUESTED, false)
 
     fun setMiningRequested(requested: Boolean) {
-        prefs.edit().putBoolean(KEY_MINING_REQUESTED, requested).apply()
+        prefs.edit().apply {
+            putBoolean(KEY_MINING_REQUESTED, requested)
+            if (!requested) remove(KEY_NORMAL_MINING_SESSION)
+        }.apply()
+    }
+
+    /**
+     * True when the user started normal (non-profiling) mining via [MiningForegroundService.ACTION_START].
+     * Orthogonal to a paused profiling bundle on disk — allows resume/watchdog without stale cleanup.
+     */
+    fun isNormalMiningSession(): Boolean = prefs.getBoolean(KEY_NORMAL_MINING_SESSION, false)
+
+    fun setNormalMiningSession(active: Boolean) {
+        prefs.edit().apply {
+            if (active) putBoolean(KEY_NORMAL_MINING_SESSION, true)
+            else remove(KEY_NORMAL_MINING_SESSION)
+        }.apply()
     }
 
     fun getSessionAccumulatedHashedMs(): Long = prefs.getLong(KEY_SESSION_ACCUMULATED_HASHED_MS, 0L).coerceAtLeast(0L)
@@ -701,6 +717,7 @@ class MiningStatsRepository(context: Context) {
         private const val KEY_HEAT_STOP_CAUSE = "heat_stop_cause"
         private val HEAT_STOP_TEMP_INACTIVE_BITS = Float.NaN.toRawBits()
         private const val KEY_MINING_REQUESTED = "mining_requested"
+        private const val KEY_NORMAL_MINING_SESSION = "normal_mining_session"
         private const val KEY_SESSION_ACCUMULATED_HASHED_MS = "session_accumulated_hashed_ms"
         private const val KEY_RESUME_ATTEMPT_COUNT = "resume_attempt_count"
         private const val KEY_SESSION_BASELINE_ACCEPTED = "session_baseline_accepted"
