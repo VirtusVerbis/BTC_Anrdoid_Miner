@@ -150,7 +150,7 @@
     <string name="config_resume_performance_profiling">Resume profiling</string>
     <string name="config_discard_performance_profiling">Discard run and start new</string>
     <string name="config_stop_performance_profiling">Stop profiling</string>
-    <string name="config_summary_performance_profiling">Summary (read-only)</string>
+    <string name="config_summary_performance_profiling">Summary Analysis</string>
     <string name="config_reset_profiling_baseline">Reset profiling reference baseline</string>
     <string name="performance_profiling_confirm_title">Performance profiling</string>
     <string name="performance_profiling_confirm_message">Runs CPU and/or GPU trials on your pool (starting at 1 CPU core and enabling GPU for GPU trials if yours are off). Your saved Config is not changed until you choose Apply after a finished run. Auto-tune and hashrate caps are off during profiling; your max temp sliders still apply. Keep device charging if possible.</string>
