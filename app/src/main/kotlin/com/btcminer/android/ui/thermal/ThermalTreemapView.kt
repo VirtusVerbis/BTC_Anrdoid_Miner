@@ -184,7 +184,8 @@ class ThermalTreemapView @JvmOverloads constructor(
         val cellW = cell.right - cell.left
         val cellH = cell.bottom - cell.top
         cellTextPaint.textSize = fitTextSize(cellTextPaint, label, cellW * 0.85f, cellH * 0.55f)
-        cellTextPaint.color = if (flashWhite) Color.BLACK else Color.WHITE
+        val fillColor = cellFillPaint.color
+        cellTextPaint.color = if (flashWhite) Color.BLACK else ThermalColorScale.textColorOnHeat(fillColor)
         val cx = (cell.left + cell.right) / 2f
         val cy = (cell.top + cell.bottom) / 2f - (cellTextPaint.descent() + cellTextPaint.ascent()) / 2f
         canvas.drawText(label, cx, cy, cellTextPaint)

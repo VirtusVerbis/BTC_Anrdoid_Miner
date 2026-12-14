@@ -109,6 +109,8 @@ class ThermalLegendView @JvmOverloads constructor(
                 bp.lastIndex -> barRight - textW
                 else -> x - textW / 2f
             }
+            val tickBg = ThermalColorScale.colorForBand(band, tickC)
+            tickPaint.color = ThermalColorScale.textColorOnHeat(tickBg)
             canvas.drawText(tickLabel, drawX, tickY, tickPaint)
         }
 

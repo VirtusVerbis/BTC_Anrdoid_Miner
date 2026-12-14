@@ -1,6 +1,8 @@
 package com.btcminer.android.mining
 
+import android.graphics.Color
 import com.btcminer.android.config.MiningConfig
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 object ThermalColorScale {
@@ -70,6 +72,35 @@ object ThermalColorScale {
                 (band.breakpointsC.last() - band.breakpointsC.first()) * i / (n - 1).coerceAtLeast(1)
             colorForBand(band, tempC)
         }
+    }
+
+    /** Label color for text drawn on a heat-map fill color (black on light fills, white on dark). */
+    fun textColorOnHeat(backgroundArgb: Int): Int {
+        val r = red(backgroundArgb)
+        val g = green(backgroundArgb)
+        val b = blue(backgroundArgb)
+        val bgLum = relativeLuminance(r, g, b)
+        val whiteContrast = contrastRatio(1.0, bgLum)
+        val blackContrast = contrastRatio(0.0, bgLum)
+        return if (whiteContrast >= blackContrast) Color.WHITE else Color.BLACK
+    }
+
+    private fun relativeLuminance(r: Int, g: Int, b: Int): Double {
+        val rl = linearChannel(r)
+        val gl = linearChannel(g)
+        val bl = linearChannel(b)
+        return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
+    }
+
+    private fun linearChannel(c: Int): Double {
+        val s = c / 255.0
+        return if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+    }
+
+    private fun contrastRatio(l1: Double, l2: Double): Double {
+        val lighter = maxOf(l1, l2)
+        val darker = minOf(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
     }
 
     private fun blend(c1: Int, c2: Int, t: Float): Int {

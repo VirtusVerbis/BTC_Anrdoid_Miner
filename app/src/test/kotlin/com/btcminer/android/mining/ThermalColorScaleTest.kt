@@ -1,5 +1,6 @@
 package com.btcminer.android.mining
 
+import android.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -102,5 +103,19 @@ class ThermalColorScaleTest {
         assertEquals(90.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.GPUSS)!!, 0.001)
         assertEquals(43.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.BATTERY_API)!!, 0.001)
         assertEquals(45.0, ThermalColorScale.dangerThresholdC(ThermalSensorGroup.SKIN)!!, 0.001)
+    }
+
+    @Test
+    fun textColorOnHeat_darkTextOnMidWarmStops() {
+        val warmYellow = ThermalColorScale.colorForBand(ThermalColorScale.UNIFIED_BAND, 60.0)
+        val orange = ThermalColorScale.colorForBand(ThermalColorScale.UNIFIED_BAND, 80.0)
+        assertEquals(Color.BLACK, ThermalColorScale.textColorOnHeat(warmYellow))
+        assertEquals(Color.BLACK, ThermalColorScale.textColorOnHeat(orange))
+    }
+
+    @Test
+    fun textColorOnHeat_lightTextOnHotStops() {
+        val hotRed = ThermalColorScale.colorForBand(ThermalColorScale.UNIFIED_BAND, 110.0)
+        assertEquals(Color.WHITE, ThermalColorScale.textColorOnHeat(hotRed))
     }
 }
