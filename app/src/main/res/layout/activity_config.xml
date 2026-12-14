@@ -447,35 +447,6 @@
         </RadioGroup>
 
         <TextView
-            android:id="@+id/config_profiling_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="?attr/colorOnSurface"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/config_profiling_cooldown_ticker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:fontFamily="monospace"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/config_profiling_phase_telemetry"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="monospace"
-            android:lineSpacingExtra="2dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="11sp"
-            android:visibility="gone" />
-
-        <TextView
             android:id="@+id/config_profiling_cpu_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -508,11 +479,21 @@
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/config_profiling_phase_detail"
+            android:id="@+id/config_profiling_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
+            android:textColor="?attr/colorOnSurface"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/config_profiling_cooldown_ticker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="monospace"
             android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="12sp"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
@@ -520,7 +501,18 @@
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/config_profiling_show_phases"
+            android:text="@string/config_profiling_show_phase_detail"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/config_profiling_sheet_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="4dp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="12sp"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
@@ -528,34 +520,16 @@
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/config_run_performance_profiling" />
+            android:layout_marginTop="12dp"
+            android:text="@string/config_start_performance_profiling" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/config_resume_performance_profiling"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/config_resume_performance_profiling"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/config_discard_performance_profiling"
+            android:id="@+id/config_summary_performance_profiling"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/config_discard_performance_profiling"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/config_stop_performance_profiling"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="@string/config_stop_performance_profiling"
-            android:visibility="gone" />
+            android:text="@string/config_summary_performance_profiling" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/config_apply_performance_profiling"
@@ -567,18 +541,35 @@
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/config_summary_performance_profiling"
+            android:id="@+id/config_profiling_advanced_toggle"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/config_summary_performance_profiling" />
+            android:layout_marginTop="4dp"
+            android:text="@string/config_profiling_advanced_expand" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/config_reset_profiling_baseline"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+        <LinearLayout
+            android:id="@+id/config_profiling_advanced_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/config_reset_profiling_baseline" />
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/config_discard_performance_profiling"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/config_discard_performance_profiling"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/config_reset_profiling_baseline"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/config_reset_profiling_baseline" />
+        </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/config_hashrate_target"

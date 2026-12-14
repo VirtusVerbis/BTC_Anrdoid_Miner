@@ -1004,10 +1004,12 @@ class MainActivity : AppCompatActivity() {
         val ui = service.getPerformanceProfilingUiState()
         val state = store.loadActiveState() ?: return
         val body = PerformanceProfilingSheetContent.formatSheetBody(
-            this,
-            state,
-            ui,
-            service.getStatus(),
+            context = this,
+            runState = state,
+            ui = ui,
+            miningStatus = service.getStatus(),
+            includeLiveTelemetry = true,
+            cooldownTickerForDedup = ui.cooldownTicker,
         )
         dialog.findViewById<android.widget.TextView>(R.id.profiling_sheet_body)?.text = body
     }

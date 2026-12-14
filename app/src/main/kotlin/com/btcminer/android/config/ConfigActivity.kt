@@ -26,6 +26,8 @@ import com.btcminer.android.mining.MiningForegroundService
 import com.btcminer.android.mining.PerformanceProfilingBaselineStore
 import com.btcminer.android.mining.PerformanceProfilingApplyPrompt
 import com.btcminer.android.mining.PerformanceProfilingFileStore
+import com.btcminer.android.mining.PerformanceProfilingSheetContent
+import com.btcminer.android.mining.PerformanceProfilingUiState
 import com.btcminer.android.mining.PerformanceProfilingConfigPolicy
 import com.btcminer.android.mining.PerformanceProfilingFocus
 import com.btcminer.android.mining.PerformanceProfilingStatusLabels
@@ -44,7 +46,14 @@ class ConfigActivity : AppCompatActivity() {
     private lateinit var binding: ActivityConfigBinding
     private lateinit var repository: MiningConfigRepository
     private var loadedConfig: MiningConfig? = null
-    private var profilingPhaseDetailVisible = false
+    private var profilingConfigDetailsVisible = false
+    private var profilingAdvancedSectionVisible = false
+
+    private enum class ProfilingPrimaryAction {
+        START,
+        RESUME,
+        STOP,
+    }
     private var miningService: MiningForegroundService? = null
     private val profilingUiRefreshRunnable = object : Runnable {
         override fun run() {
@@ -140,18 +149,17 @@ class ConfigActivity : AppCompatActivity() {
         binding.configRequestBatteryExemption.setOnClickListener { requestBatteryExemption() }
         binding.configOpenBatteryOptimizationSettings.setOnClickListener { openBatteryOptimizationSettings() }
         binding.configRunThermalCalibration.setOnClickListener { confirmAndRunThermalCalibration() }
-        binding.configRunPerformanceProfiling.setOnClickListener { confirmAndRunPerformanceProfiling() }
-        binding.configResumePerformanceProfiling.setOnClickListener { resumePerformanceProfiling() }
-        binding.configStopPerformanceProfiling.setOnClickListener {
-            MiningForegroundService.userStopPerformanceProfiling(applicationContext)
-            refreshPerformanceProfilingUi()
-        }
+        binding.configRunPerformanceProfiling.setOnClickListener { onProfilingPrimaryButtonClick() }
         binding.configDiscardPerformanceProfiling.setOnClickListener { confirmDiscardProfiling() }
         binding.configApplyPerformanceProfiling.setOnClickListener { showProfilingApplyDialog() }
         binding.configSummaryPerformanceProfiling.setOnClickListener { showProfilingSummaryDialog() }
         binding.configResetProfilingBaseline.setOnClickListener { confirmResetProfilingBaseline() }
         binding.configProfilingPhaseToggle.setOnClickListener {
-            profilingPhaseDetailVisible = !profilingPhaseDetailVisible
+            profilingConfigDetailsVisible = !profilingConfigDetailsVisible
+            refreshPerformanceProfilingUi()
+        }
+        binding.configProfilingAdvancedToggle.setOnClickListener {
+            profilingAdvancedSectionVisible = !profilingAdvancedSectionVisible
             refreshPerformanceProfilingUi()
         }
         updateFloatingButtonVisibility()
@@ -709,6 +717,36 @@ class ConfigActivity : AppCompatActivity() {
         finish()
     }
 
+    private fun resolveProfilingPrimaryAction(): ProfilingPrimaryAction {
+        if (miningService?.isProfilingSessionInProgress() == true) {
+            return ProfilingPrimaryAction.STOP
+        }
+        if (PerformanceProfilingFileStore(applicationContext).hasIncompleteActiveRun()) {
+            return ProfilingPrimaryAction.RESUME
+        }
+        return ProfilingPrimaryAction.START
+    }
+
+    private fun onProfilingPrimaryButtonClick() {
+        when (resolveProfilingPrimaryAction()) {
+            ProfilingPrimaryAction.START -> confirmAndRunPerformanceProfiling()
+            ProfilingPrimaryAction.RESUME -> resumePerformanceProfiling()
+            ProfilingPrimaryAction.STOP -> confirmStopProfiling()
+        }
+    }
+
+    private fun confirmStopProfiling() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.config_profiling_stop_confirm_title)
+            .setMessage(R.string.config_profiling_stop_confirm_message)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                MiningForegroundService.userStopPerformanceProfiling(applicationContext)
+                refreshPerformanceProfilingUi()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun confirmDiscardProfiling() {
         AlertDialog.Builder(this)
             .setTitle(R.string.config_discard_performance_profiling)
@@ -792,28 +830,26 @@ class ConfigActivity : AppCompatActivity() {
         val store = PerformanceProfilingFileStore(applicationContext)
         val incomplete = store.hasIncompleteActiveRun()
         val poolOk = repository.getConfig().isValidForMining()
+        val focusRunnable = PerformanceProfilingConfigPolicy.focusIsRunnable(
+            profilingFocusFromUi(),
+            GpuCapabilities.isVulkanAvailable(),
+        )
         val vulkan = GpuCapabilities.isVulkanAvailable()
-        binding.configProfilingFocusGpu.isEnabled = vulkan
-        binding.configProfilingFocusBoth.isEnabled = vulkan
+        binding.configProfilingFocusGpu.isEnabled = vulkan && !incomplete
+        binding.configProfilingFocusBoth.isEnabled = vulkan && !incomplete
+        binding.configProfilingFocusCpu.isEnabled = !incomplete
         if (!vulkan) binding.configProfilingFocusCpu.isChecked = true
-        binding.configRunPerformanceProfiling.visibility = if (incomplete) View.GONE else View.VISIBLE
-        binding.configRunPerformanceProfiling.isEnabled = poolOk
-        binding.configRunPerformanceProfiling.text =
-            getString(R.string.config_start_performance_profiling)
-        binding.configResumePerformanceProfiling.visibility = if (incomplete) View.VISIBLE else View.GONE
-        binding.configDiscardPerformanceProfiling.visibility = if (incomplete) View.VISIBLE else View.GONE
-        val ui = miningService?.getPerformanceProfilingUiState()
-        val active = ui?.active == true || incomplete
+        val ui = miningService?.getPerformanceProfilingUiState() ?: PerformanceProfilingUiState.HIDDEN
+        val active = ui.active || incomplete
         val progressVisible = if (active) View.VISIBLE else View.GONE
-        binding.configProfilingStatus.visibility = progressVisible
         binding.configProfilingCpuLabel.visibility = progressVisible
         binding.configProfilingCpuProgress.visibility = progressVisible
         binding.configProfilingGpuLabel.visibility = progressVisible
         binding.configProfilingGpuProgress.visibility = progressVisible
         binding.configProfilingPhaseToggle.visibility = progressVisible
         val state = store.loadActiveState()
-        val cpuPct = ui?.cpuProgressPercent ?: state?.cpuProgressPercent()
-        val gpuPct = ui?.gpuProgressPercent ?: state?.gpuProgressPercent()
+        val cpuPct = ui.cpuProgressPercent ?: state?.cpuProgressPercent()
+        val gpuPct = ui.gpuProgressPercent ?: state?.gpuProgressPercent()
         bindProfilingProgressRow(
             binding.configProfilingCpuLabel,
             binding.configProfilingCpuProgress,
@@ -826,38 +862,92 @@ class ConfigActivity : AppCompatActivity() {
             R.string.config_profiling_gpu_progress,
             gpuPct,
         )
-        val status = ui?.status ?: state?.status
-        val waitDetail = ui?.waitDetail.orEmpty()
-        val cooldownTicker = ui?.cooldownTicker.orEmpty()
+        val status = ui.status.takeIf { ui.active } ?: state?.status
+        val waitDetail = ui.waitDetail.orEmpty()
+        val cooldownTicker = ui.cooldownTicker.orEmpty()
+        binding.configProfilingStatus.visibility = progressVisible
         binding.configProfilingStatus.text = status?.let {
             PerformanceProfilingStatusLabels.label(this, it)
         }.orEmpty()
-        binding.configProfilingCooldownTicker.text = cooldownTicker
+        val stabilizeLine = state?.let {
+            PerformanceProfilingSheetContent.formatStabilizeFooter(it, cooldownTicker)
+        }
+        binding.configProfilingCooldownTicker.text = stabilizeLine.orEmpty()
         binding.configProfilingCooldownTicker.visibility =
-            if (progressVisible == View.VISIBLE && cooldownTicker.isNotEmpty()) View.VISIBLE else View.GONE
-        val phaseTelemetry = ui?.phaseTelemetry.orEmpty()
-        binding.configProfilingPhaseTelemetry.text = phaseTelemetry
-        binding.configProfilingPhaseTelemetry.visibility =
-            if (progressVisible == View.VISIBLE && phaseTelemetry.isNotEmpty()) View.VISIBLE else View.GONE
-        binding.configStopPerformanceProfiling.visibility =
-            if (active && status != PerformanceProfilingRunStatus.USER_STOPPED) View.VISIBLE else View.GONE
-        val phaseDetail = ui?.phaseDetail.orEmpty()
-        binding.configProfilingPhaseDetail.visibility =
-            if (progressVisible == View.VISIBLE && profilingPhaseDetailVisible && phaseDetail.isNotEmpty()) {
+            if (
+                progressVisible == View.VISIBLE &&
+                    !stabilizeLine.isNullOrEmpty() &&
+                    !profilingConfigDetailsVisible
+            ) {
                 View.VISIBLE
             } else {
                 View.GONE
             }
-        binding.configProfilingPhaseDetail.text = phaseDetail
+        val liveTelemetry =
+            miningService != null &&
+                miningService?.isProfilingSessionInProgress() == true &&
+                ui.phaseTelemetry.isNotBlank()
+        if (progressVisible == View.VISIBLE && state != null) {
+            binding.configProfilingSheetDetails.text = PerformanceProfilingSheetContent.formatSheetBody(
+                context = this,
+                runState = state,
+                ui = ui,
+                miningStatus = if (liveTelemetry) miningService?.getStatus() else null,
+                includeLiveTelemetry = liveTelemetry,
+                cooldownTickerForDedup = cooldownTicker,
+                includePhaseHeader = false,
+            )
+        } else {
+            binding.configProfilingSheetDetails.text = ""
+        }
+        binding.configProfilingSheetDetails.visibility =
+            if (progressVisible == View.VISIBLE && profilingConfigDetailsVisible && state != null) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
         binding.configProfilingPhaseToggle.text = getString(
-            if (profilingPhaseDetailVisible) R.string.config_profiling_hide_phases
-            else R.string.config_profiling_show_phases,
+            if (profilingConfigDetailsVisible) R.string.config_profiling_hide_phase_detail
+            else R.string.config_profiling_show_phase_detail,
         )
+        when (resolveProfilingPrimaryAction()) {
+            ProfilingPrimaryAction.STOP -> {
+                binding.configRunPerformanceProfiling.text =
+                    getString(R.string.config_profiling_primary_stop)
+                binding.configRunPerformanceProfiling.isEnabled = true
+            }
+            ProfilingPrimaryAction.RESUME -> {
+                binding.configRunPerformanceProfiling.text =
+                    getString(R.string.config_resume_performance_profiling)
+                binding.configRunPerformanceProfiling.isEnabled = poolOk
+            }
+            ProfilingPrimaryAction.START -> {
+                binding.configRunPerformanceProfiling.text =
+                    getString(R.string.config_start_performance_profiling)
+                binding.configRunPerformanceProfiling.isEnabled = poolOk && focusRunnable
+            }
+        }
+        val hasSummary =
+            (
+                state != null &&
+                    state.status != PerformanceProfilingRunStatus.COMPLETE &&
+                    state.status != PerformanceProfilingRunStatus.DISCARDED
+                ) ||
+                store.loadLatestSummary() != null
+        binding.configSummaryPerformanceProfiling.isEnabled = hasSummary
         val latest = store.loadLatestSummary()
         val canApply =
             latest != null &&
                 (latest.bestValidCpuTrial != null || latest.bestValidGpuTrial != null)
         binding.configApplyPerformanceProfiling.visibility = if (canApply) View.VISIBLE else View.GONE
+        binding.configDiscardPerformanceProfiling.visibility =
+            if (incomplete) View.VISIBLE else View.GONE
+        binding.configProfilingAdvancedSection.visibility =
+            if (profilingAdvancedSectionVisible) View.VISIBLE else View.GONE
+        binding.configProfilingAdvancedToggle.text = getString(
+            if (profilingAdvancedSectionVisible) R.string.config_profiling_advanced_collapse
+            else R.string.config_profiling_advanced_expand,
+        )
     }
 
     private fun bindProfilingProgressRow(

@@ -217,6 +217,14 @@
     <string name="performance_profiling_sheet_gpu_hpt">Hashes/thread: %1$d</string>
     <string name="performance_profiling_sheet_gpu_util">GPU utilization: %1$d%%</string>
     <string name="config_apply_performance_profiling">Apply profiling settings…</string>
+    <string name="config_profiling_primary_stop">Stop profiling</string>
+    <string name="config_profiling_stop_confirm_title">Stop profiling?</string>
+    <string name="config_profiling_stop_confirm_message">This ends the current profiling session. You can resume later unless you discard the run.</string>
+    <string name="config_profiling_advanced">Advanced</string>
+    <string name="config_profiling_advanced_expand">Advanced ▼</string>
+    <string name="config_profiling_advanced_collapse">Advanced ▲</string>
+    <string name="config_profiling_show_phase_detail">Show phase detail</string>
+    <string name="config_profiling_hide_phase_detail">Hide phase detail</string>
     <string name="performance_profiling_apply_unavailable">No completed profiling results to apply.</string>
     <string name="config_hashrate_target">Hashrate target (H/s)</string>
     <string name="config_hashrate_target_hint">e.g. 100. Leave empty for no throttle</string>

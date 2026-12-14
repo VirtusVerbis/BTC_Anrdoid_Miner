@@ -28,9 +28,14 @@ object PerformanceProfilingSheetContent {
         runState: PerformanceProfilingRunState,
         ui: PerformanceProfilingUiState,
         miningStatus: MiningStatus?,
+        includeLiveTelemetry: Boolean = true,
+        cooldownTickerForDedup: String = "",
+        includePhaseHeader: Boolean = true,
     ): String = buildString {
-        appendLine(PerformanceProfilingStatusLabels.label(context, runState.status))
-        appendLine()
+        if (includePhaseHeader) {
+            appendLine(PerformanceProfilingStatusLabels.label(context, runState.status))
+            appendLine()
+        }
         append(formatProgressBlock(context, runState))
         appendLine()
         formatTrialTestingBlock(context, runState)?.let {
@@ -38,11 +43,49 @@ object PerformanceProfilingSheetContent {
             appendLine(it)
             appendLine()
         }
-        val details = ui.phaseTelemetry.trim()
-        if (details.isNotEmpty()) {
-            appendLine(context.getString(R.string.performance_profiling_sheet_phase_details_header))
-            appendLine(details)
+        if (includeLiveTelemetry) {
+            val details = stripLeadingStableDuplicate(
+                ui.phaseTelemetry.trim(),
+                cooldownTickerForDedup.trim(),
+            )
+            if (details.isNotEmpty()) {
+                appendLine(context.getString(R.string.performance_profiling_sheet_phase_details_header))
+                appendLine(details)
+            }
         }
+        formatStabilizeFooter(runState, cooldownTickerForDedup)?.let { footer ->
+            appendLine()
+            appendLine(footer)
+        }
+    }
+
+    /** `stable N/M` or service cool-down ticker; shown once at the bottom of sheet / Config detail. */
+    fun formatStabilizeFooter(
+        runState: PerformanceProfilingRunState,
+        cooldownTicker: String,
+    ): String? {
+        val trimmed = cooldownTicker.trim()
+        if (trimmed.isNotEmpty()) return trimmed
+        if (runState.status != PerformanceProfilingRunStatus.PREFLIGHT &&
+            runState.status != PerformanceProfilingRunStatus.THERMAL_PAUSED
+        ) {
+            return null
+        }
+        val need = PerformanceProfilingConstants.STABLE_IN_RANGE_TICKS
+        if (runState.stableInRangeTicks >= need) return "engine_starting"
+        return "stable ${runState.stableInRangeTicks}/$need"
+    }
+
+    /** Drops a first line that repeats the stabilize subtitle shown under status in Config. */
+    fun stripLeadingStableDuplicate(telemetry: String, cooldownTicker: String): String {
+        if (telemetry.isEmpty()) return ""
+        if (cooldownTicker.isEmpty()) return telemetry
+        val lines = telemetry.lines()
+        val first = lines.first().trim()
+        if (first == cooldownTicker.trim()) {
+            return lines.drop(1).joinToString("\n").trim()
+        }
+        return telemetry
     }
 
     fun formatProgressBlock(context: Context, state: PerformanceProfilingRunState): String {
