@@ -145,6 +145,18 @@ object NativeMiner {
     /** 0 = real device, 1 = emulator, -1 = unknown */
     external fun getVulkanRuntimeEnv(): Int
 
+    /** Sets preferred global queue priority before first [gpuIsAvailable] / device create. */
+    external fun setVulkanGlobalPriorityRequested(requested: Boolean)
+
+    /** Updates global-priority preference; tears down Vulkan when a recreate is required. */
+    external fun applyVulkanPerformanceConfig(requestGlobalPriority: Boolean)
+
+    /** `ext=0|1;high=0|1;allowed=...;active=none|default|HIGH` */
+    private external fun probeVulkanGlobalPriorityNative(): String
+
+    fun probeVulkanGlobalPriority(): VulkanGlobalPriorityProbe =
+        VulkanGlobalPriorityProbe.parse(probeVulkanGlobalPriorityNative())
+
     /**
      * Whether Vulkan is available for GPU compute. When true, [gpuScanNoncesInto] can be used.
      */

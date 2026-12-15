@@ -106,6 +106,8 @@ object PerformanceProfilingRunStateCodec {
         put("wifiOnly", config.wifiOnly)
         put("mineOnlyWhenCharging", config.mineOnlyWhenCharging)
         put("miningThreadPriority", config.miningThreadPriority)
+        put("useAdpfPerformanceHints", config.useAdpfPerformanceHints)
+        put("useVulkanGlobalQueuePriority", config.useVulkanGlobalQueuePriority)
     }.toString()
 
     fun parseFrozenConfig(json: String): MiningConfig? = try {
@@ -129,6 +131,8 @@ object PerformanceProfilingRunStateCodec {
             wifiOnly = o.optBoolean("wifiOnly", true),
             mineOnlyWhenCharging = o.optBoolean("mineOnlyWhenCharging", false),
             miningThreadPriority = o.optInt("miningThreadPriority", 0),
+            useAdpfPerformanceHints = o.optBoolean("useAdpfPerformanceHints", false),
+            useVulkanGlobalQueuePriority = o.optBoolean("useVulkanGlobalQueuePriority", false),
         )
     } catch (_: Exception) {
         null

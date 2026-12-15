@@ -40,6 +40,10 @@ data class MiningConfig(
     val profilingKeepScreenOn: Boolean = false,
     val useLegacyAlarm: Boolean = false,
     val miningThreadPriority: Int = 0,
+    /** API 31+ ADPF hint session while mining (experimental). */
+    val useAdpfPerformanceHints: Boolean = false,
+    /** Request VK_EXT_global_priority HIGH on compute queue when supported (experimental). */
+    val useVulkanGlobalQueuePriority: Boolean = false,
     val alarmWakeIntervalSec: Int = 60,
     val cpuSha256Flavor: CpuSha256Flavor = CpuSha256Flavor.SCALAR,
     val gpuSha256Mode: GpuSha256Mode = GpuSha256Mode.GPU_FULL,

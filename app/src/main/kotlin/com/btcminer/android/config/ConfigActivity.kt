@@ -1,6 +1,7 @@
 package com.btcminer.android.config
 
 import android.app.AlarmManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -23,6 +24,7 @@ import com.btcminer.android.databinding.ActivityConfigBinding
 import com.btcminer.android.mining.AlarmScheduleHelper
 import com.btcminer.android.mining.DeviceTelemetryReader
 import com.btcminer.android.mining.MiningForegroundService
+import com.btcminer.android.mining.NativeMiner
 import com.btcminer.android.mining.PerformanceProfilingBaselineStore
 import com.btcminer.android.mining.PerformanceProfilingApplyPrompt
 import com.btcminer.android.mining.PerformanceProfilingFileStore
@@ -88,6 +90,10 @@ class ConfigActivity : AppCompatActivity() {
 
         DeviceTelemetryReader.discoverZones()
         loadConfig()
+        binding.configUseVulkanGlobalQueuePriority.setOnCheckedChangeListener { _, _ ->
+            NativeMiner.setVulkanGlobalPriorityRequested(binding.configUseVulkanGlobalQueuePriority.isChecked)
+            updateExperimentalPerformanceUi()
+        }
         binding.configSliderCores.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configCoresValue.text = "${value.toInt()}"
         })
@@ -148,6 +154,7 @@ class ConfigActivity : AppCompatActivity() {
         binding.configResetCounters.setOnClickListener { showResetCountersDialog() }
         binding.configRequestBatteryExemption.setOnClickListener { requestBatteryExemption() }
         binding.configOpenBatteryOptimizationSettings.setOnClickListener { openBatteryOptimizationSettings() }
+        binding.configOpenDeveloperOptionsStayAwake.setOnClickListener { openDeveloperOptionsForStayAwake() }
         binding.configRunThermalCalibration.setOnClickListener { confirmAndRunThermalCalibration() }
         binding.configRunPerformanceProfiling.setOnClickListener { onProfilingPrimaryButtonClick() }
         binding.configDiscardPerformanceProfiling.setOnClickListener { confirmDiscardProfiling() }
@@ -305,6 +312,21 @@ class ConfigActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun updateExperimentalPerformanceUi() {
+        val adpfAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        binding.configUseAdpfPerformanceHints.isEnabled = adpfAvailable
+        binding.configUseAdpfUnavailableHint.visibility =
+            if (adpfAvailable) View.GONE else View.VISIBLE
+        val vulkanAvailable = GpuCapabilities.isVulkanAvailable()
+        binding.configUseVulkanGlobalQueuePriority.isEnabled = vulkanAvailable
+        binding.configVulkanGlobalPriorityUnavailableHint.visibility =
+            if (vulkanAvailable) View.GONE else View.VISIBLE
+        val requested = binding.configUseVulkanGlobalQueuePriority.isChecked
+        val probe = GpuCapabilities.probeGlobalPriority()
+        binding.configVulkanGlobalPriorityStatus.text =
+            GpuCapabilities.formatGlobalPriorityStatusLine(probe, requested)
+    }
+
     private fun updateGpuControls() {
         val vulkanAvailable = GpuCapabilities.isVulkanAvailable()
         val gpuOn = binding.configGpuEnabled.isChecked
@@ -376,6 +398,21 @@ class ConfigActivity : AppCompatActivity() {
         startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
 
+    /** Opens system Developer options; user enables Stay awake while charging manually. */
+    private fun openDeveloperOptionsForStayAwake() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+            Toast.makeText(this, R.string.config_stay_awake_toast, Toast.LENGTH_LONG).show()
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+            Toast.makeText(this, R.string.config_developer_options_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun applyThreadPrioritySliderAppearance(value: Float) {
         val v = value.coerceIn(MiningConfig.MINING_THREAD_PRIORITY_MIN.toFloat(), MiningConfig.MINING_THREAD_PRIORITY_MAX.toFloat())
         val ratio = (v / MiningConfig.MINING_THREAD_PRIORITY_MIN.toFloat()).coerceIn(0f, 1f)
@@ -417,6 +454,7 @@ class ConfigActivity : AppCompatActivity() {
 
     private fun loadConfig() {
         val c = repository.getConfig()
+        NativeMiner.setVulkanGlobalPriorityRequested(c.useVulkanGlobalQueuePriority)
         binding.configStratumUrl.editText?.setText(c.stratumUrl)
         binding.configStratumPort.editText?.setText(if (c.stratumPort > 0) c.stratumPort.toString() else "")
         binding.configStratumUser.editText?.setText(c.stratumUser)
@@ -439,6 +477,8 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderThreadPriority.value = threadPriority.toFloat()
         binding.configThreadPriorityValue.text = "$threadPriority"
         applyThreadPrioritySliderAppearance(threadPriority.toFloat())
+        binding.configUseAdpfPerformanceHints.isChecked = c.useAdpfPerformanceHints
+        binding.configUseVulkanGlobalQueuePriority.isChecked = c.useVulkanGlobalQueuePriority
         binding.configWifiOnly.isChecked = c.wifiOnly
         binding.configMineOnlyWhenCharging.isChecked = c.mineOnlyWhenCharging
         binding.configBatteryTempFahrenheit.isChecked = c.batteryTempFahrenheit
@@ -484,6 +524,7 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderGpuHashesPerThread.value = hashesPerThreadIndex.toFloat()
         binding.configGpuHashesPerThreadValue.text = formatGpuHashesPerThreadLabel(hashesPerThreadIndex)
         updateGpuControls()
+        updateExperimentalPerformanceUi()
         binding.configSliderGpuUtilization.value = c.gpuUtilizationPercent.coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX).toFloat()
         binding.configGpuUtilizationValue.text = formatIntensityLabel(c.gpuUtilizationPercent.coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX))
         val statusMs = c.statusUpdateIntervalMs.coerceIn(MiningConfig.STATUS_UPDATE_INTERVAL_MIN, MiningConfig.STATUS_UPDATE_INTERVAL_MAX)
@@ -581,6 +622,8 @@ class ConfigActivity : AppCompatActivity() {
                 MiningConfig.MINING_THREAD_PRIORITY_MIN,
                 MiningConfig.MINING_THREAD_PRIORITY_MAX
             ),
+            useAdpfPerformanceHints = binding.configUseAdpfPerformanceHints.isChecked,
+            useVulkanGlobalQueuePriority = binding.configUseVulkanGlobalQueuePriority.isChecked,
             alarmWakeIntervalSec = binding.configSliderAlarmWakeInterval.value.toInt().coerceIn(
                 MiningConfig.ALARM_WAKE_INTERVAL_SEC_MIN,
                 MiningConfig.ALARM_WAKE_INTERVAL_SEC_MAX

@@ -96,6 +96,53 @@ static int g_env_logged = 0;
 static char g_deviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
 static char g_driverName[256];
 
+/** User Config toggle (JNI); does not alone force device recreate. */
+static int g_request_global_priority = 0;
+/** 1 when compute queue was created with VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT. */
+static int g_applied_use_global_high = 0;
+/** Last probe on current / scratch physical device. */
+static int g_probe_ext_present = 0;
+static int g_probe_high_allowed = 0;
+
+#ifndef VK_EXT_GLOBAL_PRIORITY_EXTENSION_NAME
+#define VK_EXT_GLOBAL_PRIORITY_EXTENSION_NAME "VK_EXT_global_priority"
+#endif
+#ifndef VK_STRUCTURE_TYPE_DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_EXT
+#define VK_STRUCTURE_TYPE_DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_EXT ((VkStructureType)1000161000)
+#endif
+#ifndef VK_STRUCTURE_TYPE_QUEUE_FAMILY_GLOBAL_PRIORITY_PROPERTIES_EXT
+#define VK_STRUCTURE_TYPE_QUEUE_FAMILY_GLOBAL_PRIORITY_PROPERTIES_EXT ((VkStructureType)1000161005)
+#endif
+#ifndef VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT
+#define VK_QUEUE_GLOBAL_PRIORITY_LOW_EXT 0u
+#define VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_EXT 128u
+#define VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT 256u
+#define VK_QUEUE_GLOBAL_PRIORITY_REALTIME_EXT 512u
+#endif
+#ifndef VK_MAX_GLOBAL_PRIORITY_SIZE_EXT
+#define VK_MAX_GLOBAL_PRIORITY_SIZE_EXT 16u
+#endif
+
+typedef enum VkQueueGlobalPriorityEXT_enum {
+    VK_QUEUE_GLOBAL_PRIORITY_LOW_EXT_ENUM = 0,
+    VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_EXT_ENUM = 128,
+    VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT_ENUM = 256,
+    VK_QUEUE_GLOBAL_PRIORITY_REALTIME_EXT_ENUM = 512,
+} VkQueueGlobalPriorityEXT_enum;
+
+typedef struct VkDeviceQueueGlobalPriorityCreateInfoEXT_local {
+    VkStructureType sType;
+    const void *pNext;
+    VkQueueGlobalPriorityEXT_enum globalPriority;
+} VkDeviceQueueGlobalPriorityCreateInfoEXT_local;
+
+typedef struct VkQueueFamilyGlobalPriorityPropertiesEXT_local {
+    VkStructureType sType;
+    void *pNext;
+    uint32_t priorityCount;
+    VkQueueGlobalPriorityEXT_enum priorities[VK_MAX_GLOBAL_PRIORITY_SIZE_EXT];
+} VkQueueFamilyGlobalPriorityPropertiesEXT_local;
+
 typedef enum {
     VULKAN_ENV_UNKNOWN = -1,
     VULKAN_ENV_REAL_DEVICE = 0,
@@ -960,12 +1007,183 @@ static void destroy_compute_resources(void) {
     }
 }
 
+static int physical_device_has_extension(VkPhysicalDevice phys, const char *extName) {
+    uint32_t extCount = 0;
+    if (vkEnumerateDeviceExtensionProperties(phys, NULL, &extCount, NULL) != VK_SUCCESS || extCount == 0)
+        return 0;
+    VkExtensionProperties *exts = (VkExtensionProperties *)malloc(extCount * sizeof(VkExtensionProperties));
+    if (!exts)
+        return 0;
+    int found = 0;
+    if (vkEnumerateDeviceExtensionProperties(phys, NULL, &extCount, exts) == VK_SUCCESS) {
+        for (uint32_t i = 0; i < extCount; i++) {
+            if (strcmp(exts[i].extensionName, extName) == 0) {
+                found = 1;
+                break;
+            }
+        }
+    }
+    free(exts);
+    return found;
+}
+
+static const char *global_priority_level_name(VkQueueGlobalPriorityEXT_enum p) {
+    switch ((uint32_t)p) {
+    case VK_QUEUE_GLOBAL_PRIORITY_REALTIME_EXT:
+        return "REALTIME";
+    case VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT:
+        return "HIGH";
+    case VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_EXT:
+        return "MEDIUM";
+    case VK_QUEUE_GLOBAL_PRIORITY_LOW_EXT:
+        return "LOW";
+    default:
+        return "?";
+    }
+}
+
+static int query_global_priority_props_for_family(VkInstance instance, VkPhysicalDevice phys,
+                                                  uint32_t computeFamily,
+                                                  VkQueueFamilyGlobalPriorityPropertiesEXT_local *gp_out) {
+    if (!gp_out || instance == VK_NULL_HANDLE || phys == VK_NULL_HANDLE)
+        return 0;
+    PFN_vkGetPhysicalDeviceQueueFamilyProperties2 pfn =
+        (PFN_vkGetPhysicalDeviceQueueFamilyProperties2)
+            vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceQueueFamilyProperties2");
+    if (!pfn)
+        return 0;
+    uint32_t qCount = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(phys, &qCount, NULL);
+    if (qCount == 0 || computeFamily >= qCount)
+        return 0;
+    VkQueueFamilyProperties2 *qfp2 =
+        (VkQueueFamilyProperties2 *)calloc(qCount, sizeof(VkQueueFamilyProperties2));
+    VkQueueFamilyGlobalPriorityPropertiesEXT_local *gps =
+        (VkQueueFamilyGlobalPriorityPropertiesEXT_local *)calloc(
+            qCount, sizeof(VkQueueFamilyGlobalPriorityPropertiesEXT_local));
+    if (!qfp2 || !gps) {
+        free(qfp2);
+        free(gps);
+        return 0;
+    }
+    for (uint32_t i = 0; i < qCount; i++) {
+        qfp2[i].sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2;
+        gps[i].sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_GLOBAL_PRIORITY_PROPERTIES_EXT;
+        qfp2[i].pNext = &gps[i];
+    }
+    pfn(phys, &qCount, qfp2);
+    *gp_out = gps[computeFamily];
+    free(qfp2);
+    free(gps);
+    return 1;
+}
+
+/** Fills g_probe_ext_present / g_probe_high_allowed for [phys] and [computeFamily]. */
+static void refresh_global_priority_probe(VkPhysicalDevice phys, uint32_t computeFamily) {
+    g_probe_ext_present = physical_device_has_extension(phys, VK_EXT_GLOBAL_PRIORITY_EXTENSION_NAME);
+    g_probe_high_allowed = 0;
+    if (!g_probe_ext_present || g_instance == VK_NULL_HANDLE || phys == VK_NULL_HANDLE)
+        return;
+    VkQueueFamilyGlobalPriorityPropertiesEXT_local gp;
+    if (!query_global_priority_props_for_family(g_instance, phys, computeFamily, &gp))
+        return;
+    for (uint32_t i = 0; i < gp.priorityCount && i < VK_MAX_GLOBAL_PRIORITY_SIZE_EXT; i++) {
+        if ((uint32_t)gp.priorities[i] == VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT) {
+            g_probe_high_allowed = 1;
+            break;
+        }
+    }
+}
+
+static void log_global_priority_allowed_levels(VkPhysicalDevice phys, uint32_t computeFamily) {
+    if (!g_probe_ext_present || g_instance == VK_NULL_HANDLE)
+        return;
+    VkQueueFamilyGlobalPriorityPropertiesEXT_local gp;
+    if (!query_global_priority_props_for_family(g_instance, phys, computeFamily, &gp))
+        return;
+    char buf[256];
+    buf[0] = '\0';
+    size_t off = 0;
+    for (uint32_t i = 0; i < gp.priorityCount && i < VK_MAX_GLOBAL_PRIORITY_SIZE_EXT; i++) {
+        const char *nm = global_priority_level_name(gp.priorities[i]);
+        int n = snprintf(buf + off, sizeof(buf) - off, "%s%s", (off > 0) ? "," : "", nm);
+        if (n < 0 || (size_t)n >= sizeof(buf) - off)
+            break;
+        off += (size_t)n;
+    }
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+        "VK_EXT_global_priority: ext=%s highAllowed=%s allowed=[%s]",
+        g_probe_ext_present ? "yes" : "no",
+        g_probe_high_allowed ? "yes" : "no",
+        buf);
+}
+
+static int create_logical_device(int try_global_high) {
+    const char *devExt = VK_EXT_GLOBAL_PRIORITY_EXTENSION_NAME;
+    const char *enabledExt = NULL;
+    VkDeviceQueueGlobalPriorityCreateInfoEXT_local globalPri = {
+        .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_EXT,
+        .globalPriority = VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT_ENUM,
+    };
+
+    float priority = 1.0f;
+    VkDeviceQueueCreateInfo queueInfo = {
+        .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+        .queueFamilyIndex = g_computeQueueFamily,
+        .queueCount = 1,
+        .pQueuePriorities = &priority,
+    };
+
+    if (try_global_high && g_probe_high_allowed) {
+        queueInfo.pNext = &globalPri;
+        enabledExt = devExt;
+    }
+
+    VkDeviceCreateInfo devInfo = {
+        .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+        .queueCreateInfoCount = 1,
+        .pQueueCreateInfos = &queueInfo,
+    };
+    if (enabledExt != NULL) {
+        devInfo.enabledExtensionCount = 1;
+        devInfo.ppEnabledExtensionNames = &enabledExt;
+    }
+
+    VkResult cr = vkCreateDevice(g_physicalDevice, &devInfo, NULL, &g_device);
+    if (cr != VK_SUCCESS && try_global_high) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
+            "vkCreateDevice with global HIGH failed (%d), retrying without extension", (int)cr);
+        queueInfo.pNext = NULL;
+        devInfo.enabledExtensionCount = 0;
+        devInfo.ppEnabledExtensionNames = NULL;
+        cr = vkCreateDevice(g_physicalDevice, &devInfo, NULL, &g_device);
+        g_applied_use_global_high = 0;
+    } else if (cr == VK_SUCCESS && try_global_high && enabledExt != NULL) {
+        g_applied_use_global_high = 1;
+    } else {
+        g_applied_use_global_high = 0;
+    }
+
+    if (cr != VK_SUCCESS) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "vkCreateDevice failed (%d)", (int)cr);
+        return 0;
+    }
+
+    vkGetDeviceQueue(g_device, g_computeQueueFamily, 0, &g_queue);
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+        "Vulkan device OK requestedGlobal=%s appliedGlobalHIGH=%s",
+        g_request_global_priority ? "yes" : "no",
+        g_applied_use_global_high ? "yes" : "no");
+    return 1;
+}
+
 static int try_init_vulkan(void) {
     if (g_vulkan_available >= 0)
         return g_vulkan_available;
 
     detect_vulkan_runtime_env();
     g_vulkan_available = 0;
+    g_applied_use_global_high = 0;
 
     VkApplicationInfo appInfo = {
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -1043,28 +1261,17 @@ static int try_init_vulkan(void) {
         return 0;
     }
 
-    float priority = 1.0f;
-    VkDeviceQueueCreateInfo queueInfo = {
-        .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
-        .queueFamilyIndex = g_computeQueueFamily,
-        .queueCount = 1,
-        .pQueuePriorities = &priority,
-    };
+    refresh_global_priority_probe(g_physicalDevice, g_computeQueueFamily);
+    log_global_priority_allowed_levels(g_physicalDevice, g_computeQueueFamily);
 
-    VkDeviceCreateInfo devInfo = {
-        .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-        .queueCreateInfoCount = 1,
-        .pQueueCreateInfos = &queueInfo,
-    };
-
-    if (vkCreateDevice(g_physicalDevice, &devInfo, NULL, &g_device) != VK_SUCCESS) {
+    int try_high = g_request_global_priority && g_probe_high_allowed;
+    if (!create_logical_device(try_high)) {
         vkDestroyInstance(g_instance, NULL);
         g_instance = VK_NULL_HANDLE;
         g_physicalDevice = VK_NULL_HANDLE;
         return 0;
     }
 
-    vkGetDeviceQueue(g_device, g_computeQueueFamily, 0, &g_queue);
     g_vulkan_available = 1;
     __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, "Vulkan init OK");
     return 1;
@@ -1087,6 +1294,86 @@ static void cleanup_vulkan(void) {
         g_physicalDevice = VK_NULL_HANDLE;
     }
     g_vulkan_available = -1;
+    g_applied_use_global_high = 0;
+}
+
+/** Probe extension without creating a logical device (uses ephemeral instance). */
+static int probe_global_priority_ephemeral(int *ext_out, int *high_out, char *allowed_out, size_t allowed_sz) {
+    *ext_out = 0;
+    *high_out = 0;
+    if (allowed_out && allowed_sz > 0)
+        allowed_out[0] = '\0';
+
+    VkApplicationInfo appInfo = {
+        .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
+        .pApplicationName = "BTC Miner",
+        .applicationVersion = 1,
+        .apiVersion = VK_API_VERSION_1_0,
+    };
+    VkInstanceCreateInfo instInfo = {
+        .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+        .pApplicationInfo = &appInfo,
+    };
+    VkInstance probeInstance = VK_NULL_HANDLE;
+    if (vkCreateInstance(&instInfo, NULL, &probeInstance) != VK_SUCCESS)
+        return 0;
+
+    uint32_t devCount = 0;
+    vkEnumeratePhysicalDevices(probeInstance, &devCount, NULL);
+    if (devCount == 0) {
+        vkDestroyInstance(probeInstance, NULL);
+        return 0;
+    }
+    VkPhysicalDevice phys;
+    vkEnumeratePhysicalDevices(probeInstance, &devCount, &phys);
+
+    *ext_out = physical_device_has_extension(phys, VK_EXT_GLOBAL_PRIORITY_EXTENSION_NAME);
+
+    uint32_t qCount = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(phys, &qCount, NULL);
+    if (qCount == 0) {
+        vkDestroyInstance(probeInstance, NULL);
+        return 0;
+    }
+    VkQueueFamilyProperties *qprops = (VkQueueFamilyProperties *)malloc(qCount * sizeof(VkQueueFamilyProperties));
+    if (!qprops) {
+        vkDestroyInstance(probeInstance, NULL);
+        return 0;
+    }
+    vkGetPhysicalDeviceQueueFamilyProperties(phys, &qCount, qprops);
+    uint32_t computeFamily = UINT32_MAX;
+    for (uint32_t i = 0; i < qCount; i++) {
+        if (qprops[i].queueFlags & VK_QUEUE_COMPUTE_BIT) {
+            computeFamily = i;
+            break;
+        }
+    }
+    free(qprops);
+    if (computeFamily == UINT32_MAX) {
+        vkDestroyInstance(probeInstance, NULL);
+        return 0;
+    }
+
+    if (*ext_out) {
+        VkQueueFamilyGlobalPriorityPropertiesEXT_local gp;
+        if (query_global_priority_props_for_family(probeInstance, phys, computeFamily, &gp)) {
+            if (allowed_out && allowed_sz > 0) {
+                size_t off = 0;
+                for (uint32_t i = 0; i < gp.priorityCount && i < VK_MAX_GLOBAL_PRIORITY_SIZE_EXT; i++) {
+                    const char *nm = global_priority_level_name(gp.priorities[i]);
+                    int n = snprintf(allowed_out + off, allowed_sz - off, "%s%s", (off > 0) ? "," : "", nm);
+                    if (n < 0 || (size_t)n >= allowed_sz - off)
+                        break;
+                    off += (size_t)n;
+                    if ((uint32_t)gp.priorities[i] == VK_QUEUE_GLOBAL_PRIORITY_HIGH_EXT)
+                        *high_out = 1;
+                }
+            }
+        }
+    }
+
+    vkDestroyInstance(probeInstance, NULL);
+    return 1;
 }
 
 /* Write 4 bytes to dst as little-endian so GPU (LE) reads the same uint value as C (BE word) */
@@ -2068,6 +2355,59 @@ Java_com_btcminer_android_mining_NativeMiner_gpuRequestInterrupt(JNIEnv *env, jc
     (void)clazz;
 #ifdef __ANDROID__
     atomic_store_explicit(&g_interrupt_requested, 1, memory_order_release);
+#endif
+}
+
+JNIEXPORT void JNICALL
+Java_com_btcminer_android_mining_NativeMiner_setVulkanGlobalPriorityRequested(JNIEnv *env, jclass clazz,
+                                                                                jboolean requested) {
+    (void)env;
+    (void)clazz;
+#ifdef __ANDROID__
+    g_request_global_priority = (requested == JNI_TRUE) ? 1 : 0;
+#endif
+}
+
+JNIEXPORT void JNICALL
+Java_com_btcminer_android_mining_NativeMiner_applyVulkanPerformanceConfig(JNIEnv *env, jclass clazz,
+                                                                          jboolean requestGlobalPriority) {
+    (void)env;
+    (void)clazz;
+#ifdef __ANDROID__
+    int want = (requestGlobalPriority == JNI_TRUE) ? 1 : 0;
+    int need_reinit = 0;
+    if (want != g_request_global_priority)
+        need_reinit = 1;
+    else if (g_device != VK_NULL_HANDLE && want != g_applied_use_global_high)
+        need_reinit = 1;
+    g_request_global_priority = want;
+    if (need_reinit && g_vulkan_available >= 0) {
+        cleanup_vulkan();
+        __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
+            "Vulkan reinit scheduled (requestGlobalPriority=%s)", want ? "yes" : "no");
+    }
+#endif
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_btcminer_android_mining_NativeMiner_probeVulkanGlobalPriorityNative(JNIEnv *env, jclass clazz) {
+    (void)clazz;
+#ifdef __ANDROID__
+    int ext = 0, high = 0;
+    char allowed[256];
+    probe_global_priority_ephemeral(&ext, &high, allowed, sizeof(allowed));
+    const char *active = "none";
+    if (g_device != VK_NULL_HANDLE && g_applied_use_global_high)
+        active = "HIGH";
+    else if (g_device != VK_NULL_HANDLE)
+        active = "default";
+    char out[512];
+    snprintf(out, sizeof(out), "ext=%d;high=%d;allowed=%s;active=%s",
+        ext, high, allowed[0] ? allowed : "-", active);
+    return (*env)->NewStringUTF(env, out);
+#else
+    (void)env;
+    return NULL;
 #endif
 }
 

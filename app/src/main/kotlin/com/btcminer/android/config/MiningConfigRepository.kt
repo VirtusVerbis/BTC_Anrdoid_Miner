@@ -87,6 +87,11 @@ class MiningConfigRepository(context: Context) {
             useLegacyAlarm = storage.getBoolean(SecureConfigStorage.KEY_USE_LEGACY_ALARM, false),
             miningThreadPriority = storage.getInt(SecureConfigStorage.KEY_MINING_THREAD_PRIORITY, 0)
                 .coerceIn(MiningConfig.MINING_THREAD_PRIORITY_MIN, MiningConfig.MINING_THREAD_PRIORITY_MAX),
+            useAdpfPerformanceHints = storage.getBoolean(SecureConfigStorage.KEY_USE_ADPF_PERFORMANCE_HINTS, false),
+            useVulkanGlobalQueuePriority = storage.getBoolean(
+                SecureConfigStorage.KEY_USE_VULKAN_GLOBAL_QUEUE_PRIORITY,
+                false,
+            ),
             alarmWakeIntervalSec = storage.getInt(SecureConfigStorage.KEY_ALARM_WAKE_INTERVAL_SEC, 60)
                 .coerceIn(MiningConfig.ALARM_WAKE_INTERVAL_SEC_MIN, MiningConfig.ALARM_WAKE_INTERVAL_SEC_MAX),
             cpuSha256Flavor = run {
@@ -220,6 +225,11 @@ class MiningConfigRepository(context: Context) {
             edit.putInt(
                 SecureConfigStorage.KEY_MINING_THREAD_PRIORITY,
                 config.miningThreadPriority.coerceIn(MiningConfig.MINING_THREAD_PRIORITY_MIN, MiningConfig.MINING_THREAD_PRIORITY_MAX)
+            )
+            edit.putBoolean(SecureConfigStorage.KEY_USE_ADPF_PERFORMANCE_HINTS, config.useAdpfPerformanceHints)
+            edit.putBoolean(
+                SecureConfigStorage.KEY_USE_VULKAN_GLOBAL_QUEUE_PRIORITY,
+                config.useVulkanGlobalQueuePriority,
             )
             edit.putInt(
                 SecureConfigStorage.KEY_ALARM_WAKE_INTERVAL_SEC,

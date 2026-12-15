@@ -1,6 +1,7 @@
 package com.btcminer.android.config
 
 import com.btcminer.android.mining.NativeMiner
+import com.btcminer.android.mining.VulkanGlobalPriorityProbe
 
 /**
  * Safe wrappers for native Vulkan/GPU capability queries.
@@ -28,6 +29,23 @@ object GpuCapabilities {
 
     fun vulkanRuntimeEnv(): Int =
         safeNative { NativeMiner.getVulkanRuntimeEnv() } ?: VULKAN_ENV_UNKNOWN
+
+    fun probeGlobalPriority(): VulkanGlobalPriorityProbe =
+        safeNative { NativeMiner.probeVulkanGlobalPriority() }
+            ?: VulkanGlobalPriorityProbe(false, false, "-", "none")
+
+    fun formatGlobalPriorityStatusLine(probe: VulkanGlobalPriorityProbe, requested: Boolean): String {
+        val ext = if (probe.extensionPresent) "yes" else "no"
+        val allowed = probe.allowedLevelsLabel
+        val active = when {
+            probe.activeLevelLabel == "HIGH" -> "HIGH"
+            probe.activeLevelLabel == "default" -> "default (relative priority)"
+            requested && probe.highAllowed -> "not active (restart mining)"
+            requested && !probe.highAllowed -> "HIGH not allowed"
+            else -> "not requested"
+        }
+        return "Extension: $ext · Allowed: $allowed · Active: $active"
+    }
 
     private inline fun <T> safeNative(block: () -> T): T? =
         try {

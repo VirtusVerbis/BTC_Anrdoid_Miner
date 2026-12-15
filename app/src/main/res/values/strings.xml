@@ -86,6 +86,10 @@
     <string name="config_worker_name_hint">android1</string>
     <string name="config_partial_wake_lock">Partial Wake Lock</string>
     <string name="config_partial_wake_lock_summary">Keep mining active when screen off or app minimized</string>
+    <string name="config_open_developer_options_stay_awake">Open Developer options (Stay awake)</string>
+    <string name="config_stay_awake_while_charging_summary">In Developer options, enable Stay awake while charging so the screen does not time out while plugged in. Does not override the power button; pair with Partial Wake Lock for mining.</string>
+    <string name="config_stay_awake_toast">Turn on Stay awake while charging (scroll if needed). Developer options must already be enabled.</string>
+    <string name="config_developer_options_unavailable">Enable Developer options first (About phone → tap Build number 7 times), then try again.</string>
     <string name="config_alarm_wake_interval">Alarm wake interval (s)</string>
     <string name="config_alarm_wake_interval_summary">0=off, 1–900=repeat every N seconds (up to 15 min). Requires Partial Wake Lock.</string>
     <string name="config_use_legacy_alarm">Use legacy alarm (less reliable)</string>
@@ -99,6 +103,15 @@
     <string name="config_battery_already_exempt">App is already set to Don\'t optimize</string>
     <string name="config_thread_priority">Mining Thread Priority (Max = -8)</string>
     <string name="config_thread_priority_summary">0=default, -8=highest. Affects CPU time when screen is off.</string>
+    <string name="config_experimental_performance_heading">Experimental performance (screen-off GPU)</string>
+    <string name="config_experimental_performance_summary">Best-effort hints; may not work when the display is off on some phones (e.g. gaming OEMs).</string>
+    <string name="config_use_adpf_performance_hints">ADPF performance hints (Android 12+)</string>
+    <string name="config_use_adpf_performance_hints_summary">Tells the system mining threads need higher clocks while a session runs. API 31+ only.</string>
+    <string name="config_use_adpf_unavailable">Requires Android 12 (API 31) or newer.</string>
+    <string name="config_use_vulkan_global_queue_priority">Vulkan global queue priority (HIGH)</string>
+    <string name="config_use_vulkan_global_queue_priority_summary">When supported, requests HIGH global GPU queue priority at device init. Restarts mining when changed.</string>
+    <string name="config_vulkan_global_priority_unavailable">Requires Vulkan GPU support on this device.</string>
+    <string name="config_vulkan_global_priority_status_label">Vulkan global priority:</string>
     <string name="config_wifi_only">WiFi only</string>
     <string name="config_wifi_only_summary">Disable mining over mobile data</string>
     <string name="config_mine_only_when_charging">Mine only when charging</string>

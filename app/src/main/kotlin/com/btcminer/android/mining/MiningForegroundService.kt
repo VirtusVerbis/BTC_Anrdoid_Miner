@@ -43,6 +43,7 @@ class MiningForegroundService : Service() {
     private val wakeLockLock = Any()
     private var alarmPendingIntent: PendingIntent? = null
     private val throttleStateRef = AtomicReference(ThrottleState(100, false))
+    private val miningAdpfSession by lazy { MiningAdpfSession(applicationContext) }
     private val engine: MiningEngine by lazy {
         val e = NativeMiningEngine(
             throttleStateRef,
@@ -348,8 +349,23 @@ class MiningForegroundService : Service() {
         return processJiffies to systemJiffies
     }
 
+    private fun nativeEngine(): NativeMiningEngine = engine as NativeMiningEngine
+
+    private fun syncExperimentalPerformance(config: MiningConfig) {
+        NativeMiner.applyVulkanPerformanceConfig(config.useVulkanGlobalQueuePriority)
+        miningAdpfSession.setEnabled(config.useAdpfPerformanceHints)
+        nativeEngine().performanceHintBridge =
+            if (config.useAdpfPerformanceHints) miningAdpfSession.bridge else null
+    }
+
+    private fun clearExperimentalPerformance() {
+        nativeEngine().performanceHintBridge = null
+        miningAdpfSession.close()
+    }
+
     /** Runs on a dedicated thread; updates throttle every second so it is not deferred during Doze. */
     private fun runThrottleLoop() {
+        miningAdpfSession.bridge.registerWorkerThread()
         while (throttleThreadRunning.get()) {
             if (performanceProfilingActive) {
                 if (!runProfilingThrottleLoopIteration()) return
@@ -1262,6 +1278,7 @@ class MiningForegroundService : Service() {
             finalizeLifetimeStatsForEndedSession()
         }
         // stop() refreshes statusRef from atomics before save — otherwise save() could re-persist stale share counts after resetAllCounters + saveZeros (idle bind path).
+        clearExperimentalPerformance()
         engine.stop()
         statsRepository.save(engine.getStatus())
         unregisterConstraintReceiver()
@@ -1405,6 +1422,7 @@ class MiningForegroundService : Service() {
                 }
             }
             publishThrottleState(config, 0L, 0L)
+            syncExperimentalPerformance(config)
             engine.start(config)
             performanceProfilingOrchestrator?.clearPendingEngineStart()
             if (!engine.isRunning()) {
@@ -1704,6 +1722,7 @@ class MiningForegroundService : Service() {
                 }
             }
             publishThrottleState(config, 0L, 0L)
+            syncExperimentalPerformance(config)
             engine.start(config)
             if (!engine.isRunning()) {
                 Handler(Looper.getMainLooper()).post { stopMining() }
@@ -2571,6 +2590,7 @@ class MiningForegroundService : Service() {
             clearTelemetryHistoryLocked()
         }
         unregisterConstraintReceiver()
+        clearExperimentalPerformance()
         engine.stop()
     }
 

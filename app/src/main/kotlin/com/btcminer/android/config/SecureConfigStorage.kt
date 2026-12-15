@@ -93,6 +93,8 @@ class SecureConfigStorage(context: Context) {
         const val KEY_PROFILING_KEEP_SCREEN_ON = "profiling_keep_screen_on"
         const val KEY_USE_LEGACY_ALARM = "use_legacy_alarm"
         const val KEY_MINING_THREAD_PRIORITY = "mining_thread_priority"
+        const val KEY_USE_ADPF_PERFORMANCE_HINTS = "use_adpf_performance_hints"
+        const val KEY_USE_VULKAN_GLOBAL_QUEUE_PRIORITY = "use_vulkan_global_queue_priority"
         const val KEY_ALARM_WAKE_INTERVAL_SEC = "alarm_wake_interval_sec"
         const val KEY_CPU_SHA256_FLAVOR = "cpu_sha256_flavor"
         const val KEY_GPU_SHA256_MODE = "gpu_sha256_mode"

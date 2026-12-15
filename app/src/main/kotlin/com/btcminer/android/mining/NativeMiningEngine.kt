@@ -41,6 +41,10 @@ class NativeMiningEngine(
     private val onSessionBestDifficultyRecord: ((recordedAtMs: Long, difficulty: Double) -> Unit)? = null,
 ) : MiningEngine {
 
+    /** Set by [MiningForegroundService] when ADPF is enabled. */
+    @Volatile
+    var performanceHintBridge: PerformanceHintBridge? = null
+
     companion object {
         private const val LOG_TAG = "Mining"
 
@@ -63,6 +67,10 @@ class NativeMiningEngine(
             MiningConfig.intensityDelayMs(intensityPercent)
 
         private const val STOP_JOIN_TIMEOUT_MS = 30_000L
+    }
+
+    private fun reportAdpfWorkNs(durationNs: Long) {
+        performanceHintBridge?.reportWorkCompleted(durationNs)
     }
 
     private data class FoundResult(
@@ -277,6 +285,7 @@ class NativeMiningEngine(
 
         val minerThread = Thread {
             Process.setThreadPriority(config.miningThreadPriority)
+            performanceHintBridge?.registerWorkerThread()
             try {
                 runMiningLoop(client, config)
             } catch (_: InterruptedException) { }
@@ -473,6 +482,7 @@ class NativeMiningEngine(
             val workerJobId = job.jobId
             Thread {
                 Process.setThreadPriority(config.miningThreadPriority)
+                performanceHintBridge?.registerWorkerThread()
                 while (running.get() && activeJobId.get() == workerJobId) {
                     if (throttleStateRef?.get()?.stopDueToOverheat == true) break
                     if (client.isConnected() && client.hasCleanJobsInvalidation()) break
@@ -482,6 +492,7 @@ class NativeMiningEngine(
                     val nonceEndL = minOf(start + CHUNK_SIZE - 1, range.endInclusive)
                     val nonceEnd = nonceEndL.toInt()
                     val jniOut = LongArray(2)
+                    val cpuScanStartNs = System.nanoTime()
                     NativeMiner.nativeScanNoncesInto(
                         ctx.header76,
                         start.toInt(),
@@ -490,6 +501,7 @@ class NativeMiningEngine(
                         config.cpuSha256Flavor.ordinal,
                         jniOut,
                     )
+                    reportAdpfWorkNs(System.nanoTime() - cpuScanStartNs)
                     val scan = CpuNonceScanResult.fromJniOut(jniOut)
                     if (scan.status == CpuNonceScanResult.INTERRUPTED) {
                         AppLog.d(LOG_TAG) { "CPU worker interrupted (stuck watchdog)" }
@@ -582,6 +594,7 @@ class NativeMiningEngine(
 
         val gpuWorkerFuture: Future<*> = gpuWorkerExecutor.submit {
             Process.setThreadPriority(config.miningThreadPriority)
+            performanceHintBridge?.registerWorkerThread()
             val workerJobId = job.jobId
             NativeMiner.gpuPipelineSessionBegin(
                 ctx.header76,
@@ -602,6 +615,7 @@ class NativeMiningEngine(
                     val nonceEndL = minOf(start + CHUNK_SIZE - 1, range.endInclusive)
                     val nonceEnd = nonceEndL.toInt()
                     val t0 = System.currentTimeMillis()
+                    val gpuScanStartNs = System.nanoTime()
                     val jniOut = LongArray(2)
                     val gpuMode = GpuSha256Mode.fromOrdinal(config.gpuSha256Mode.ordinal)
                     NativeMiner.gpuScanNoncesInto(
@@ -614,6 +628,7 @@ class NativeMiningEngine(
                         config.gpuSha256Mode.ordinal,
                         jniOut,
                     )
+                    reportAdpfWorkNs(System.nanoTime() - gpuScanStartNs)
                     val scan = GpuNonceScanResult.fromJniOut(jniOut)
                     val workMs = System.currentTimeMillis() - t0
                     gpuWorkMsSum.addAndGet(workMs)
