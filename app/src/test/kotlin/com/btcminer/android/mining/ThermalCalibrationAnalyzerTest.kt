@@ -68,6 +68,16 @@ class ThermalCalibrationAnalyzerTest {
     }
 
     @Test
+    fun percentile50_and_spread_fromSeries() {
+        val values = (1..100).map { it.toDouble() }
+        val p50 = ThermalCalibrationAnalyzer.percentile50(values)
+        val p95 = ThermalCalibrationAnalyzer.percentile95(values)
+        assertEquals(50.0, p50, 0.01)
+        assertEquals(95.0, p95, 0.01)
+        assertEquals(45.0, p95 - p50, 0.01)
+    }
+
+    @Test
     fun recommendCaps_clampsToSliderMax() {
         val (cpu, _, _) = ThermalCalibrationAnalyzer.recommendCaps(
             cpuP95 = 100.0,

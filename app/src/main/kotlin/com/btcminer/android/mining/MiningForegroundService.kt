@@ -115,6 +115,26 @@ class MiningForegroundService : Service() {
     private var gpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
 
     @Volatile
+    private var cpuPrecisionState = PrecisionThermalControl.State()
+
+    @Volatile
+    private var gpuPrecisionState = PrecisionThermalControl.State()
+
+    private var lastCpuPrecisionTelemetry: PrecisionThermalControl.Telemetry? = null
+
+    private var lastGpuPrecisionTelemetry: PrecisionThermalControl.Telemetry? = null
+
+    private var precisionStopFlushCpuSettledSec = 0
+
+    private var precisionStopFlushGpuSettledSec = 0
+
+    private val precisionLearnerStore by lazy { PrecisionThermalLearnerStore(applicationContext) }
+
+    private val thermalCalibrationFileStore by lazy { ThermalCalibrationFileStore(applicationContext) }
+
+    private var lastPrecisionLogSignature: String? = null
+
+    @Volatile
     private var cpuEmergencyStopState = ComputeThermalControl.ComputeEmergencyStopState()
 
     @Volatile
@@ -510,12 +530,13 @@ class MiningForegroundService : Service() {
                         val throttlePrevious = cpuThermalThrottleState.copy(
                             filteredCliffTempC = cliffTempForThrottle,
                         )
-                        val step = ComputeThermalControl.stepThermalThrottle(
-                            tempC = cliffTempForThrottle,
-                            userMaxC = config.maxCpuTempC,
-                            autoTuningEnabled = config.autoTuningByCpuTemp,
-                            previous = throttlePrevious,
-                            hybrid = cpuHybrid,
+                        val step = stepCpuThermalAutoTune(
+                            config = config,
+                            cliffTempForThrottle = cliffTempForThrottle,
+                            throttlePrevious = throttlePrevious,
+                            cpuHybrid = cpuHybrid,
+                            domainHs = status.hashrateHs,
+                            earlySleepMs = early.sleepMs,
                         )
                         cpuThermalThrottleState = step.state.copy(filteredCliffTempC = cliffTempForThrottle)
                         step.sleepForEngineMs
@@ -582,12 +603,13 @@ class MiningForegroundService : Service() {
                         val throttlePrevious = gpuThermalThrottleState.copy(
                             filteredCliffTempC = cliffTempForThrottle,
                         )
-                        val step = ComputeThermalControl.stepThermalThrottle(
-                            tempC = cliffTempForThrottle,
-                            userMaxC = config.maxGpuTempC,
-                            autoTuningEnabled = config.autoTuningByGpuTemp,
-                            previous = throttlePrevious,
-                            hybrid = gpuHybrid,
+                        val step = stepGpuThermalAutoTune(
+                            config = config,
+                            cliffTempForThrottle = cliffTempForThrottle,
+                            throttlePrevious = throttlePrevious,
+                            gpuHybrid = gpuHybrid,
+                            domainHs = if (status.gpuAvailable) status.gpuHashrateHs else 0.0,
+                            earlySleepMs = earlyGpu.sleepMs,
                         )
                         gpuThermalThrottleState = step.state.copy(filteredCliffTempC = cliffTempForThrottle)
                         step.sleepForEngineMs
@@ -739,14 +761,29 @@ class MiningForegroundService : Service() {
             )
             packageThermalPolicyState = packageStep.state
             laneCpuPackageSleep = packageStep.sleepForEngineMs
-            val cpuLaneSleepMs = maxOf(
+            var cpuLaneSleepMs = maxOf(
                 batterySleep,
                 cpuThermalSleep,
                 hashrateSleep,
                 cpuSleep,
                 laneCpuPackageSleep,
             )
-            val gpuLaneSleepMs = maxOf(batterySleep, gpuThermalSleep, hashrateSleep)
+            var gpuLaneSleepMs = maxOf(batterySleep, gpuThermalSleep, hashrateSleep)
+            val pkgBiasMs = if (
+                config.precisionPackageBiasEnabled &&
+                config.gpuEnabled &&
+                config.maxWorkerThreads > 0 &&
+                packageThermalPolicyState.stressActive &&
+                laneCpuPackageSleep > 0L
+            ) {
+                laneCpuPackageSleep.coerceAtMost(MiningConfig.PRECISION_PKG_BIAS_CAP_MS)
+            } else {
+                0L
+            }
+            if (pkgBiasMs > 0L) {
+                cpuLaneSleepMs = maxOf(cpuLaneSleepMs, pkgBiasMs)
+                gpuLaneSleepMs = maxOf(gpuLaneSleepMs, pkgBiasMs)
+            }
             val throttleSleepMs = maxOf(cpuLaneSleepMs, gpuLaneSleepMs)
             throttleLaneSnapshot = ThrottleLaneSnapshot(
                 appliedSleepMs = throttleSleepMs,
@@ -767,6 +804,8 @@ class MiningForegroundService : Service() {
                 gpuEarlyCoupleSkip = laneGpuEarlyCoupleSkip,
             )
             maybeLogThrottleUi(throttleLaneSnapshot, getAutoTuneUiState())
+            maybeLogPrecisionThermal(config, pkgBiasMs)
+            maybeCheckpointPrecisionLearned(config)
             publishThrottleState(config, cpuLaneSleepMs, gpuLaneSleepMs)
             try {
                 Thread.sleep(1000L)
@@ -941,6 +980,24 @@ class MiningForegroundService : Service() {
 
     /** 0 = NONE, 1 = DECREASING, 2 = INCREASING. For dashboard color. */
     fun getAutoTuningDirection(): Int = getAutoTuneUiState().directionForDisplay
+
+    fun getPrecisionThermalUiSnapshot(): PrecisionThermalUiSnapshot {
+        val c = configRepository.getConfig()
+        return PrecisionThermalUiSnapshot(
+            cpuEnabled = c.autoTuningByCpuTemp && c.precisionTuningByCpuTemp,
+            gpuEnabled = c.autoTuningByGpuTemp && c.precisionTuningByGpuTemp,
+            cpu = if (c.autoTuningByCpuTemp && c.precisionTuningByCpuTemp) {
+                lastCpuPrecisionTelemetry
+            } else {
+                null
+            },
+            gpu = if (c.autoTuningByGpuTemp && c.precisionTuningByGpuTemp) {
+                lastGpuPrecisionTelemetry
+            } else {
+                null
+            },
+        )
+    }
 
     fun getThrottleLaneUiSnapshot(): ThrottleLaneUiSnapshot {
         val lanes = throttleLaneSnapshot
@@ -1671,10 +1728,37 @@ class MiningForegroundService : Service() {
         }
         if (c.autoTuningByCpuTemp) {
             cpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
+            cpuPrecisionState = PrecisionThermalControl.State()
+            if (c.precisionTuningByCpuTemp && DeviceTelemetryReader.hasCpuThermalControl()) {
+                seedPrecisionWarmStart(
+                    domain = ComputeThermalControl.Domain.CPU,
+                    config = c,
+                    setFilter = { cpuPrecisionState = it },
+                    setThermal = { cpuThermalThrottleState = it },
+                )
+            }
+        } else {
+            cpuPrecisionState = PrecisionThermalControl.State()
         }
         if (c.autoTuningByGpuTemp) {
             gpuThermalThrottleState = ComputeThermalControl.ThermalThrottleState()
+            gpuPrecisionState = PrecisionThermalControl.State()
+            if (c.precisionTuningByGpuTemp && DeviceTelemetryReader.hasGpuThermalControl()) {
+                seedPrecisionWarmStart(
+                    domain = ComputeThermalControl.Domain.GPU,
+                    config = c,
+                    setFilter = { gpuPrecisionState = it },
+                    setThermal = { gpuThermalThrottleState = it },
+                )
+            }
+        } else {
+            gpuPrecisionState = PrecisionThermalControl.State()
         }
+        lastCpuPrecisionTelemetry = null
+        lastGpuPrecisionTelemetry = null
+        precisionStopFlushCpuSettledSec = 0
+        precisionStopFlushGpuSettledSec = 0
+        lastPrecisionLogSignature = null
         cpuHybridGateState = ComputeHybridCliffGate.SessionState()
         gpuHybridGateState = ComputeHybridCliffGate.SessionState()
         packageThermalPolicyState = ComputePackageThermalPolicy.State()
@@ -2574,6 +2658,7 @@ class MiningForegroundService : Service() {
     }
 
     private fun tearDownMiningEngineAndHistories() {
+        flushPrecisionLearnedOnStop()
         clearThermalCalibrationRuntimeState()
         cancelAlarm()
         releaseWakeLock()
@@ -2824,6 +2909,266 @@ class MiningForegroundService : Service() {
             .setAutoCancel(true)
             .build()
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(REDIRECT_NOTIFICATION_ID, notification)
+    }
+
+    private fun stepCpuThermalAutoTune(
+        config: MiningConfig,
+        cliffTempForThrottle: Double,
+        throttlePrevious: ComputeThermalControl.ThermalThrottleState,
+        cpuHybrid: ComputeHybridCliffGate.Context?,
+        domainHs: Double,
+        earlySleepMs: Long,
+    ): ComputeThermalControl.ThermalThrottleStepResult =
+        stepDomainThermalAutoTune(
+            domain = ComputeThermalControl.Domain.CPU,
+            config = config,
+            userMaxC = config.maxCpuTempC,
+            cliffTempForThrottle = cliffTempForThrottle,
+            throttlePrevious = throttlePrevious,
+            hybrid = cpuHybrid,
+            domainHs = domainHs,
+            earlySleepMs = earlySleepMs,
+            precisionEnabled = config.precisionTuningByCpuTemp,
+            autoTuningEnabled = config.autoTuningByCpuTemp,
+            precisionState = cpuPrecisionState,
+            onPrecisionState = { cpuPrecisionState = it },
+            onTelemetry = { lastCpuPrecisionTelemetry = it },
+            onSettledTick = { precisionStopFlushCpuSettledSec = it },
+            settledCounter = precisionStopFlushCpuSettledSec,
+        )
+
+    private fun stepGpuThermalAutoTune(
+        config: MiningConfig,
+        cliffTempForThrottle: Double,
+        throttlePrevious: ComputeThermalControl.ThermalThrottleState,
+        gpuHybrid: ComputeHybridCliffGate.Context?,
+        domainHs: Double,
+        earlySleepMs: Long,
+    ): ComputeThermalControl.ThermalThrottleStepResult =
+        stepDomainThermalAutoTune(
+            domain = ComputeThermalControl.Domain.GPU,
+            config = config,
+            userMaxC = config.maxGpuTempC,
+            cliffTempForThrottle = cliffTempForThrottle,
+            throttlePrevious = throttlePrevious,
+            hybrid = gpuHybrid,
+            domainHs = domainHs,
+            earlySleepMs = earlySleepMs,
+            precisionEnabled = config.precisionTuningByGpuTemp,
+            autoTuningEnabled = config.autoTuningByGpuTemp,
+            precisionState = gpuPrecisionState,
+            onPrecisionState = { gpuPrecisionState = it },
+            onTelemetry = { lastGpuPrecisionTelemetry = it },
+            onSettledTick = { precisionStopFlushGpuSettledSec = it },
+            settledCounter = precisionStopFlushGpuSettledSec,
+        )
+
+    private fun stepDomainThermalAutoTune(
+        domain: ComputeThermalControl.Domain,
+        config: MiningConfig,
+        userMaxC: Int,
+        cliffTempForThrottle: Double,
+        throttlePrevious: ComputeThermalControl.ThermalThrottleState,
+        hybrid: ComputeHybridCliffGate.Context?,
+        domainHs: Double,
+        earlySleepMs: Long,
+        precisionEnabled: Boolean,
+        autoTuningEnabled: Boolean,
+        precisionState: PrecisionThermalControl.State,
+        onPrecisionState: (PrecisionThermalControl.State) -> Unit,
+        onTelemetry: (PrecisionThermalControl.Telemetry) -> Unit,
+        onSettledTick: (Int) -> Unit,
+        settledCounter: Int,
+    ): ComputeThermalControl.ThermalThrottleStepResult {
+        if (!autoTuningEnabled) {
+            return ComputeThermalControl.stepThermalThrottle(
+                tempC = cliffTempForThrottle,
+                userMaxC = userMaxC,
+                autoTuningEnabled = false,
+                previous = throttlePrevious,
+                hybrid = hybrid,
+            )
+        }
+        val usePrecision = precisionEnabled &&
+            !performanceProfilingActive &&
+            !thermalCalibrationActive
+        if (!usePrecision) {
+            return ComputeThermalControl.stepThermalThrottle(
+                tempC = cliffTempForThrottle,
+                userMaxC = userMaxC,
+                autoTuningEnabled = true,
+                previous = throttlePrevious,
+                hybrid = hybrid,
+            )
+        }
+        val summary = thermalCalibrationFileStore.loadLatestSummary()
+        val setpoint = PrecisionThermalSetpoint.resolve(domain, userMaxC, summary)
+        val mergedPrecision = precisionState.copy(
+            throttleSleepMs = throttlePrevious.throttleSleepMs,
+            direction = throttlePrevious.direction,
+            atMaxStreak = throttlePrevious.atMaxStreak,
+            filteredCliffTempC = cliffTempForThrottle,
+            lastBaselineSleepMs = precisionState.lastBaselineSleepMs.takeIf { it > 0 }
+                ?: throttlePrevious.throttleSleepMs,
+        )
+        val result = PrecisionThermalControl.step(
+            domain = domain,
+            tempC = cliffTempForThrottle,
+            userMaxC = userMaxC,
+            setpoint = setpoint,
+            domainHs = domainHs,
+            earlySleepMs = earlySleepMs,
+            previous = mergedPrecision,
+            hybrid = hybrid,
+        )
+        onPrecisionState(result.state.copy(filteredCliffTempC = cliffTempForThrottle))
+        onTelemetry(result.telemetry)
+        val nextSettled = if (result.state.settledStreakSec > 0) settledCounter + 1 else 0
+        onSettledTick(nextSettled)
+        return ComputeThermalControl.ThermalThrottleStepResult(
+            state = result.throttleState,
+            sleepForEngineMs = result.sleepForEngineMs,
+        )
+    }
+
+    private fun seedPrecisionWarmStart(
+        domain: ComputeThermalControl.Domain,
+        config: MiningConfig,
+        setFilter: (PrecisionThermalControl.State) -> Unit,
+        setThermal: (ComputeThermalControl.ThermalThrottleState) -> Unit,
+    ) {
+        val summary = thermalCalibrationFileStore.loadLatestSummary()
+        val setpoint = PrecisionThermalSetpoint.resolve(
+            domain,
+            when (domain) {
+                ComputeThermalControl.Domain.CPU -> config.maxCpuTempC
+                ComputeThermalControl.Domain.GPU -> config.maxGpuTempC
+            },
+            summary,
+        )
+        val warm = precisionLearnerStore.loadWarmStart(
+            domain = domain,
+            config = config,
+            calibrationBundleId = setpoint.calibrationBundleId,
+            currentControlTempC = Double.NaN,
+            setpointC = setpoint.setpointC,
+        ) ?: return
+        val seeded = PrecisionThermalControl.State(
+            throttleSleepMs = warm.throttleSleepMs,
+            lastBaselineSleepMs = warm.throttleSleepMs,
+            piIntegral = warm.piIntegral,
+            escBiasMs = warm.escBiasMs,
+            setpointC = setpoint.setpointC,
+            deltaC = setpoint.deltaC,
+            calibrationBundleId = setpoint.calibrationBundleId,
+        )
+        setFilter(seeded)
+        setThermal(PrecisionThermalControl.thermalStateFromPrecision(seeded))
+    }
+
+    private fun maybeCheckpointPrecisionLearned(config: MiningConfig) {
+        if (performanceProfilingActive || thermalCalibrationActive) return
+        val summary = thermalCalibrationFileStore.loadLatestSummary()
+        if (config.precisionTuningByCpuTemp && cpuPrecisionState.settledStreakSec >= MiningConfig.PRECISION_SETTLED_STREAK_SEC) {
+            val bundleId = summary?.bundleId
+            val temp = lastCpuPrecisionTelemetry?.controlTempC ?: Double.NaN
+            precisionLearnerStore.saveCheckpoint(
+                ComputeThermalControl.Domain.CPU,
+                config,
+                cpuPrecisionState,
+                temp,
+                bundleId,
+            )
+        }
+        if (config.precisionTuningByGpuTemp && gpuPrecisionState.settledStreakSec >= MiningConfig.PRECISION_SETTLED_STREAK_SEC) {
+            val bundleId = summary?.bundleId
+            val temp = lastGpuPrecisionTelemetry?.controlTempC ?: Double.NaN
+            precisionLearnerStore.saveCheckpoint(
+                ComputeThermalControl.Domain.GPU,
+                config,
+                gpuPrecisionState,
+                temp,
+                bundleId,
+            )
+        }
+    }
+
+    private fun flushPrecisionLearnedOnStop() {
+        val config = try {
+            configRepository.getConfig()
+        } catch (_: Exception) {
+            return
+        }
+        if (performanceProfilingActive || thermalCalibrationActive) return
+        val summary = thermalCalibrationFileStore.loadLatestSummary()
+        val bundleId = summary?.bundleId
+        if (
+            config.precisionTuningByCpuTemp &&
+            precisionStopFlushCpuSettledSec >= MiningConfig.PRECISION_STOP_FLUSH_SETTLED_SEC
+        ) {
+            precisionLearnerStore.saveCheckpoint(
+                ComputeThermalControl.Domain.CPU,
+                config,
+                cpuPrecisionState,
+                lastCpuPrecisionTelemetry?.controlTempC ?: Double.NaN,
+                bundleId,
+            )
+        }
+        if (
+            config.precisionTuningByGpuTemp &&
+            precisionStopFlushGpuSettledSec >= MiningConfig.PRECISION_STOP_FLUSH_SETTLED_SEC
+        ) {
+            precisionLearnerStore.saveCheckpoint(
+                ComputeThermalControl.Domain.GPU,
+                config,
+                gpuPrecisionState,
+                lastGpuPrecisionTelemetry?.controlTempC ?: Double.NaN,
+                bundleId,
+            )
+        }
+    }
+
+    private fun maybeLogPrecisionThermal(config: MiningConfig, pkgBiasMs: Long) {
+        val cpuTelem = lastCpuPrecisionTelemetry
+        val gpuTelem = lastGpuPrecisionTelemetry
+        if (cpuTelem == null && gpuTelem == null) return
+        val summary = thermalCalibrationFileStore.loadLatestSummary()
+        val bundleId = summary?.bundleId
+        val lines = buildList {
+            if (config.precisionTuningByCpuTemp && cpuTelem != null) {
+                add(
+                    PrecisionThermalControl.formatLogLine(
+                        cpuTelem,
+                        precisionLearnerStore.fingerprintShort(
+                            config,
+                            ComputeThermalControl.Domain.CPU,
+                            bundleId,
+                        ),
+                    ),
+                )
+            }
+            if (config.precisionTuningByGpuTemp && gpuTelem != null) {
+                add(
+                    PrecisionThermalControl.formatLogLine(
+                        gpuTelem,
+                        precisionLearnerStore.fingerprintShort(
+                            config,
+                            ComputeThermalControl.Domain.GPU,
+                            bundleId,
+                        ),
+                    ),
+                )
+            }
+        }
+        val signature = lines.joinToString("|") + "|pkg=$pkgBiasMs"
+        if (signature == lastPrecisionLogSignature) return
+        lastPrecisionLogSignature = signature
+        for (line in lines) {
+            AppLog.d("PrecisionThermal") { line }
+        }
+        if (pkgBiasMs > 0L) {
+            AppLog.d("PrecisionThermal") { "packageBiasMs=$pkgBiasMs" }
+        }
     }
 
     companion object {

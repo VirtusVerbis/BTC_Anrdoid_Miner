@@ -90,6 +90,14 @@ class ConfigActivity : AppCompatActivity() {
 
         DeviceTelemetryReader.discoverZones()
         loadConfig()
+        binding.configAutoTuningCpuTemp.setOnCheckedChangeListener { _, checked ->
+            if (!checked) binding.configPrecisionTuningCpuTemp.isChecked = false
+            applyComputeThermalControlsEnabled()
+        }
+        binding.configAutoTuningGpuTemp.setOnCheckedChangeListener { _, checked ->
+            if (!checked) binding.configPrecisionTuningGpuTemp.isChecked = false
+            applyComputeThermalControlsEnabled()
+        }
         binding.configUseVulkanGlobalQueuePriority.setOnCheckedChangeListener { _, _ ->
             NativeMiner.setVulkanGlobalPriorityRequested(binding.configUseVulkanGlobalQueuePriority.isChecked)
             updateExperimentalPerformanceUi()
@@ -276,6 +284,8 @@ class ConfigActivity : AppCompatActivity() {
             }
         }
 
+        val cpuAuto = binding.configAutoTuningCpuTemp.isChecked
+        val gpuAuto = binding.configAutoTuningGpuTemp.isChecked
         setBlockEnabled(
             cpuOk,
             binding.configCpuTempSectionLabel,
@@ -284,11 +294,23 @@ class ConfigActivity : AppCompatActivity() {
             binding.configAutoTuningCpuTemp,
         )
         setBlockEnabled(
+            cpuOk && cpuAuto,
+            binding.configPrecisionTuningCpuTemp,
+        )
+        setBlockEnabled(
             gpuOk,
             binding.configGpuTempSectionLabel,
             binding.configSliderGpuTemp,
             binding.configGpuTempValue,
             binding.configAutoTuningGpuTemp,
+        )
+        setBlockEnabled(
+            gpuOk && gpuAuto,
+            binding.configPrecisionTuningGpuTemp,
+        )
+        setBlockEnabled(
+            cpuOk || gpuOk,
+            binding.configPrecisionPackageBias,
         )
         binding.configComputeTempUnavailable.visibility =
             if (cpuOk || gpuOk) View.GONE else View.VISIBLE
@@ -494,10 +516,13 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderCpuTemp.value = cpuTempC.toFloat()
         binding.configCpuTempValue.text = "$cpuTempC °C"
         binding.configAutoTuningCpuTemp.isChecked = c.autoTuningByCpuTemp
+        binding.configPrecisionTuningCpuTemp.isChecked = c.precisionTuningByCpuTemp
         val gpuTempC = MiningConfig.clampComputeTempC(c.maxGpuTempC)
         binding.configSliderGpuTemp.value = gpuTempC.toFloat()
         binding.configGpuTempValue.text = "$gpuTempC °C"
         binding.configAutoTuningGpuTemp.isChecked = c.autoTuningByGpuTemp
+        binding.configPrecisionTuningGpuTemp.isChecked = c.precisionTuningByGpuTemp
+        binding.configPrecisionPackageBias.isChecked = c.precisionPackageBiasEnabled
         applyComputeThermalControlsEnabled()
         binding.configHashrateTarget.editText?.setText(c.hashrateTargetHps?.toString() ?: "")
         binding.configCpuUsageTarget.editText?.setText(c.cpuUsageTargetPercent?.toString() ?: "")
@@ -637,6 +662,11 @@ class ConfigActivity : AppCompatActivity() {
             maxGpuTempC = MiningConfig.clampComputeTempC(binding.configSliderGpuTemp.value.toInt()),
             autoTuningByCpuTemp = binding.configAutoTuningCpuTemp.isChecked,
             autoTuningByGpuTemp = binding.configAutoTuningGpuTemp.isChecked,
+            precisionTuningByCpuTemp = binding.configAutoTuningCpuTemp.isChecked &&
+                binding.configPrecisionTuningCpuTemp.isChecked,
+            precisionTuningByGpuTemp = binding.configAutoTuningGpuTemp.isChecked &&
+                binding.configPrecisionTuningGpuTemp.isChecked,
+            precisionPackageBiasEnabled = binding.configPrecisionPackageBias.isChecked,
             hashrateTargetHps = binding.configHashrateTarget.editText?.text?.toString()?.trim()?.toDoubleOrNull(),
             cpuUsageTargetPercent = binding.configCpuUsageTarget.editText?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(MiningConfig.CPU_USAGE_TARGET_MIN, MiningConfig.CPU_USAGE_TARGET_MAX),
             maxIntensityPercent = binding.configSliderIntensity.value.toInt().coerceIn(

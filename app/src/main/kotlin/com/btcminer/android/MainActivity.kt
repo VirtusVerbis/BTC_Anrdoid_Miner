@@ -1210,6 +1210,7 @@ class MainActivity : AppCompatActivity() {
             gpuRow = gpuRow,
             cpuRateHs = status?.hashrateHs ?: 0.0,
             gpuRateHs = status?.gpuHashrateHs ?: 0.0,
+            precision = service?.getPrecisionThermalUiSnapshot(),
         )
     }
 

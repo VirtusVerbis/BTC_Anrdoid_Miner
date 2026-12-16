@@ -3,6 +3,7 @@ package com.btcminer.android.mining
 import android.content.Context
 import com.btcminer.android.R
 import com.btcminer.android.util.NumberFormatUtils
+import java.util.Locale
 /** Sectioned bottom-sheet body for live mining telemetry + throttle lanes. */
 object TelemetrySheetContent {
 
@@ -15,6 +16,7 @@ object TelemetrySheetContent {
         val gpuRow: HashRateDisplay.RowStatus,
         val cpuRateHs: Double,
         val gpuRateHs: Double,
+        val precision: PrecisionThermalUiSnapshot? = null,
     )
 
     fun formatBody(context: Context, inputs: Inputs): String = buildString {
@@ -133,6 +135,7 @@ object TelemetrySheetContent {
             ),
         )
         appendLine(formatCpuHybridLine(lanes))
+        appendPrecisionBlock(context, inputs.precision?.cpuEnabled == true, inputs.precision?.cpu)
     }
 
     private fun StringBuilder.appendSectionGpu(context: Context, inputs: Inputs) {
@@ -179,6 +182,51 @@ object TelemetrySheetContent {
             ),
         )
         appendLine(formatGpuHybridLine(lanes))
+        appendPrecisionBlock(context, inputs.precision?.gpuEnabled == true, inputs.precision?.gpu)
+    }
+
+    private fun StringBuilder.appendPrecisionBlock(
+        context: Context,
+        enabled: Boolean,
+        telemetry: PrecisionThermalControl.Telemetry?,
+    ) {
+        if (!enabled) return
+        if (telemetry == null) {
+            appendLine(context.getString(R.string.telemetry_sheet_precision_waiting))
+            return
+        }
+        appendLine(
+            context.getString(
+                R.string.telemetry_sheet_precision_line1_format,
+                telemetry.controlTempC,
+                telemetry.setpointC,
+                telemetry.deltaC,
+                telemetry.sleepMs,
+                telemetry.baselineSleepMs,
+            ),
+        )
+        appendLine(
+            context.getString(
+                R.string.telemetry_sheet_precision_line2_format,
+                telemetry.piP,
+                telemetry.piI,
+                telemetry.piD,
+                telemetry.escBiasMs,
+                telemetry.escAmplitudeMs,
+                telemetry.escPhaseRad,
+                telemetry.outerMode,
+            ),
+        )
+        val hs = String.format(Locale.US, "%.3e", telemetry.domainHs)
+        appendLine(
+            context.getString(
+                R.string.telemetry_sheet_precision_flags_format,
+                hs,
+                if (telemetry.earlyBlocksOuter) 1 else 0,
+                if (telemetry.atCliff) 1 else 0,
+                if (telemetry.settled) 1 else 0,
+            ),
+        )
     }
 
     private fun formatActiveTagsLine(context: Context, lanes: ThrottleLaneUiSnapshot): String {

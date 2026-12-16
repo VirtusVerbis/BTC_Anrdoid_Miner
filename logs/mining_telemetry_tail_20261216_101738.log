@@ -1,0 +1,13 @@
+﻿
+12-16 10:17:45.925 10431 11405 D Mining  : Telemetry: cpuss=61.5-78.0°C cpu=58.0-98.4°C gpuss=57.3-60.3°C skin=40.9°C 
+battSysfs=34.4°C cpuClk=3802/3802MHz gpuClk=525/1100MHz
+12-16 10:17:46.387 10431 11406 D PrecisionThermal: domain=CPU T=76.9 set=90.0 d=2.0 sleep=0 u0=0 
+pi=-10476,-1879579,896 esc=0,A=800,ph=0.00 hs=1.086e+06 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 10:17:46.387 10431 11406 D PrecisionThermal: domain=GPU T=58.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-10848,-1780516,77 
+esc=0,A=800,ph=0.00 hs=1.482e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 10:17:46.811  2516  2516 I adbd    : adbd service requested 'shell,v2,TERM=dumb:export ANDROID_LOG_TAGS=''; exec 
+logcat '-d' '-s' 'PrecisionThermal' 'Mining' 'ThermalCalibration' 'PerfProfiling''
+12-16 10:17:46.930 10431 11405 D Mining  : Telemetry: cpuss=71.8-82.6°C cpu=63.4-103.1°C gpuss=57.6-61.5°C skin=40.9°C 
+battSysfs=34.4°C cpuClk=3802/3802MHz gpuClk=525/1100MHz
+
+

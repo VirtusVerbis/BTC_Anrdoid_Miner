@@ -29,6 +29,52 @@ object ComputeThermalControl {
         val sleepForEngineMs: Long,
     )
 
+    /** Result when [tempC] is at/above user max (cliff ramp / full throttle). */
+    data class CliffAtMaxStep(
+        val atMaxStreak: Int,
+        val throttleSleepMs: Long,
+        val sleepForEngineMs: Long,
+        val direction: Int,
+        val lastThrottleActive: Boolean,
+    )
+
+    fun stepCliffAtMax(
+        tempC: Double,
+        userMaxC: Int,
+        previous: ThermalThrottleState,
+        tuning: ThermalTuningConstants = ThermalTuningConstants.Default,
+        hybrid: ComputeHybridCliffGate.Context? = null,
+    ): CliffAtMaxStep? {
+        val max = userMaxC.toDouble()
+        if (tempC < max) return null
+        val atMaxStreak = previous.atMaxStreak + 1
+        var sleepMs = previous.throttleSleepMs
+        var direction = previous.direction
+        var engineSleep = sleepMs
+        val sustainFull = atMaxStreak >= MiningConfig.COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS
+        val allowFull = hybrid?.allowsFullCliffThrottle != false
+        if (sustainFull && allowFull) {
+            sleepMs = tuning.throttleSleepMs
+            engineSleep = tuning.throttleSleepMs
+            direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
+        } else if (atMaxStreak >= MiningConfig.COMPUTE_CLIFF_RAMP_STEP_UP_MIN_STREAK) {
+            val cap = if (allowFull) tuning.sleepMaxMs else (tuning.throttleSleepMs - 1L).coerceAtLeast(0L)
+            sleepMs = (sleepMs + tuning.stepUpMs).coerceIn(0L, cap)
+            engineSleep = sleepMs
+            direction = MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING
+        } else {
+            engineSleep = sleepMs
+            direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
+        }
+        return CliffAtMaxStep(
+            atMaxStreak = atMaxStreak,
+            throttleSleepMs = sleepMs,
+            sleepForEngineMs = engineSleep,
+            direction = direction,
+            lastThrottleActive = true,
+        )
+    }
+
     data class ThermalTuningConstants(
         val throttleSleepMs: Long,
         val stepUpMs: Long,
@@ -161,23 +207,12 @@ object ComputeThermalControl {
 
         when {
             tempC >= max -> {
-                atMaxStreak = previous.atMaxStreak + 1
-                throttleActive = true
-                val sustainFull = atMaxStreak >= MiningConfig.COMPUTE_CLIFF_FULL_THROTTLE_SUSTAIN_SECONDS
-                val allowFull = hybrid?.allowsFullCliffThrottle != false
-                if (sustainFull && allowFull) {
-                    sleepMs = tuning.throttleSleepMs
-                    engineSleep = tuning.throttleSleepMs
-                    direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
-                } else if (atMaxStreak >= MiningConfig.COMPUTE_CLIFF_RAMP_STEP_UP_MIN_STREAK) {
-                    val cap = if (allowFull) tuning.sleepMaxMs else (tuning.throttleSleepMs - 1L).coerceAtLeast(0L)
-                    sleepMs = (sleepMs + tuning.stepUpMs).coerceIn(0L, cap)
-                    engineSleep = sleepMs
-                    direction = MiningForegroundService.AUTO_TUNING_DIRECTION_INCREASING
-                } else {
-                    engineSleep = sleepMs
-                    direction = MiningForegroundService.AUTO_TUNING_DIRECTION_NONE
-                }
+                val cliff = stepCliffAtMax(tempC, userMaxC, previous, tuning, hybrid)!!
+                atMaxStreak = cliff.atMaxStreak
+                sleepMs = cliff.throttleSleepMs
+                engineSleep = cliff.sleepForEngineMs
+                direction = cliff.direction
+                throttleActive = cliff.lastThrottleActive
             }
             tempC < targetLo -> {
                 atMaxStreak = 0

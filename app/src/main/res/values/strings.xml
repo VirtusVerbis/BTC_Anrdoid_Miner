@@ -129,6 +129,11 @@
     <string name="config_auto_tuning_cpu_temp">Auto-Tuning by CPU Temp</string>
     <string name="config_auto_tuning_gpu_temp">Auto-Tuning by GPU Temp</string>
     <string name="config_auto_tuning_compute_temp_summary">Gradually adjust throttle sleep to keep temp in target band below max.</string>
+    <string name="config_precision_tuning_cpu_temp">Precision thermal tuning (CPU)</string>
+    <string name="config_precision_tuning_gpu_temp">Precision thermal tuning (GPU)</string>
+    <string name="config_precision_tuning_summary">Fast-sensor adaptive control with calibration-based setpoint; remembers throttle between sessions. Requires auto-tune for this domain.</string>
+    <string name="config_precision_package_bias">Precision package bias (CPU + GPU)</string>
+    <string name="config_precision_package_bias_summary">When both CPU and GPU mine: apply optional shared package backoff to both lanes (for asymmetric SoC testing). Default off.</string>
     <string name="config_compute_temp_unavailable">CPU/GPU thermal zones are not readable on this device; battery protection still applies.</string>
     <string name="config_thermal_calibration_description">Thermal profile calibration (CPU + GPU): ~3 min mining run records per-zone temps and clock caps locally (keeps last 5 runs). Compute throttling is paused; battery hard stop remains.</string>
     <string name="config_run_thermal_calibration">Run thermal profile calibration…</string>
@@ -364,6 +369,10 @@
     <string name="telemetry_sheet_lanes_format">lanes: %1$s</string>
     <string name="telemetry_sheet_none_active">(none active)</string>
     <string name="telemetry_sheet_tag_sep"> · </string>
+    <string name="telemetry_sheet_precision_waiting">precision: —</string>
+    <string name="telemetry_sheet_precision_line1_format">precision: T=%1$.1f set=%2$.1f d=%3$.1f sleep=%4$d u0=%5$d</string>
+    <string name="telemetry_sheet_precision_line2_format">precision: pi=%1$d,%2$d,%3$d esc=%4$d,A=%5$d,ph=%6$.2f outer=%7$s</string>
+    <string name="telemetry_sheet_precision_flags_format">precision: hs=%1$s early=%2$d cliff=%3$d settled=%4$d</string>
     <string name="best_difficulty_chart_title_lifetime">History</string>
     <string name="best_difficulty_chart_title_session">Session</string>
     <string name="best_difficulty_chart_legend_all">All time</string>

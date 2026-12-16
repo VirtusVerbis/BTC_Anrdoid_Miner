@@ -57,6 +57,18 @@ class MiningConfigRepository(context: Context) {
             ),
             autoTuningByCpuTemp = storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_CPU_TEMP, false),
             autoTuningByGpuTemp = storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_GPU_TEMP, false),
+            precisionTuningByCpuTemp = storage.getBoolean(
+                SecureConfigStorage.KEY_PRECISION_TUNING_BY_CPU_TEMP,
+                false,
+            ).let { it && storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_CPU_TEMP, false) },
+            precisionTuningByGpuTemp = storage.getBoolean(
+                SecureConfigStorage.KEY_PRECISION_TUNING_BY_GPU_TEMP,
+                false,
+            ).let { it && storage.getBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_GPU_TEMP, false) },
+            precisionPackageBiasEnabled = storage.getBoolean(
+                SecureConfigStorage.KEY_PRECISION_PACKAGE_BIAS_ENABLED,
+                false,
+            ),
             earlyFullThrottlePeakC = run {
                 if (!storage.containsKey(SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C)) {
                     null
@@ -191,6 +203,11 @@ class MiningConfigRepository(context: Context) {
             )
             edit.putBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_CPU_TEMP, config.autoTuningByCpuTemp)
             edit.putBoolean(SecureConfigStorage.KEY_AUTO_TUNING_BY_GPU_TEMP, config.autoTuningByGpuTemp)
+            val precisionCpu = config.precisionTuningByCpuTemp && config.autoTuningByCpuTemp
+            val precisionGpu = config.precisionTuningByGpuTemp && config.autoTuningByGpuTemp
+            edit.putBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_CPU_TEMP, precisionCpu)
+            edit.putBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_GPU_TEMP, precisionGpu)
+            edit.putBoolean(SecureConfigStorage.KEY_PRECISION_PACKAGE_BIAS_ENABLED, config.precisionPackageBiasEnabled)
             if (config.earlyFullThrottlePeakC != null) {
                 edit.putInt(
                     SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C,

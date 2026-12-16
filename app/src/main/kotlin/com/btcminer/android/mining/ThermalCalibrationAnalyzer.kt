@@ -27,8 +27,12 @@ object ThermalCalibrationAnalyzer {
         val gpuControlSeries = analysisTicks.map { gpuControlTempC(it) }.filter { it.isFinite() }
         val cpuP95 = percentile95(cpuControlSeries)
         val gpuP95 = percentile95(gpuControlSeries)
+        val cpuP50 = percentile50(cpuControlSeries)
+        val gpuP50 = percentile50(gpuControlSeries)
         val cpuMax = cpuControlSeries.maxOrNull() ?: Double.NaN
         val gpuMax = gpuControlSeries.maxOrNull() ?: Double.NaN
+        val cpuSpread = if (cpuP95.isFinite() && cpuP50.isFinite()) (cpuP95 - cpuP50).coerceAtLeast(0.0) else Double.NaN
+        val gpuSpread = if (gpuP95.isFinite() && gpuP50.isFinite()) (gpuP95 - gpuP50).coerceAtLeast(0.0) else Double.NaN
         val osCapCpu = detectOsCap(
             ticks.map { it.offsetMs to (it.cpuMaxMhz ?: Double.NaN) },
             baselineEndMs = ThermalCalibrationConstants.OS_CAP_BASELINE_WINDOW_MS,
@@ -59,8 +63,12 @@ object ThermalCalibrationAnalyzer {
             recommendationNote = note,
             zoneStats = zoneStats,
             cpuP95ControlC = cpuP95,
+            cpuP50ControlC = cpuP50,
+            cpuSpreadControlC = cpuSpread,
             cpuMaxControlC = cpuMax,
             gpuP95ControlC = gpuP95,
+            gpuP50ControlC = gpuP50,
+            gpuSpreadControlC = gpuSpread,
             gpuMaxControlC = gpuMax,
             osCapCpu = osCapCpu,
             osCapGpu = osCapGpu,
@@ -93,10 +101,14 @@ object ThermalCalibrationAnalyzer {
         return top3Mean(temps)
     }
 
-    fun percentile95(values: List<Double>): Double {
+    fun percentile95(values: List<Double>): Double = percentile(values, 0.95)
+
+    fun percentile50(values: List<Double>): Double = percentile(values, 0.50)
+
+    fun percentile(values: List<Double>, fraction: Double): Double {
         if (values.isEmpty()) return Double.NaN
         val sorted = values.sorted()
-        val idx = ((sorted.size - 1) * 0.95).toInt().coerceIn(0, sorted.lastIndex)
+        val idx = ((sorted.size - 1) * fraction).toInt().coerceIn(0, sorted.lastIndex)
         return sorted[idx]
     }
 

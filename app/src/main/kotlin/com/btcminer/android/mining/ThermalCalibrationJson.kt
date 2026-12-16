@@ -82,8 +82,12 @@ internal object ThermalCalibrationJson {
         })
         put("domain", JSONObject().apply {
             put("cpuP95ControlC", summary.cpuP95ControlC)
+            put("cpuP50ControlC", summary.cpuP50ControlC)
+            put("cpuSpreadControlC", summary.cpuSpreadControlC)
             put("cpuMaxControlC", summary.cpuMaxControlC)
             put("gpuP95ControlC", summary.gpuP95ControlC)
+            put("gpuP50ControlC", summary.gpuP50ControlC)
+            put("gpuSpreadControlC", summary.gpuSpreadControlC)
             put("gpuMaxControlC", summary.gpuMaxControlC)
         })
         summary.osCapCpu?.let { put("osCapCpu", osCapToJson(it)) }
@@ -113,10 +117,14 @@ internal object ThermalCalibrationJson {
                 ),
                 recommendationNote = o.optString("recommendationNote", ""),
                 zoneStats = emptyList(),
-                cpuP95ControlC = o.optJSONObject("domain")?.optDouble("cpuP95ControlC") ?: Double.NaN,
-                cpuMaxControlC = o.optJSONObject("domain")?.optDouble("cpuMaxControlC") ?: Double.NaN,
-                gpuP95ControlC = o.optJSONObject("domain")?.optDouble("gpuP95ControlC") ?: Double.NaN,
-                gpuMaxControlC = o.optJSONObject("domain")?.optDouble("gpuMaxControlC") ?: Double.NaN,
+                cpuP95ControlC = domainDouble(o, "cpuP95ControlC"),
+                cpuP50ControlC = domainDouble(o, "cpuP50ControlC"),
+                cpuSpreadControlC = domainDouble(o, "cpuSpreadControlC"),
+                cpuMaxControlC = domainDouble(o, "cpuMaxControlC"),
+                gpuP95ControlC = domainDouble(o, "gpuP95ControlC"),
+                gpuP50ControlC = domainDouble(o, "gpuP50ControlC"),
+                gpuSpreadControlC = domainDouble(o, "gpuSpreadControlC"),
+                gpuMaxControlC = domainDouble(o, "gpuMaxControlC"),
                 osCapCpu = null,
                 osCapGpu = null,
                 jsonlFileName = o.optString("jsonlFile", ""),
@@ -125,6 +133,9 @@ internal object ThermalCalibrationJson {
             null
         }
     }
+
+    private fun domainDouble(summaryRoot: JSONObject, key: String): Double =
+        summaryRoot.optJSONObject("domain")?.optDouble(key) ?: Double.NaN
 
     private fun osCapToJson(cap: ThermalCalibrationOsCapEvent): JSONObject = JSONObject().apply {
         put("firstOffsetMs", cap.firstOffsetMs)
@@ -204,8 +215,12 @@ data class ThermalCalibrationSummary(
     val recommendationNote: String,
     val zoneStats: List<ThermalCalibrationZoneStats>,
     val cpuP95ControlC: Double,
+    val cpuP50ControlC: Double = Double.NaN,
+    val cpuSpreadControlC: Double = Double.NaN,
     val cpuMaxControlC: Double,
     val gpuP95ControlC: Double,
+    val gpuP50ControlC: Double = Double.NaN,
+    val gpuSpreadControlC: Double = Double.NaN,
     val gpuMaxControlC: Double,
     val osCapCpu: ThermalCalibrationOsCapEvent?,
     val osCapGpu: ThermalCalibrationOsCapEvent?,

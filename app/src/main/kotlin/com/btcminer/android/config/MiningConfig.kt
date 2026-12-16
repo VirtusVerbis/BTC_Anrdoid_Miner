@@ -24,6 +24,12 @@ data class MiningConfig(
     val maxGpuTempC: Int = COMPUTE_TEMP_DEFAULT_GPU_C,
     val autoTuningByCpuTemp: Boolean = false,
     val autoTuningByGpuTemp: Boolean = false,
+    /** Fast-sensor PI/ESC auto-tune; requires [autoTuningByCpuTemp] and CPU thermal sysfs. */
+    val precisionTuningByCpuTemp: Boolean = false,
+    /** Fast-sensor PI/ESC auto-tune; requires [autoTuningByGpuTemp] and GPU thermal sysfs. */
+    val precisionTuningByGpuTemp: Boolean = false,
+    /** When both CPU+GPU mine: optional shared package backoff on both lanes. */
+    val precisionPackageBiasEnabled: Boolean = false,
     /** When set, outlier early full-throttle uses this peak °C instead of the global default. */
     val earlyFullThrottlePeakC: Int? = null,
     val hashrateTargetHps: Double? = null,
@@ -148,6 +154,37 @@ data class MiningConfig(
 
         /** Multiplier on step-down when temp is at/below (targetLo - [COMPUTE_AUTO_TUNE_FAST_DECAY_MARGIN_C]). */
         const val COMPUTE_AUTO_TUNE_FAST_DECAY_MULTIPLIER = 4
+
+        const val PRECISION_THERMAL_SCHEMA_VERSION = 1
+
+        const val PRECISION_DELTA_CPU_DEFAULT_C = 2.0
+        const val PRECISION_DELTA_GPU_DEFAULT_C = 2.5
+        const val PRECISION_DELTA_MIN_C = 1.5
+        const val PRECISION_DELTA_MAX_CPU_C = 4.0
+        const val PRECISION_DELTA_MAX_GPU_C = 4.5
+        const val PRECISION_DELTA_BASE_C = 1.0
+        const val PRECISION_DELTA_K_SPREAD = 0.75
+        const val PRECISION_DELTA_K_TAIL = 0.35
+        const val PRECISION_SETPOINT_MIN_RATIO = 0.92
+        const val PRECISION_SETPOINT_MAX_BELOW_MAX_C = 0.5
+
+        const val PRECISION_PI_KP_MS_PER_C = 800.0
+        const val PRECISION_PI_KI_MS_PER_C = 200.0
+        const val PRECISION_PI_KD_MS_PER_C = 400.0
+        const val PRECISION_OUTER_MARGIN_C = 0.75
+        const val PRECISION_HILL_CLIMB_STEP_MS = 500L
+        const val PRECISION_ESC_OMEGA_RAD_PER_SEC = 0.2
+        const val PRECISION_ESC_AMPLITUDE_INITIAL_MS = 800L
+        const val PRECISION_ESC_AMPLITUDE_MIN_MS = 100L
+        const val PRECISION_ESC_GRAD_STEP_MS = 50L
+        const val PRECISION_ESC_BUFFER_SIZE = 30
+        const val PRECISION_EARLY_SLEEP_OUTER_BLOCK_MS = 2_000L
+        const val PRECISION_PKG_BIAS_CAP_MS = 15_000L
+        const val PRECISION_SETTLED_SLEEP_DELTA_MS = 500L
+        const val PRECISION_SETTLED_STREAK_SEC = 60
+        const val PRECISION_STOP_FLUSH_SETTLED_SEC = 90
+        const val PRECISION_HOT_START_SLEEP_MULTIPLIER = 1.35
+        const val PRECISION_HOT_START_SETPOINT_MARGIN_C = 0.5
 
         /** Hybrid v1: capture session CPU/GPU max/cur peaks; MHz stress is evaluated after this window. */
         const val COMPUTE_HYBRID_BASELINE_MS = 10_000L
