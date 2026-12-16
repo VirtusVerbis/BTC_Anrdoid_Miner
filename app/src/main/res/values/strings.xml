@@ -329,7 +329,7 @@
     <string name="telemetry_chart_title_10min">10 min</string>
     <string name="telemetry_chart_title_session">Session</string>
     <string name="telemetry_chart_no_sensors">Telemetry Sensor data not available on device.</string>
-    <string name="telemetry_chart_a11y_toggle_hint">Telemetry chart. Tap to cycle between 2 minute, 10 minute, and session history.</string>
+    <string name="telemetry_chart_a11y_toggle_hint">Telemetry chart. Tap a legend label to show or hide that line. Tap the plot to cycle between 2 minute, 10 minute, and session history.</string>
     <string name="telemetry_sheet_title">Telemetry</string>
     <string name="telemetry_sheet_hash_rate_a11y_hint">Tap for live telemetry details.</string>
     <string name="telemetry_sheet_status_format">Status: %1$s · %2$s</string>

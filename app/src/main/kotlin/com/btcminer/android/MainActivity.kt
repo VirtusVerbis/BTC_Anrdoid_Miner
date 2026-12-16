@@ -39,6 +39,9 @@ import androidx.lifecycle.lifecycleScope
 import com.btcminer.android.config.ConfigHubActivity
 import com.btcminer.android.config.GpuCapabilities
 import com.btcminer.android.config.MiningConfig
+import com.btcminer.android.ui.chart.TelemetryChartLegendEntries
+import com.btcminer.android.ui.chart.TelemetryChartLegendHitTest
+import com.btcminer.android.ui.chart.TelemetryLegendTapTarget
 import com.btcminer.android.ui.chart.TelemetryLeftYAxisRenderer
 import com.btcminer.android.ui.chart.dualScaleMaxLabelWidthDp
 import com.btcminer.android.ui.chart.formatDualScaleLabel
@@ -167,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         private const val HASH_RATE_CHART_LEGEND_Y_OFFSET_DP = 3f
         private const val STATE_HASH_CHART_MODE = "hashChartMode"
         private const val STATE_TELEMETRY_CHART_MODE = "telemetryChartMode"
+        private const val STATE_TELEMETRY_CHART_HIDDEN_LABELS = "telemetryChartHiddenLabels"
         private const val STATE_BEST_DIFF_CHART_X_MODE = "bestDiffChartXMode"
 
         private const val BEST_DIFF_CHART_EPS_DIFF = 1e-18
@@ -205,6 +209,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var telemetryChartMode = TelemetryChartMode.TwoMinute
+
+    private val telemetryChartHiddenLabels = linkedSetOf<String>()
+
+    private var telemetryLegendTapTargets: List<TelemetryLegendTapTarget> = emptyList()
+
+    private data class TelemetryChartLayoutContext(
+        val hasClocks: Boolean,
+        val hasAvgWorkMs: Boolean,
+        val mhzMin: Float,
+        val mhzMax: Float,
+        val mhzRange: Float,
+        val msMin: Float,
+        val msRange: Float,
+    )
+
+    private var telemetryChartLayoutContext: TelemetryChartLayoutContext? = null
 
     private enum class BestDifficultyChartXMode {
         HistoricalLinear,
@@ -794,6 +814,10 @@ class MainActivity : AppCompatActivity() {
             telemetryChartMode = runCatching { TelemetryChartMode.valueOf(saved) }
                 .getOrDefault(TelemetryChartMode.TwoMinute)
         }
+        savedInstanceState?.getStringArrayList(STATE_TELEMETRY_CHART_HIDDEN_LABELS)?.let { saved ->
+            telemetryChartHiddenLabels.clear()
+            telemetryChartHiddenLabels.addAll(saved)
+        }
         savedInstanceState?.getString(STATE_BEST_DIFF_CHART_X_MODE)?.let { saved ->
             bestDifficultyChartXMode = when (saved) {
                 "LifetimeRelativeLog" -> BestDifficultyChartXMode.HistoricalLinear
@@ -869,6 +893,10 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_HASH_CHART_MODE, hashChartMode.name)
         outState.putString(STATE_TELEMETRY_CHART_MODE, telemetryChartMode.name)
+        outState.putStringArrayList(
+            STATE_TELEMETRY_CHART_HIDDEN_LABELS,
+            ArrayList(telemetryChartHiddenLabels),
+        )
         outState.putString(STATE_BEST_DIFF_CHART_X_MODE, bestDifficultyChartXMode.name)
     }
 
@@ -1536,6 +1564,17 @@ class MainActivity : AppCompatActivity() {
             override fun onChartLongPressed(me: MotionEvent?) {}
             override fun onChartDoubleTapped(me: MotionEvent?) {}
             override fun onChartSingleTapped(me: MotionEvent?) {
+                if (me == null) return
+                val dataSetIndex = TelemetryChartLegendHitTest.dataSetIndexAt(
+                    chart,
+                    me.x,
+                    me.y,
+                    telemetryLegendTapTargets,
+                )
+                if (dataSetIndex != null) {
+                    toggleTelemetryChartSeriesVisibility(chart, dataSetIndex)
+                    return
+                }
                 telemetryChartMode = telemetryChartMode.toggle()
                 refreshDashboardFromPoll()
             }
@@ -1545,6 +1584,105 @@ class MainActivity : AppCompatActivity() {
             override fun onChartTranslate(me: MotionEvent?, dX: Float, dY: Float) {}
         })
         chart.contentDescription = getString(R.string.telemetry_chart_a11y_toggle_hint)
+    }
+
+    private fun toggleTelemetryChartSeriesVisibility(chart: LineChart, dataSetIndex: Int) {
+        val data = chart.lineData ?: return
+        if (dataSetIndex < 0 || dataSetIndex >= data.dataSetCount) return
+        val label = data.getDataSetByIndex(dataSetIndex).label ?: return
+        if (label in telemetryChartHiddenLabels) {
+            telemetryChartHiddenLabels.remove(label)
+        } else {
+            telemetryChartHiddenLabels.add(label)
+        }
+        val chartTextColor = ContextCompat.getColor(this, R.color.chart_axis_legend)
+        finalizeTelemetryChartPresentation(chart, chartTextColor)
+    }
+
+    private fun visibleTelemetryChartLabels(chart: LineChart): Set<String> {
+        val data = chart.lineData ?: return emptySet()
+        return buildSet {
+            for (i in 0 until data.dataSetCount) {
+                val ds = data.getDataSetByIndex(i)
+                if (ds.isVisible && ds.label != null) add(ds.label)
+            }
+        }
+    }
+
+    private fun applyTelemetryChartSeriesVisibility(chart: LineChart) {
+        val data = chart.lineData ?: return
+        for (i in 0 until data.dataSetCount) {
+            val label = data.getDataSetByIndex(i).label ?: continue
+            data.getDataSetByIndex(i).isVisible = label !in telemetryChartHiddenLabels
+        }
+    }
+
+    private fun configureTelemetryChartAxes(chart: LineChart, ctx: TelemetryChartLayoutContext) {
+        val visible = visibleTelemetryChartLabels(chart)
+        val hasClocks = ctx.hasClocks && (visible.contains("CPU CLK") || visible.contains("GPU CLK"))
+        val hasAvgWorkMs = ctx.hasAvgWorkMs && visible.contains("avgWorkMs")
+        val data = chart.lineData
+        val visibleSets = if (data == null) {
+            emptyList()
+        } else {
+            (0 until data.dataSetCount).mapNotNull { i -> data.getDataSetByIndex(i).takeIf { it.isVisible } }
+        }
+        val hasLeft = visibleSets.any { it.axisDependency == YAxis.AxisDependency.LEFT }
+        val hasRight = visibleSets.any { it.axisDependency == YAxis.AxisDependency.RIGHT }
+        chart.axisLeft.isEnabled = hasLeft
+        chart.axisRight.isEnabled = hasRight
+
+        chart.axisLeft.valueFormatter = when {
+            hasClocks && hasAvgWorkMs -> object : ValueFormatter() {
+                override fun getFormattedValue(value: Float): String {
+                    val msAtTick = mapMsAtMhzTick(value, ctx.mhzMin, ctx.mhzRange, ctx.msMin, ctx.msRange)
+                    return formatDualScaleLabel(value, msAtTick)
+                }
+            }
+            hasAvgWorkMs -> object : ValueFormatter() {
+                override fun getFormattedValue(value: Float): String =
+                    String.format(Locale.US, "%.0f Ms", value)
+            }
+            else -> object : ValueFormatter() {
+                override fun getFormattedValue(value: Float): String =
+                    String.format(Locale.US, "%.0f Mhz", value)
+            }
+        }
+        chart.axisLeft.maxWidth = if (hasClocks && hasAvgWorkMs) {
+            dualScaleMaxLabelWidthDp(ctx.mhzMax)
+        } else {
+            Float.POSITIVE_INFINITY
+        }
+        applyTelemetryChartOffsets(chart, hasClocks && hasAvgWorkMs)
+
+        chart.axisRight.valueFormatter = object : ValueFormatter() {
+            override fun getFormattedValue(value: Float): String {
+                val useF = configRepository.getConfig().batteryTempFahrenheit
+                val displayValue = if (useF) (value * 9f / 5f + 32f) else value
+                val unit = if (useF) "F" else "C"
+                return String.format(Locale.US, "%.1f%s", displayValue, unit)
+            }
+        }
+    }
+
+    private fun finalizeTelemetryChartPresentation(chart: LineChart, chartTextColor: Int) {
+        val data = chart.lineData ?: return
+        val labelsPresent = buildSet {
+            for (i in 0 until data.dataSetCount) {
+                data.getDataSetByIndex(i).label?.let { add(it) }
+            }
+        }
+        telemetryChartHiddenLabels.retainAll(labelsPresent)
+        applyTelemetryChartSeriesVisibility(chart)
+        telemetryChartLayoutContext?.let { configureTelemetryChartAxes(chart, it) }
+        data.notifyDataChanged()
+        chart.notifyDataSetChanged()
+        TelemetryChartLegendEntries.applyCustomLegend(chart, telemetryChartHiddenLabels)
+        chart.legend.isEnabled = true
+        applyTelemetryChartLegend(chart, chartTextColor, data.dataSetCount)
+        chart.calculateOffsets()
+        chart.post { telemetryLegendTapTargets = TelemetryChartLegendHitTest.computeTapTargets(chart) }
+        chart.invalidate()
     }
 
     private fun applyTelemetryChartOffsets(chart: LineChart, dualScaleLeft: Boolean) {
@@ -3073,52 +3211,25 @@ class MainActivity : AppCompatActivity() {
         if (datasets.isEmpty()) {
             chart.data = null
             chart.legend.isEnabled = false
+            telemetryChartLayoutContext = null
+            telemetryLegendTapTargets = emptyList()
             chartBinding.telemetryChartModeTitle.visibility = View.GONE
             chartBinding.telemetryChartEmptyMessage.visibility = View.VISIBLE
             chart.invalidate()
             return
         }
 
-        val hasLeft = datasets.any { it.axisDependency == YAxis.AxisDependency.LEFT }
-        val hasRight = datasets.any { it.axisDependency == YAxis.AxisDependency.RIGHT }
-        chart.axisLeft.isEnabled = hasLeft
-        chart.axisRight.isEnabled = hasRight
-
-        chart.axisLeft.valueFormatter = when {
-            hasClocks && hasAvgWorkMs -> object : ValueFormatter() {
-                override fun getFormattedValue(value: Float): String {
-                    val msAtTick = mapMsAtMhzTick(value, mhzMin, mhzRange, msMin, msRange)
-                    return formatDualScaleLabel(value, msAtTick)
-                }
-            }
-            hasAvgWorkMs -> object : ValueFormatter() {
-                override fun getFormattedValue(value: Float): String =
-                    String.format(Locale.US, "%.0f Ms", value)
-            }
-            else -> object : ValueFormatter() {
-                override fun getFormattedValue(value: Float): String =
-                    String.format(Locale.US, "%.0f Mhz", value)
-            }
-        }
-        chart.axisLeft.maxWidth = if (hasClocks && hasAvgWorkMs) {
-            dualScaleMaxLabelWidthDp(mhzMax)
-        } else {
-            Float.POSITIVE_INFINITY
-        }
-        applyTelemetryChartOffsets(chart, hasClocks && hasAvgWorkMs)
-
-        chart.axisRight.valueFormatter = object : ValueFormatter() {
-            override fun getFormattedValue(value: Float): String {
-                val useF = configRepository.getConfig().batteryTempFahrenheit
-                val displayValue = if (useF) (value * 9f / 5f + 32f) else value
-                val unit = if (useF) "F" else "C"
-                return String.format(Locale.US, "%.1f%s", displayValue, unit)
-            }
-        }
-
+        telemetryChartLayoutContext = TelemetryChartLayoutContext(
+            hasClocks = hasClocks,
+            hasAvgWorkMs = hasAvgWorkMs,
+            mhzMin = mhzMin,
+            mhzMax = mhzMax,
+            mhzRange = mhzRange,
+            msMin = msMin,
+            msRange = msRange,
+        )
         chart.data = LineData(datasets as List<ILineDataSet>)
-        chart.legend.isEnabled = true
-        applyTelemetryChartLegend(chart, chartTextColor, datasets.size)
+        finalizeTelemetryChartPresentation(chart, chartTextColor)
         chartBinding.telemetryChartEmptyMessage.visibility = View.GONE
         chartBinding.telemetryChartModeTitle.visibility = View.VISIBLE
         chartBinding.telemetryChartModeTitle.text = when (telemetryChartMode) {
