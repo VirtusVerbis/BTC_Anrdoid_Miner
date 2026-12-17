@@ -30,6 +30,11 @@ data class MiningConfig(
     val precisionTuningByGpuTemp: Boolean = false,
     /** When both CPU+GPU mine: optional shared package backoff on both lanes. */
     val precisionPackageBiasEnabled: Boolean = false,
+    /**
+     * Unified thermal control v2 (Phase 1: shadow telemetry when true).
+     * Requires auto-tune for active hashing domains; dual-mining requires both CPU and GPU auto-tune.
+     */
+    val unifiedThermalControlV2: Boolean = false,
     /** When set, outlier early full-throttle uses this peak °C instead of the global default. */
     val earlyFullThrottlePeakC: Int? = null,
     val hashrateTargetHps: Double? = null,
@@ -63,6 +68,29 @@ data class MiningConfig(
 
     /** True when at least one of CPU worker threads or GPU mining is configured. */
     fun hasActiveHashingConfig(): Boolean = maxWorkerThreads > 0 || gpuEnabled
+
+    /** CPU and GPU both configured to hash. */
+    fun isDualMining(): Boolean = maxWorkerThreads > 0 && gpuEnabled
+
+    /**
+     * Whether [unifiedThermalControlV2] prerequisites are satisfied for the current hashing layout.
+     * Dual-mining requires both compute auto-tunes; single-domain requires that domain's auto-tune.
+     */
+    fun unifiedThermalV2PrerequisitesMet(): Boolean {
+        if (!unifiedThermalControlV2) return true
+        return if (isDualMining()) {
+            autoTuningByCpuTemp && autoTuningByGpuTemp
+        } else {
+            when {
+                maxWorkerThreads > 0 -> autoTuningByCpuTemp
+                gpuEnabled -> autoTuningByGpuTemp
+                else -> true
+            }
+        }
+    }
+
+    /** Save-time validation for unified v2 master toggle. */
+    fun validateUnifiedThermalV2ForSave(): Boolean = unifiedThermalV2PrerequisitesMet()
 
     /** Clamp [gpuLocalSizeX] to device limits (step 32). */
     fun clampedGpuLocalSizeX(deviceMax: Int): Int =

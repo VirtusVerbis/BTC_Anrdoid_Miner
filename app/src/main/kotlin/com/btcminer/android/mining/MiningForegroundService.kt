@@ -134,6 +134,16 @@ class MiningForegroundService : Service() {
 
     private var lastPrecisionLogSignature: String? = null
 
+    private val thermalEarlyLogState = ThermalEarlyDiagnostics.RateState()
+
+    private var thermalV2ShadowState = ThermalV2ShadowCoordinator.State()
+
+    private var lastThermalV2ShadowSignature: String? = null
+
+    private var lastThermalV2ShadowHeartbeatMs: Long = 0L
+
+    private var lastThermalV2ContextMs: Long = 0L
+
     @Volatile
     private var cpuEmergencyStopState = ComputeThermalControl.ComputeEmergencyStopState()
 
@@ -554,6 +564,19 @@ class MiningForegroundService : Service() {
                     laneCpuEarlySleep = cpuEarlySleepMs
                     cpuThermalSleep = maxOf(cliffSleep, cpuEarlySleepMs)
                     cpuEarlyFullCliff = cpuThermalSleep >= THROTTLE_SLEEP_MS
+                    if (DeviceTelemetryReader.hasCpuThermalControl()) {
+                        ThermalEarlyDiagnostics.maybeLog(
+                            ThermalEarlyDiagnostics.snapshotFromStep(
+                                domain = "CPU",
+                                step = early,
+                                effectiveSleepMs = cpuEarlySleepMs,
+                                cliffTempC = cliffTemp,
+                                top3MeanC = top3,
+                                cliffSleepMs = cliffSleep,
+                            ),
+                            thermalEarlyLogState,
+                        )
+                    }
                     val cool = ComputeThermalCooldown.step(
                         stats = cpuStats,
                         top3MeanC = top3,
@@ -641,6 +664,19 @@ class MiningForegroundService : Service() {
                     laneGpuEarlySleep = gpuEarlySleepMs
                     gpuThermalSleep = maxOf(cliffSleep, gpuEarlySleepMs)
                     gpuEarlyFullCliff = gpuThermalSleep >= THROTTLE_SLEEP_MS
+                    if (DeviceTelemetryReader.hasGpuThermalControl()) {
+                        ThermalEarlyDiagnostics.maybeLog(
+                            ThermalEarlyDiagnostics.snapshotFromStep(
+                                domain = "GPU",
+                                step = earlyGpu,
+                                effectiveSleepMs = gpuEarlySleepMs,
+                                cliffTempC = cliffTemp,
+                                top3MeanC = top3,
+                                cliffSleepMs = cliffSleep,
+                            ),
+                            thermalEarlyLogState,
+                        )
+                    }
                     val cool = ComputeThermalCooldown.step(
                         stats = gpuStats,
                         top3MeanC = top3,
@@ -805,6 +841,17 @@ class MiningForegroundService : Service() {
             )
             maybeLogThrottleUi(throttleLaneSnapshot, getAutoTuneUiState())
             maybeLogPrecisionThermal(config, pkgBiasMs)
+            maybeLogThermalV2Shadow(
+                config = config,
+                batteryTempC = tempC,
+                batteryKnown = tempTenthsC != 0,
+                status = status,
+                telemetrySnap = telemetrySnap,
+                cpuStats = cpuStats,
+                gpuStats = gpuStats,
+                lanes = throttleLaneSnapshot,
+                nowMs = System.currentTimeMillis(),
+            )
             maybeCheckpointPrecisionLearned(config)
             publishThrottleState(config, cpuLaneSleepMs, gpuLaneSleepMs)
             try {
@@ -1759,6 +1806,14 @@ class MiningForegroundService : Service() {
         precisionStopFlushCpuSettledSec = 0
         precisionStopFlushGpuSettledSec = 0
         lastPrecisionLogSignature = null
+        thermalEarlyLogState.lastCpuSignature = null
+        thermalEarlyLogState.lastGpuSignature = null
+        thermalEarlyLogState.lastCpuHeartbeatMs = 0L
+        thermalEarlyLogState.lastGpuHeartbeatMs = 0L
+        thermalV2ShadowState = ThermalV2ShadowCoordinator.State()
+        lastThermalV2ShadowSignature = null
+        lastThermalV2ShadowHeartbeatMs = 0L
+        lastThermalV2ContextMs = 0L
         cpuHybridGateState = ComputeHybridCliffGate.SessionState()
         gpuHybridGateState = ComputeHybridCliffGate.SessionState()
         packageThermalPolicyState = ComputePackageThermalPolicy.State()
@@ -3125,6 +3180,106 @@ class MiningForegroundService : Service() {
                 lastGpuPrecisionTelemetry?.controlTempC ?: Double.NaN,
                 bundleId,
             )
+        }
+    }
+
+    private fun maybeLogThermalV2Shadow(
+        config: MiningConfig,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        status: MiningStatus,
+        telemetrySnap: DeviceTelemetryReader.Snapshot,
+        cpuStats: ComputeThermalControl.DomainTempStats?,
+        gpuStats: ComputeThermalControl.DomainTempStats?,
+        lanes: ThrottleLaneSnapshot,
+        nowMs: Long,
+    ) {
+        if (!config.unifiedThermalControlV2) return
+        if (thermalCalibrationActive || performanceProfilingActive) return
+        val hasCompute = DeviceTelemetryReader.hasCpuThermalControl() ||
+            DeviceTelemetryReader.hasGpuThermalControl()
+        if (!hasCompute) return
+
+        val summary = thermalCalibrationFileStore.loadLatestSummary()
+        val cpuTop3 = if (cpuStats != null) {
+            ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.CPU)
+        } else {
+            Double.NaN
+        }
+        val gpuTop3 = if (gpuStats != null) {
+            ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.GPU)
+        } else {
+            Double.NaN
+        }
+        val cpuControl = cpuStats?.let { ComputeThermalControl.cliffControlTempC(it, cpuTop3) }
+        val gpuControl = gpuStats?.let { ComputeThermalControl.cliffControlTempC(it, gpuTop3) }
+        val cpuSet = if (DeviceTelemetryReader.hasCpuThermalControl()) {
+            PrecisionThermalSetpoint.resolve(
+                ComputeThermalControl.Domain.CPU,
+                config.maxCpuTempC,
+                summary,
+            ).setpointC
+        } else {
+            null
+        }
+        val gpuSet = if (DeviceTelemetryReader.hasGpuThermalControl()) {
+            PrecisionThermalSetpoint.resolve(
+                ComputeThermalControl.Domain.GPU,
+                config.maxGpuTempC,
+                summary,
+            ).setpointC
+        } else {
+            null
+        }
+        val battC = if (batteryKnown) batteryTempC else Double.NaN
+        val input = ThermalV2ShadowCoordinator.Input(
+            nowMs = nowMs,
+            batteryTempC = battC,
+            maxBatteryTempC = config.maxBatteryTempC,
+            cpuControlTempC = cpuControl,
+            gpuControlTempC = gpuControl,
+            cpuSetpointC = cpuSet,
+            gpuSetpointC = gpuSet,
+            cpuMaxKhz = telemetrySnap.cpuMaxKhz,
+            gpuCurHz = telemetrySnap.gpuCurHz,
+            gpuMaxHz = telemetrySnap.gpuMaxHz,
+            dualMining = config.isDualMining(),
+        )
+        val result = ThermalV2ShadowCoordinator.step(thermalV2ShadowState, input)
+        thermalV2ShadowState = result.state
+        val hsGpu = if (status.gpuAvailable) status.gpuHashrateHs else 0.0
+        val line = ThermalV2ShadowCoordinator.formatLogLine(
+            result = result,
+            cpuApplyMs = lanes.cpuAppliedSleepMs,
+            gpuApplyMs = lanes.gpuAppliedSleepMs,
+            batteryTempC = if (batteryKnown) batteryTempC else Double.NaN,
+            hsCpu = status.hashrateHs,
+            hsGpu = hsGpu,
+            gpuCurHz = telemetrySnap.gpuCurHz,
+            gpuMaxHz = telemetrySnap.gpuMaxHz,
+        )
+        val sig = line
+        val changed = sig != lastThermalV2ShadowSignature
+        val heartbeat = nowMs - lastThermalV2ShadowHeartbeatMs >= 10_000L
+        if (changed || heartbeat) {
+            if (changed) lastThermalV2ShadowSignature = sig
+            lastThermalV2ShadowHeartbeatMs = nowMs
+            AppLog.d("ThermalV2Shadow") { line }
+        }
+        if (nowMs - lastThermalV2ContextMs >= 10_000L) {
+            lastThermalV2ContextMs = nowMs
+            val ctx = ThermalV2ShadowCoordinator.formatContextLine(
+                batteryTempC = if (batteryKnown) batteryTempC else Double.NaN,
+                cpuControlTempC = cpuControl,
+                gpuControlTempC = gpuControl,
+                cpuSetpointC = cpuSet,
+                gpuSetpointC = gpuSet,
+                cpuPrecisionSleepMs = lastCpuPrecisionTelemetry?.sleepMs,
+                gpuPrecisionSleepMs = lastGpuPrecisionTelemetry?.sleepMs,
+                cpuOuter = lastCpuPrecisionTelemetry?.outerMode,
+                gpuOuter = lastGpuPrecisionTelemetry?.outerMode,
+            )
+            AppLog.d("ThermalV2Shadow") { ctx }
         }
     }
 

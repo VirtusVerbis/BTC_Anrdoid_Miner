@@ -16,21 +16,27 @@ object TelemetryChartLegendEntries {
         val entries = ArrayList<LegendEntry>(data.dataSetCount)
         for (i in 0 until data.dataSetCount) {
             val ds = data.getDataSetByIndex(i)
-            val label = ds.label ?: continue
+            // One legend row per data set (never skip): MPAndroidChart indexes label sizes by entry index.
+            val label = ds.label?.takeIf { it.isNotEmpty() } ?: "Series ${i + 1}"
             val shown = label !in hiddenLabels
-            entries.add(legendEntryForDataSet(ds, legend, dimmed = !shown))
+            entries.add(legendEntryForDataSet(ds, legend, label, dimmed = !shown))
         }
         legend.setCustom(entries)
     }
 
-    private fun legendEntryForDataSet(ds: IDataSet<*>, legend: Legend, dimmed: Boolean): LegendEntry {
+    private fun legendEntryForDataSet(
+        ds: IDataSet<*>,
+        legend: Legend,
+        label: String,
+        dimmed: Boolean,
+    ): LegendEntry {
         var form = ds.form
         if (form == Legend.LegendForm.DEFAULT) form = legend.form
         val formSize = if (ds.formSize.isNaN()) legend.formSize else ds.formSize
         val formLineWidth = if (ds.formLineWidth.isNaN()) legend.formLineWidth else ds.formLineWidth
         val dash = ds.formLineDashEffect ?: legend.formLineDashEffect
         val color = if (dimmed) dimColor(ds.color) else ds.color
-        return LegendEntry(ds.label, form, formSize, formLineWidth, dash, color)
+        return LegendEntry(label, form, formSize, formLineWidth, dash, color)
     }
 
     private fun dimColor(color: Int): Int =

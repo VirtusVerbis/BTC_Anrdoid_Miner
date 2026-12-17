@@ -134,6 +134,11 @@
     <string name="config_precision_tuning_summary">Fast-sensor adaptive control with calibration-based setpoint; remembers throttle between sessions. Requires auto-tune for this domain.</string>
     <string name="config_precision_package_bias">Precision package bias (CPU + GPU)</string>
     <string name="config_precision_package_bias_summary">When both CPU and GPU mine: apply optional shared package backoff to both lanes (for asymmetric SoC testing). Default off.</string>
+    <string name="config_unified_thermal_v2">Unified thermal control (v2)</string>
+    <string name="config_unified_thermal_v2_summary">Phase 1: extra thermal logging for v2 design (shadow coordinator). Does not change throttling yet.</string>
+    <string name="config_unified_thermal_v2_gate_dual">Enable CPU and GPU auto-tune for unified control while both CPU and GPU are mining.</string>
+    <string name="config_unified_thermal_v2_gate_single">Enable auto-tune for each hashing domain you use with unified control.</string>
+    <string name="config_unified_thermal_v2_save_blocked">Unified thermal control (v2) requires CPU and GPU auto-tune while dual-mining.</string>
     <string name="config_compute_temp_unavailable">CPU/GPU thermal zones are not readable on this device; battery protection still applies.</string>
     <string name="config_thermal_calibration_description">Thermal profile calibration (CPU + GPU): ~3 min mining run records per-zone temps and clock caps locally (keeps last 5 runs). Compute throttling is paused; battery hard stop remains.</string>
     <string name="config_run_thermal_calibration">Run thermal profile calibration…</string>

@@ -81,6 +81,7 @@ class SecureConfigStorage(context: Context) {
         const val KEY_PRECISION_TUNING_BY_CPU_TEMP = "precision_tuning_by_cpu_temp"
         const val KEY_PRECISION_TUNING_BY_GPU_TEMP = "precision_tuning_by_gpu_temp"
         const val KEY_PRECISION_PACKAGE_BIAS_ENABLED = "precision_package_bias_enabled"
+        const val KEY_UNIFIED_THERMAL_CONTROL_V2 = "unified_thermal_control_v2"
         const val KEY_EARLY_FULL_THROTTLE_PEAK_C = "early_full_throttle_peak_c"
         const val KEY_HASHRATE_TARGET_HPS = "hashrate_target_hps"
         const val KEY_CPU_USAGE_TARGET_PERCENT = "cpu_usage_target_percent"

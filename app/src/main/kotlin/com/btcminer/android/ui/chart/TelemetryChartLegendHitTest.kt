@@ -95,15 +95,17 @@ object TelemetryChartLegendHitTest {
                 if (drawingForm) {
                     posX += if (direction == Legend.LegendDirection.RIGHT_TO_LEFT) -formToTextSpace else formToTextSpace
                 }
+                if (i >= calculatedLabelSizes.size) break
+                val labelWidth = calculatedLabelSizes[i].width
                 if (direction == Legend.LegendDirection.RIGHT_TO_LEFT) {
-                    posX -= calculatedLabelSizes[i].width
+                    posX -= labelWidth
                 }
                 val labelLeft = posX
-                val labelRight = labelLeft + calculatedLabelSizes[i].width
+                val labelRight = labelLeft + labelWidth
                 boxLeft = minOf(boxLeft, labelLeft)
                 boxRight = maxOf(boxRight, labelRight)
                 if (direction == Legend.LegendDirection.LEFT_TO_RIGHT) {
-                    posX += calculatedLabelSizes[i].width
+                    posX += labelWidth
                 }
                 posX += if (direction == Legend.LegendDirection.RIGHT_TO_LEFT) -xEntrySpace else xEntrySpace
 

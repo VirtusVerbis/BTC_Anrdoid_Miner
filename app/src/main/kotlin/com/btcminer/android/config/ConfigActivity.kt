@@ -104,6 +104,7 @@ class ConfigActivity : AppCompatActivity() {
         }
         binding.configSliderCores.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configCoresValue.text = "${value.toInt()}"
+            applyComputeThermalControlsEnabled()
         })
         binding.configSliderIntensity.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configMaxIntensityValue.text = formatIntensityLabel(value.toInt())
@@ -311,7 +312,10 @@ class ConfigActivity : AppCompatActivity() {
         setBlockEnabled(
             cpuOk || gpuOk,
             binding.configPrecisionPackageBias,
+            binding.configUnifiedThermalV2,
+            binding.configUnifiedThermalV2Summary,
         )
+        applyUnifiedThermalV2Gate(cpuOk, gpuOk, cpuAuto, gpuAuto)
         binding.configComputeTempUnavailable.visibility =
             if (cpuOk || gpuOk) View.GONE else View.VISIBLE
         setBlockEnabled(
@@ -319,6 +323,52 @@ class ConfigActivity : AppCompatActivity() {
             binding.configThermalCalibrationDescription,
             binding.configRunThermalCalibration,
         )
+    }
+
+    private fun isDualMiningUi(): Boolean {
+        val cores = binding.configSliderCores.value.toInt()
+        return cores > 0 && binding.configGpuEnabled.isChecked
+    }
+
+    private fun unifiedThermalV2PrerequisitesMetUi(cpuOk: Boolean, gpuOk: Boolean, cpuAuto: Boolean, gpuAuto: Boolean): Boolean {
+        if (!cpuOk && !gpuOk) return false
+        val cores = binding.configSliderCores.value.toInt()
+        val gpuOn = binding.configGpuEnabled.isChecked
+        return if (cores > 0 && gpuOn) {
+            cpuAuto && gpuAuto
+        } else {
+            when {
+                cores > 0 -> cpuOk && cpuAuto
+                gpuOn -> gpuOk && gpuAuto
+                else -> true
+            }
+        }
+    }
+
+    private fun applyUnifiedThermalV2Gate(cpuOk: Boolean, gpuOk: Boolean, cpuAuto: Boolean, gpuAuto: Boolean) {
+        val sysfsOk = cpuOk || gpuOk
+        val prereqMet = unifiedThermalV2PrerequisitesMetUi(cpuOk, gpuOk, cpuAuto, gpuAuto)
+        val switch = binding.configUnifiedThermalV2
+        if (!prereqMet && switch.isChecked) {
+            switch.isChecked = false
+        }
+        val enabled = sysfsOk && prereqMet
+        val alpha = if (enabled) 1f else 0.45f
+        switch.isEnabled = enabled
+        switch.alpha = alpha
+        binding.configUnifiedThermalV2Summary.isEnabled = sysfsOk
+        binding.configUnifiedThermalV2Summary.alpha = if (sysfsOk) 1f else 0.45f
+        val hint = binding.configUnifiedThermalV2GateHint
+        if (sysfsOk && !prereqMet) {
+            hint.visibility = View.VISIBLE
+            hint.text = if (isDualMiningUi()) {
+                getString(R.string.config_unified_thermal_v2_gate_dual)
+            } else {
+                getString(R.string.config_unified_thermal_v2_gate_single)
+            }
+        } else {
+            hint.visibility = View.GONE
+        }
     }
 
     private fun confirmAndRunThermalCalibration() {
@@ -523,6 +573,7 @@ class ConfigActivity : AppCompatActivity() {
         binding.configAutoTuningGpuTemp.isChecked = c.autoTuningByGpuTemp
         binding.configPrecisionTuningGpuTemp.isChecked = c.precisionTuningByGpuTemp
         binding.configPrecisionPackageBias.isChecked = c.precisionPackageBiasEnabled
+        binding.configUnifiedThermalV2.isChecked = c.unifiedThermalControlV2
         applyComputeThermalControlsEnabled()
         binding.configHashrateTarget.editText?.setText(c.hashrateTargetHps?.toString() ?: "")
         binding.configCpuUsageTarget.editText?.setText(c.cpuUsageTargetPercent?.toString() ?: "")
@@ -632,6 +683,19 @@ class ConfigActivity : AppCompatActivity() {
 
         val gpuSha256Mode = gpuSha256ModeForCheckedRadio()
 
+        val coresForSave = binding.configSliderCores.value.toInt().coerceIn(
+            0,
+            Runtime.getRuntime().availableProcessors(),
+        )
+        val gpuEnabledForSave = binding.configGpuEnabled.isChecked
+        val cpuAutoForSave = binding.configAutoTuningCpuTemp.isChecked
+        val gpuAutoForSave = binding.configAutoTuningGpuTemp.isChecked
+        val unifiedV2ForSave = binding.configUnifiedThermalV2.isChecked
+        if (unifiedV2ForSave && coresForSave > 0 && gpuEnabledForSave && !(cpuAutoForSave && gpuAutoForSave)) {
+            Toast.makeText(this, R.string.config_unified_thermal_v2_save_blocked, Toast.LENGTH_LONG).show()
+            return
+        }
+
         val config = MiningConfig(
             stratumUrl = MiningConfig.sanitize(stratumUrlRaw, MiningConfig.MAX_STRATUM_URL_LEN),
             stratumPort = portCoerced,
@@ -667,6 +731,7 @@ class ConfigActivity : AppCompatActivity() {
             precisionTuningByGpuTemp = binding.configAutoTuningGpuTemp.isChecked &&
                 binding.configPrecisionTuningGpuTemp.isChecked,
             precisionPackageBiasEnabled = binding.configPrecisionPackageBias.isChecked,
+            unifiedThermalControlV2 = unifiedV2ForSave,
             hashrateTargetHps = binding.configHashrateTarget.editText?.text?.toString()?.trim()?.toDoubleOrNull(),
             cpuUsageTargetPercent = binding.configCpuUsageTarget.editText?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(MiningConfig.CPU_USAGE_TARGET_MIN, MiningConfig.CPU_USAGE_TARGET_MAX),
             maxIntensityPercent = binding.configSliderIntensity.value.toInt().coerceIn(

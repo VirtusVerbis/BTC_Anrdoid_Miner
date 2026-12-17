@@ -1676,11 +1676,13 @@ class MainActivity : AppCompatActivity() {
         telemetryChartHiddenLabels.retainAll(labelsPresent)
         applyTelemetryChartSeriesVisibility(chart)
         telemetryChartLayoutContext?.let { configureTelemetryChartAxes(chart, it) }
-        data.notifyDataChanged()
-        chart.notifyDataSetChanged()
+        // Custom legend must be applied before notifyDataSetChanged(): notify triggers
+        // computeLegend/calculateDimensions; updating entries afterward leaves stale label sizes (IOOBE at 8+ series).
         TelemetryChartLegendEntries.applyCustomLegend(chart, telemetryChartHiddenLabels)
         chart.legend.isEnabled = true
         applyTelemetryChartLegend(chart, chartTextColor, data.dataSetCount)
+        data.notifyDataChanged()
+        chart.notifyDataSetChanged()
         chart.calculateOffsets()
         chart.post { telemetryLegendTapTargets = TelemetryChartLegendHitTest.computeTapTargets(chart) }
         chart.invalidate()

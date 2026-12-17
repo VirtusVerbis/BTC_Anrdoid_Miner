@@ -69,6 +69,7 @@ class MiningConfigRepository(context: Context) {
                 SecureConfigStorage.KEY_PRECISION_PACKAGE_BIAS_ENABLED,
                 false,
             ),
+            unifiedThermalControlV2 = loadUnifiedThermalControlV2(),
             earlyFullThrottlePeakC = run {
                 if (!storage.containsKey(SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C)) {
                     null
@@ -118,6 +119,15 @@ class MiningConfigRepository(context: Context) {
                 storage.getInt(SecureConfigStorage.KEY_GPU_SHA256_MODE, GpuSha256Mode.GPU_FULL.ordinal)
             ),
         )
+    }
+
+    private fun loadUnifiedThermalControlV2(): Boolean {
+        if (storage.containsKey(SecureConfigStorage.KEY_UNIFIED_THERMAL_CONTROL_V2)) {
+            return storage.getBoolean(SecureConfigStorage.KEY_UNIFIED_THERMAL_CONTROL_V2, false)
+        }
+        val precisionCpu = storage.getBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_CPU_TEMP, false)
+        val precisionGpu = storage.getBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_GPU_TEMP, false)
+        return precisionCpu || precisionGpu
     }
 
     private fun loadLegacyWorkgroups(): Int {
@@ -208,6 +218,7 @@ class MiningConfigRepository(context: Context) {
             edit.putBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_CPU_TEMP, precisionCpu)
             edit.putBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_GPU_TEMP, precisionGpu)
             edit.putBoolean(SecureConfigStorage.KEY_PRECISION_PACKAGE_BIAS_ENABLED, config.precisionPackageBiasEnabled)
+            edit.putBoolean(SecureConfigStorage.KEY_UNIFIED_THERMAL_CONTROL_V2, config.unifiedThermalControlV2)
             if (config.earlyFullThrottlePeakC != null) {
                 edit.putInt(
                     SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C,

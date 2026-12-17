@@ -464,6 +464,33 @@
             android:text="@string/config_precision_tuning_gpu_temp" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/config_unified_thermal_v2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:checked="false"
+            android:text="@string/config_unified_thermal_v2" />
+
+        <TextView
+            android:id="@+id/config_unified_thermal_v2_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/config_unified_thermal_v2_summary"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <TextView
+            android:id="@+id/config_unified_thermal_v2_gate_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/config_unified_thermal_v2_gate_dual"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/config_precision_package_bias"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

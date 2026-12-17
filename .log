@@ -1,0 +1,5 @@
+﻿
+12-16 21:30:33.379  2624  2624 I adbd    : adbd service requested 'shell,v2,TERM=dumb:export ANDROID_LOG_TAGS=''; exec 
+logcat '-d' '-s' 'ThermalEarly' 'ThermalV2Shadow' 'Mining' 'PrecisionThermal' 'AppLog' 'AndroidRuntime''
+
+

@@ -1,0 +1,797 @@
+﻿--------- beginning of main
+12-16 20:53:21.104 17652 17652 D Mining  : tryStartMining(fresh=true)
+12-16 20:53:21.114 17652 17652 D Mining  : startForeground done, starting engine on background thread
+12-16 20:53:21.114 17652 18451 D Mining  : start()
+12-16 20:53:21.114 17652 18451 D Mining  : CPU SHA-256 flavor active: HW_SHA2_MIDSTATE
+12-16 20:53:26.337 17652 18451 D Mining  : Connected, draining deferred submits then flushing pending shares
+12-16 20:53:26.370 17652 18473 D Mining  : ThrottleUI: applied=0 dir=DEC tags=— batt=0 cpuCliff=0 cpuEarly=0 gpuCliff=0 gpuEarly=0 hash=0 cpuPct=0 cpuPkg=0 cpuApply=0 gpuApply=0 cpuHybridAllow=na cpuHybridDeferHunt=na gpuHybridAllow=na gpuHybridDeferHunt=na gpuCouple=na pkgActive=false
+12-16 20:53:26.378 17652 18472 D Mining  : Telemetry probe: sysfs=ok cpussZones=4 ids=22,23,29,30 sampleCpuss=41.1-46.7°C cpuZones=16 ids=2,4,6,8,10,12,14,16,18,19,20,21,25,26,27,28 sampleCpu=39.6-62.1°C gpussZones=8 ids=32-39 sampleGpuss=32.6-35.3°C skin=26.3°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=222/1100MHz
+12-16 20:53:26.385 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=0.00 eGpu=0.00 battC=24.7 hsCpu=0.000e+00 hsGpu=0.000e+00 gpuClkRatio=0.202
+12-16 20:53:26.385 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuSet=90.0 gpuSet=72.5
+12-16 20:53:27.062 17652 18472 D Mining  : Using 1 CPU worker(s), GPU wanted=true unavailable=false
+12-16 20:53:27.062 17652 18472 D Mining  : Nonce ranges: CPU=00000000-7fffffff GPU=80000000-ffffffff
+12-16 20:53:27.410 17652 18473 D ThermalEarly: domain=CPU raw=1000 eff=0 precursor=1000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=72.2 top3=72.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:27.419 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=46.2 top3=46.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:27.424 17652 18473 D Mining  : ThrottleUI: applied=0 dir=DEC tags=— batt=0 cpuCliff=0 cpuEarly=0 gpuCliff=0 gpuEarly=0 hash=0 cpuPct=0 cpuPkg=0 cpuApply=0 gpuApply=0 cpuHybridAllow=false cpuHybridDeferHunt=true gpuHybridAllow=false gpuHybridDeferHunt=false gpuCouple=skip pkgActive=false
+12-16 20:53:27.426 17652 18473 D PrecisionThermal: domain=CPU T=72.2 set=90.0 d=2.0 sleep=0 u0=0 pi=-14266,-3566,-7133 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:27.426 17652 18473 D PrecisionThermal: domain=GPU T=46.2 set=72.5 d=2.5 sleep=0 u0=0 pi=-21013,-5253,-10506 esc=0,A=800,ph=0.00 hs=4.194e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:27.438 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-17.83 eGpu=-26.27 battC=24.7 hsCpu=0.000e+00 hsGpu=4.194e+07 gpuClkRatio=0.818
+12-16 20:53:27.463 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 83 960 711.74 H/s avgWorkMs=8, noncesCpu=0, noncesGpu=94 371 840, noncesTotal=94 371 840, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:27.467 17652 18472 D Mining  : Telemetry: cpuss=43.4-60.6°C cpu=40.7-85.7°C gpuss=42.6-47.3°C skin=26.5°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 20:53:28.467 17652 18473 D ThermalEarly: domain=CPU raw=2000 eff=0 precursor=2000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=74.5 top3=74.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:53:28.468 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 249 092 734.00 H/s avgWorkMs=8, noncesCpu=0, noncesGpu=350 224 384, noncesTotal=350 224 384, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:28.471 17652 18472 D Mining  : Telemetry: cpuss=44.6-63.3°C cpu=41.1-88.4°C gpuss=47.3-51.9°C skin=26.6°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 20:53:28.479 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=51.2 top3=51.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:28.490 17652 18473 D PrecisionThermal: domain=CPU T=73.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-13603,-6967,331 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:28.490 17652 18473 D PrecisionThermal: domain=GPU T=48.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-19613,-10156,700 esc=0,A=800,ph=0.00 hs=2.469e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:28.506 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-15.47 eGpu=-21.27 battC=24.7 hsCpu=0.000e+00 hsGpu=2.469e+08 gpuClkRatio=0.818
+12-16 20:53:29.472 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 870 187.55 GPU 247 133 264.73 H/s avgWorkMs=8, noncesCpu=2 097 152, noncesGpu=595 591 168, noncesTotal=597 688 320, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:29.476 17652 18472 D Mining  : Telemetry: cpuss=48.4-64.1°C cpu=44.2-76.4°C gpuss=49.2-53.8°C skin=26.7°C battSysfs=24.7°C cpuClk=3072/3533MHz gpuClk=900/1100MHz
+12-16 20:53:29.526 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=61.5 top3=61.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:29.536 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=53.4 top3=53.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:29.546 17652 18473 D PrecisionThermal: domain=CPU T=69.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-16822,-11173,-1609 esc=0,A=800,ph=0.00 hs=8.702e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:29.546 17652 18473 D PrecisionThermal: domain=GPU T=49.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-18096,-14680,758 esc=0,A=800,ph=0.00 hs=2.471e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:29.559 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-28.50 eGpu=-19.10 battC=24.7 hsCpu=8.702e+05 hsGpu=2.471e+08 gpuClkRatio=0.818
+12-16 20:53:30.477 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 228 200.29 GPU 249 324 659.44 H/s avgWorkMs=8, noncesCpu=4 194 304, noncesGpu=851 443 712, noncesTotal=855 638 016, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:30.485 17652 18472 D Mining  : Telemetry: cpuss=45.3-58.3°C cpu=42.6-75.7°C gpuss=49.6-54.6°C skin=26.8°C battSysfs=24.7°C cpuClk=3802/3802MHz gpuClk=900/1100MHz
+12-16 20:53:30.587 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=65.2 top3=65.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:30.596 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=54.0 top3=54.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:30.603 17652 18473 D PrecisionThermal: domain=CPU T=67.7 set=90.0 d=2.0 sleep=0 u0=0 pi=-17869,-15640,-523 esc=0,A=800,ph=0.00 hs=1.228e+06 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:30.603 17652 18473 D PrecisionThermal: domain=GPU T=51.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-16933,-18914,581 esc=0,A=800,ph=0.00 hs=2.493e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:30.615 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-24.77 eGpu=-18.47 battC=24.7 hsCpu=1.228e+06 hsGpu=2.493e+08 gpuClkRatio=0.818
+12-16 20:53:31.486 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 948 079.57 GPU 250 293 005.42 H/s avgWorkMs=8, noncesCpu=4 194 304, noncesGpu=1 107 296 256, noncesTotal=1 111 490 560, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:31.490 17652 18472 D Mining  : Telemetry: cpuss=53.4-71.8°C cpu=46.1-99.2°C gpuss=49.9-55.3°C skin=27.0°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 20:53:31.631 17652 18473 D ThermalEarly: domain=CPU raw=1000 eff=0 precursor=1000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=94.7 top3=94.7 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:31.640 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=55.2 top3=55.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:31.648 17652 18473 D PrecisionThermal: domain=CPU T=77.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-10299,-18215,3785 esc=0,A=800,ph=0.00 hs=9.481e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:31.648 17652 18473 D PrecisionThermal: domain=GPU T=52.7 set=72.5 d=2.5 sleep=0 u0=0 pi=-15850,-22876,541 esc=0,A=800,ph=0.00 hs=2.503e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:31.661 17652 18473 D ThermalV2Shadow: binding=cpu mode=HOLD uCpu=376 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=4.70 eGpu=-17.30 battC=24.7 hsCpu=9.481e+05 hsGpu=2.503e+08 gpuClkRatio=0.818
+12-16 20:53:32.492 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 158 860.93 GPU 250 700 248.30 H/s avgWorkMs=8, noncesCpu=6 291 456, noncesGpu=1 361 051 648, noncesTotal=1 367 343 104, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:32.499 17652 18472 D Mining  : Telemetry: cpuss=46.5-53.6°C cpu=44.6-62.9°C gpuss=51.1-56.9°C skin=27.2°C battSysfs=24.7°C cpuClk=3072/3533MHz gpuClk=900/1100MHz
+12-16 20:53:32.688 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=56.3 top3=56.3 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:32.698 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=55.4 top3=55.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:32.704 17652 18473 D PrecisionThermal: domain=CPU T=69.8 set=90.0 d=2.0 sleep=0 u0=0 pi=-16121,-22245,-2910 esc=0,A=800,ph=0.00 hs=1.159e+06 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:32.704 17652 18473 D PrecisionThermal: domain=GPU T=53.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-15081,-26647,384 esc=0,A=800,ph=0.00 hs=2.507e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:32.715 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-33.67 eGpu=-17.07 battC=24.7 hsCpu=1.159e+06 hsGpu=2.507e+08 gpuClkRatio=0.818
+12-16 20:53:33.500 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 977 237.65 GPU 250 824 330.54 H/s avgWorkMs=8, noncesCpu=6 291 456, noncesGpu=1 614 807 040, noncesTotal=1 621 098 496, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:33.507 17652 18472 D Mining  : Telemetry: cpuss=46.5-64.1°C cpu=43.8-89.9°C gpuss=50.7-56.9°C skin=27.4°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 20:53:33.730 17652 18473 D ThermalEarly: domain=CPU raw=1000 eff=0 precursor=1000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=78.9 top3=78.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:33.737 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=55.6 top3=55.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:33.742 17652 18473 D PrecisionThermal: domain=CPU T=73.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-13596,-25644,1262 esc=0,A=800,ph=0.00 hs=9.468e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:33.742 17652 18473 D PrecisionThermal: domain=GPU T=54.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-14544,-30283,268 esc=0,A=800,ph=0.00 hs=2.509e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:33.752 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-11.13 eGpu=-16.93 battC=24.7 hsCpu=9.468e+05 hsGpu=2.509e+08 gpuClkRatio=0.818
+12-16 20:53:34.509 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 126 592.53 GPU 250 948 486.70 H/s avgWorkMs=8, noncesCpu=8 388 608, noncesGpu=1 868 562 432, noncesTotal=1 876 951 040, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:34.516 17652 18472 D Mining  : Telemetry: cpuss=50.3-69.1°C cpu=46.5-95.7°C gpuss=53.0-57.3°C skin=27.6°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 20:53:34.782 17652 18473 D ThermalEarly: domain=CPU raw=2000 eff=0 precursor=2000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=92.9 top3=92.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:53:34.790 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=57.4 top3=57.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:34.795 17652 18473 D PrecisionThermal: domain=CPU T=80.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-8034,-27653,2780 esc=0,A=800,ph=0.00 hs=1.096e+06 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:34.795 17652 18473 D PrecisionThermal: domain=GPU T=55.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-13691,-33706,426 esc=0,A=800,ph=0.00 hs=2.510e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:34.807 17652 18473 D ThermalV2Shadow: binding=cpu mode=HOLD uCpu=229 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=2.87 eGpu=-15.13 battC=24.7 hsCpu=1.096e+06 hsGpu=2.510e+08 gpuClkRatio=0.818
+12-16 20:53:35.517 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 992 147.60 GPU 251 261 380.96 H/s avgWorkMs=8, noncesCpu=8 388 608, noncesGpu=2 124 414 976, noncesTotal=2 132 803 584, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:35.524 17652 18472 D Mining  : Telemetry: cpuss=50.7-70.2°C cpu=47.3-97.7°C gpuss=53.8-58.4°C skin=27.8°C battSysfs=24.7°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 20:53:35.840 17652 18473 D ThermalEarly: domain=CPU raw=3000 eff=0 precursor=3000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=99.9 top3=99.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:53:35.848 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=58.4 top3=58.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:35.853 17652 18473 D PrecisionThermal: domain=CPU T=86.9 set=90.0 d=2.0 sleep=0 u0=0 pi=-2459,-28268,2787 esc=0,A=800,ph=0.00 hs=1.211e+06 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:35.853 17652 18473 D PrecisionThermal: domain=GPU T=56.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-12847,-36918,421 esc=0,A=800,ph=0.00 hs=2.506e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:35.863 17652 18473 D ThermalV2Shadow: binding=cpu mode=HOLD uCpu=729 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=9.87 eGpu=-14.10 battC=24.7 hsCpu=1.211e+06 hsGpu=2.506e+08 gpuClkRatio=0.818
+12-16 20:53:36.525 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 108 079.89 GPU 246 436 967.56 H/s avgWorkMs=9, noncesCpu=10 485 760, noncesGpu=2 332 033 024, noncesTotal=2 342 518 784, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:36.533 17652 18472 D Mining  : Telemetry: cpuss=52.3-66.0°C cpu=49.2-83.8°C gpuss=50.3-54.6°C skin=28.0°C battSysfs=24.7°C cpuClk=3802/3802MHz gpuClk=525/1100MHz
+12-16 20:53:36.890 17652 18473 D ThermalEarly: domain=CPU raw=4000 eff=0 precursor=4000 osCap=0 outlierFull=0 precursorActive=1 cliffTemp=93.7 top3=93.7 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:53:36.900 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=51.7 top3=51.7 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:36.907 17652 18473 D PrecisionThermal: domain=CPU T=89.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-572,-28411,943 esc=0,A=800,ph=0.00 hs=1.084e+06 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:36.907 17652 18473 D PrecisionThermal: domain=GPU T=54.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-14165,-40459,-659 esc=0,A=800,ph=0.00 hs=2.442e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:36.918 17652 18473 D ThermalV2Shadow: binding=cpu mode=HOLD uCpu=293 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=3.67 eGpu=-20.77 battC=24.7 hsCpu=1.084e+06 hsGpu=2.442e+08 gpuClkRatio=0.477
+12-16 20:53:36.918 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=93.7 gpuT=51.7 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:53:37.535 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 001 313.98 GPU 236 710 624.90 H/s avgWorkMs=14, noncesCpu=10 485 760, noncesGpu=2 478 833 664, noncesTotal=2 489 319 424, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:37.540 17652 18472 D Mining  : Telemetry: cpuss=46.7-47.6°C cpu=45.1-48.0°C gpuss=46.9-49.6°C skin=28.2°C battSysfs=24.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:37.951 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=46.2 top3=46.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:37.971 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=47.5 top3=47.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:37.985 17652 18473 D PrecisionThermal: domain=CPU T=74.2 set=90.0 d=2.0 sleep=0 u0=0 pi=-12626,-31568,-6027 esc=0,A=800,ph=0.00 hs=9.819e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:37.985 17652 18473 D PrecisionThermal: domain=GPU T=52.2 set=72.5 d=2.5 sleep=0 u0=0 pi=-16207,-44511,-1021 esc=0,A=800,ph=0.00 hs=2.351e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:38.001 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-43.77 eGpu=-25.00 battC=24.7 hsCpu=9.819e+05 hsGpu=2.351e+08 gpuClkRatio=0.477
+12-16 20:53:38.543 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 096 072.47 GPU 228 896 468.29 H/s avgWorkMs=14, noncesCpu=12 582 912, noncesGpu=2 627 731 456, noncesTotal=2 640 314 368, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:38.549 17652 18472 D Mining  : Telemetry: cpuss=41.7-43.8°C cpu=40.1-44.6°C gpuss=44.2-46.5°C skin=28.4°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:39.033 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=42.7 top3=42.7 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:39.045 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=45.3 top3=45.3 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:39.057 17652 18473 D Mining  : ThrottleUI: applied=0 dir=DEC tags=— batt=0 cpuCliff=0 cpuEarly=0 gpuCliff=0 gpuEarly=0 hash=0 cpuPct=0 cpuPkg=0 cpuApply=0 gpuApply=0 cpuHybridAllow=false cpuHybridDeferHunt=true gpuHybridAllow=true gpuHybridDeferHunt=false gpuCouple=skip pkgActive=false
+12-16 20:53:39.059 17652 18473 D PrecisionThermal: domain=CPU T=63.2 set=90.0 d=2.0 sleep=0 u0=0 pi=-21441,-36928,-4407 esc=0,A=800,ph=0.00 hs=1.059e+06 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:39.059 17652 18473 D PrecisionThermal: domain=GPU T=49.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-18150,-49048,-971 esc=0,A=800,ph=0.00 hs=2.262e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:39.079 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-47.27 eGpu=-27.20 battC=24.7 hsCpu=1.059e+06 hsGpu=2.262e+08 gpuClkRatio=0.477
+12-16 20:53:39.552 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 1 007 600.26 GPU 222 343 789.88 H/s avgWorkMs=14, noncesCpu=12 582 912, noncesGpu=2 776 629 248, noncesTotal=2 789 212 160, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:39.558 17652 18472 D Mining  : Telemetry: cpuss=39.7-41.9°C cpu=38.2-42.6°C gpuss=42.3-44.9°C skin=28.6°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:40.111 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=41.9 top3=41.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:40.123 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=43.8 top3=43.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:40.134 17652 18473 D Mining  : ThrottleUI: applied=0 dir=DEC tags=— batt=0 cpuCliff=0 cpuEarly=0 gpuCliff=0 gpuEarly=0 hash=0 cpuPct=0 cpuPkg=0 cpuApply=0 gpuApply=0 cpuHybridAllow=true cpuHybridDeferHunt=true gpuHybridAllow=true gpuHybridDeferHunt=false gpuCouple=skip pkgActive=false
+12-16 20:53:40.137 17652 18473 D PrecisionThermal: domain=CPU T=55.7 set=90.0 d=2.0 sleep=0 u0=0 pi=-27405,-43779,-2981 esc=0,A=800,ph=0.00 hs=9.756e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:40.137 17652 18473 D PrecisionThermal: domain=GPU T=47.7 set=72.5 d=2.5 sleep=0 u0=0 pi=-19834,-54007,-841 esc=0,A=800,ph=0.00 hs=2.198e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:40.154 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-48.10 eGpu=-28.70 battC=24.7 hsCpu=9.756e+05 hsGpu=2.198e+08 gpuClkRatio=0.477
+12-16 20:53:40.562 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 932 136.60 GPU 216 566 404.03 H/s avgWorkMs=14, noncesCpu=12 582 912, noncesGpu=2 923 429 888, noncesTotal=2 936 012 800, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:40.568 17652 18472 D Mining  : Telemetry: cpuss=38.2-40.3°C cpu=36.6-40.7°C gpuss=40.7-43.4°C skin=28.8°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:41.187 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=40.0 top3=40.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:41.199 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=43.0 top3=43.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:41.218 17652 18473 D PrecisionThermal: domain=CPU T=50.2 set=90.0 d=2.0 sleep=0 u0=0 pi=-31804,-51730,-2199 esc=0,A=800,ph=0.00 hs=9.049e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:41.218 17652 18473 D PrecisionThermal: domain=GPU T=46.1 set=72.5 d=2.5 sleep=0 u0=0 pi=-21152,-59295,-659 esc=0,A=800,ph=0.00 hs=2.146e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:41.238 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-49.97 eGpu=-29.50 battC=24.7 hsCpu=9.049e+05 hsGpu=2.146e+08 gpuClkRatio=0.477
+12-16 20:53:41.570 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 867 368.30 GPU 211 782 427.79 H/s avgWorkMs=14, noncesCpu=12 582 912, noncesGpu=3 072 327 680, noncesTotal=3 084 910 592, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:41.577 17652 18472 D Mining  : Telemetry: cpuss=37.8-39.6°C cpu=35.9-40.3°C gpuss=40.3-43.4°C skin=28.9°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:42.271 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=39.8 top3=39.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:42.284 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=42.3 top3=42.3 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:42.297 17652 18473 D PrecisionThermal: domain=CPU T=46.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-34728,-60413,-1462 esc=0,A=800,ph=0.00 hs=8.324e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:42.298 17652 18473 D PrecisionThermal: domain=GPU T=44.7 set=72.5 d=2.5 sleep=0 u0=0 pi=-22214,-64849,-531 esc=0,A=800,ph=0.00 hs=2.092e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:42.316 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-50.20 eGpu=-30.23 battC=24.7 hsCpu=8.324e+05 hsGpu=2.092e+08 gpuClkRatio=0.477
+12-16 20:53:42.579 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 810 963.65 GPU 207 741 855.12 H/s avgWorkMs=14, noncesCpu=12 582 912, noncesGpu=3 223 322 624, noncesTotal=3 235 905 536, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:42.585 17652 18472 D Mining  : Telemetry: cpuss=37.0-39.6°C cpu=35.5-39.9°C gpuss=39.9-42.6°C skin=29.0°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:43.348 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=39.1 top3=39.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:43.362 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=41.4 top3=41.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:43.379 17652 18473 D PrecisionThermal: domain=CPU T=44.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-36834,-69621,-1053 esc=0,A=800,ph=0.00 hs=7.788e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:43.379 17652 18473 D PrecisionThermal: domain=GPU T=43.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-23156,-70638,-471 esc=0,A=800,ph=0.00 hs=2.037e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:43.397 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-50.93 eGpu=-31.13 battC=24.7 hsCpu=7.788e+05 hsGpu=2.037e+08 gpuClkRatio=0.477
+12-16 20:53:43.623 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 759 975.36 GPU 202 280 107.75 H/s avgWorkMs=17, noncesCpu=12 582 912, noncesGpu=3 349 151 744, noncesTotal=3 361 734 656, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:43.631 17652 18472 D Mining  : Telemetry: cpuss=35.9-38.4°C cpu=34.7-39.6°C gpuss=38.8-41.5°C skin=29.1°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:53:44.429 17652 18473 D ThermalEarly: domain=CPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=39.2 top3=39.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:53:44.455 17652 18473 D PrecisionThermal: domain=CPU T=42.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-38166,-79163,-665 esc=0,A=800,ph=0.00 hs=8.550e+05 outer=HYBRID flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:53:44.455 17652 18473 D PrecisionThermal: domain=GPU T=42.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-23769,-76580,-306 esc=0,A=800,ph=0.00 hs=2.004e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:53:44.480 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=0 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-50.80 eGpu=-31.13 battC=24.7 hsCpu=8.550e+05 hsGpu=2.004e+08 gpuClkRatio=0.477
+12-16 20:53:44.633 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 835 471.17 GPU 199 200 198.51 H/s avgWorkMs=14, noncesCpu=14 680 064, noncesGpu=3 500 146 688, noncesTotal=3 514 826 752, blockTemplate=3 569, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:53:44.639 17652 18472 D Mining  : Telemetry: cpuss=35.9-38.0°C cpu=34.7-39.2°C gpuss=38.8-41.9°C skin=29.1°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:54:04.542 17652 18479 D Mining  : GPU scan jobId=44a8a submit=d4400000-d45fffff result=d4200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=19530
+12-16 20:54:04.547 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 391 635.47 GPU 94 887 679.86 H/s avgWorkMs=711, noncesCpu=14 680 064, noncesGpu=3 556 769 792, noncesTotal=3 571 449 856, blockTemplate=3 570, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:54:04.557 17652 18472 D Mining  : Telemetry: cpuss=27.8-29.6°C cpu=27.8-29.9°C gpuss=28.0-28.8°C skin=27.8°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:54:04.560 17652 18479 D Mining  : Telemetry@scan: cpuss=28.4°C cpu=29.1°C gpuss=29.3°C skin=27.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=19530
+12-16 20:54:13.763 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 314 348.27 GPU 76 611 163.00 H/s avgWorkMs=12, noncesCpu=14 680 064, noncesGpu=3 577 741 312, noncesTotal=3 592 421 376, blockTemplate=3 570, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:54:13.767 17652 18479 D Mining  : GPU scan jobId=44a8a submit=d5800000-d59fffff result=d5600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=9090
+12-16 20:54:13.794 17652 18479 D Mining  : Telemetry@scan: cpuss=28.0°C cpu=28.6°C gpuss=27.6°C skin=27.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=9090
+12-16 20:54:13.795 17652 18472 D Mining  : Telemetry: cpuss=27.4-29.2°C cpu=27.0-29.6°C gpuss=27.6-28.4°C skin=27.5°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:54:13.822 17652 18473 D ThermalEarly: domain=CPU raw=1000 eff=0 precursor=0 osCap=1000 outlierFull=0 precursorActive=1 cliffTemp=29.8 top3=29.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:54:13.835 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=29.2 top3=29.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:54:13.849 17652 18473 D Mining  : ThrottleUI: applied=0 dir=DEC tags=— batt=0 cpuCliff=0 cpuEarly=0 gpuCliff=0 gpuEarly=0 hash=0 cpuPct=0 cpuPkg=0 cpuApply=0 gpuApply=0 cpuHybridAllow=true cpuHybridDeferHunt=false gpuHybridAllow=true gpuHybridDeferHunt=false gpuCouple=skip pkgActive=false
+12-16 20:54:13.851 17652 18473 D PrecisionThermal: domain=CPU T=37.9 set=90.0 d=2.0 sleep=0 u0=0 pi=-41664,-89579,-1748 esc=0,A=800,ph=0.00 hs=3.143e+05 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:54:13.851 17652 18473 D PrecisionThermal: domain=GPU T=38.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-27573,-83474,-1902 esc=0,A=800,ph=0.00 hs=7.661e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:54:13.870 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=500 uGpu=500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.20 eGpu=-43.30 battC=24.7 hsCpu=3.143e+05 hsGpu=7.661e+07 gpuClkRatio=0.477
+12-16 20:54:13.870 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=29.8 gpuT=29.2 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=HILL gpuOuter=HILL
+12-16 20:54:26.656 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 246 342.86 GPU 60 283 618.20 H/s avgWorkMs=2743, noncesCpu=14 680 064, noncesGpu=3 592 421 376, noncesTotal=3 607 101 440, blockTemplate=3 570, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:54:26.659 17652 18479 D Mining  : GPU scan jobId=44a8a submit=d6600000-d67fffff result=d6400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=12791
+12-16 20:54:26.668 17652 18472 D Mining  : Telemetry: cpuss=27.0-28.4°C cpu=26.6-29.2°C gpuss=26.9-27.3°C skin=27.1°C battSysfs=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:54:26.672 17652 18479 D Mining  : Telemetry@scan: cpuss=27.6°C cpu=28.1°C gpuss=27.1°C skin=27.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=12791
+12-16 20:54:31.278 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 174 785.97 GPU 42 857 520.20 H/s avgWorkMs=13, noncesCpu=14 680 064, noncesGpu=3 628 072 960, noncesTotal=3 642 753 024, blockTemplate=3 570, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:54:31.285 17652 18479 D Mining  : GPU scan jobId=44a8a submit=d8800000-d89fffff result=d8600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=4393
+12-16 20:54:31.293 17652 18472 D Mining  : Telemetry: cpuss=26.6-28.0°C cpu=26.6-28.8°C gpuss=26.9-27.3°C skin=27.0°C battSysfs=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:54:31.295 17652 18479 D Mining  : Telemetry@scan: cpuss=27.6°C cpu=28.0°C gpuss=27.0°C skin=27.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=4393
+12-16 20:54:44.772 17652 18479 D Mining  : GPU scan jobId=44a8a submit=d9c00000-d9dfffff result=d9a00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=13348
+12-16 20:54:44.773 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 959 562.70 H/s avgWorkMs=1624, noncesCpu=14 680 064, noncesGpu=3 649 044 480, noncesTotal=3 663 724 544, blockTemplate=3 570, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:54:44.784 17652 18472 D Mining  : Telemetry: cpuss=26.6-27.6°C cpu=26.2-28.4°C gpuss=26.1-27.3°C skin=26.8°C battSysfs=25.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:54:44.785 17652 18479 D Mining  : Telemetry@scan: cpuss=27.3°C cpu=27.4°C gpuss=26.9°C skin=26.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=13348
+12-16 20:55:05.391 17652 18479 D Mining  : GPU scan jobId=44a8a submit=dac00000-dadfffff result=daa00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=20515
+12-16 20:55:05.398 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 705 794.10 H/s avgWorkMs=2575, noncesCpu=14 680 064, noncesGpu=3 665 821 696, noncesTotal=3 680 501 760, blockTemplate=3 571, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:55:05.404 17652 18472 D Mining  : Telemetry: cpuss=26.2-28.4°C cpu=26.2-29.2°C gpuss=26.1-26.9°C skin=26.6°C battSysfs=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:55:05.404 17652 18479 D Mining  : Telemetry@scan: cpuss=27.0°C cpu=27.4°C gpuss=26.6°C skin=26.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=20515
+12-16 20:55:05.416 17652 18473 D ThermalEarly: domain=CPU raw=2000 eff=0 precursor=0 osCap=2000 outlierFull=0 precursorActive=1 cliffTemp=29.3 top3=29.3 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:55:05.437 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.8 top3=30.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:55:05.452 17652 18473 D PrecisionThermal: domain=CPU T=34.9 set=90.0 d=2.0 sleep=0 u0=0 pi=-44068,-100596,-1202 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:55:05.452 17652 18473 D PrecisionThermal: domain=GPU T=35.5 set=72.5 d=2.5 sleep=0 u0=0 pi=-29589,-90871,-1007 esc=0,A=800,ph=0.00 hs=1.960e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:55:05.469 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=1000 uGpu=1000 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.67 eGpu=-41.67 battC=24.7 hsCpu=0.000e+00 hsGpu=1.960e+06 gpuClkRatio=0.477
+12-16 20:55:05.469 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=29.3 gpuT=30.8 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:55:13.786 17652 18479 D Mining  : GPU scan jobId=44a8a submit=dd400000-dd5fffff result=dd200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=8118
+12-16 20:55:13.789 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 447 292.86 H/s avgWorkMs=13, noncesCpu=14 680 064, noncesGpu=3 707 764 736, noncesTotal=3 722 444 800, blockTemplate=3 571, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:55:13.801 17652 18479 D Mining  : Telemetry@scan: cpuss=26.9°C cpu=27.3°C gpuss=26.6°C skin=26.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=8118
+12-16 20:55:13.802 17652 18472 D Mining  : Telemetry: cpuss=26.2-27.6°C cpu=25.8-28.4°C gpuss=26.1-27.6°C skin=26.5°C battSysfs=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:55:14.422 17652 18473 D ThermalEarly: domain=CPU raw=3000 eff=0 precursor=0 osCap=3000 outlierFull=0 precursorActive=1 cliffTemp=30.2 top3=30.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:55:14.443 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=31.8 top3=31.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:55:14.457 17652 18473 D PrecisionThermal: domain=CPU T=33.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-45397,-111946,-664 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:55:14.457 17652 18473 D PrecisionThermal: domain=GPU T=34.2 set=72.5 d=2.5 sleep=0 u0=0 pi=-30638,-98531,-524 esc=0,A=800,ph=0.00 hs=3.432e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:55:14.474 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=1500 uGpu=1500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-59.83 eGpu=-40.73 battC=25.7 hsCpu=0.000e+00 hsGpu=3.432e+06 gpuClkRatio=0.477
+12-16 20:55:14.919 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 5 257 653.57 H/s avgWorkMs=139, noncesCpu=14 680 064, noncesGpu=3 846 176 768, noncesTotal=3 860 856 832, blockTemplate=3 571, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:55:14.926 17652 18472 D Mining  : Telemetry: cpuss=28.1-30.3°C cpu=27.4-31.5°C gpuss=30.3-33.4°C skin=26.5°C battSysfs=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:55:15.505 17652 18473 D ThermalEarly: domain=CPU raw=4000 eff=0 precursor=0 osCap=4000 outlierFull=0 precursorActive=1 cliffTemp=31.9 top3=31.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:55:15.517 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=34.1 top3=34.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:55:15.530 17652 18473 D PrecisionThermal: domain=CPU T=32.8 set=90.0 d=2.0 sleep=0 u0=0 pi=-45776,-123390,-189 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:55:15.530 17652 18473 D PrecisionThermal: domain=GPU T=34.2 set=72.5 d=2.5 sleep=0 u0=0 pi=-30676,-106200,-18 esc=0,A=800,ph=0.00 hs=6.463e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:55:15.549 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=2000 uGpu=2000 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-58.10 eGpu=-38.43 battC=25.7 hsCpu=0.000e+00 hsGpu=6.463e+06 gpuClkRatio=0.477
+12-16 20:55:15.549 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=31.9 gpuT=34.1 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:55:15.928 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 8 214 444.75 H/s avgWorkMs=14, noncesCpu=14 680 064, noncesGpu=3 997 171 712, noncesTotal=4 011 851 776, blockTemplate=3 571, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:55:15.934 17652 18472 D Mining  : Telemetry: cpuss=28.9-30.7°C cpu=28.1-31.9°C gpuss=31.5-34.6°C skin=26.6°C battSysfs=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:55:45.769 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 8 779 259.05 H/s avgWorkMs=14, noncesCpu=14 680 064, noncesGpu=4 020 240 384, noncesTotal=4 034 920 448, blockTemplate=3 571, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:55:45.775 17652 18479 D Mining  : GPU scan jobId=44a8a submit=efe00000-efffffff result=efc00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=29684
+12-16 20:55:45.786 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.6°C cpu=25.8-28.0°C gpuss=26.1-27.3°C skin=26.3°C battSysfs=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:55:45.787 17652 18479 D Mining  : Telemetry@scan: cpuss=26.7°C cpu=27.1°C gpuss=27.1°C skin=26.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=29684
+12-16 20:56:05.180 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 6 244 238.33 H/s avgWorkMs=3310, noncesCpu=14 680 064, noncesGpu=4 039 114 752, noncesTotal=4 053 794 816, blockTemplate=3 571, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:56:05.184 17652 18479 D Mining  : GPU scan jobId=44a8a submit=f1000000-f11fffff result=f0e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=19289
+12-16 20:56:05.193 17652 18479 D Mining  : Telemetry@scan: cpuss=26.6°C cpu=26.9°C gpuss=26.2°C skin=26.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=19289
+12-16 20:56:05.201 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.6°C cpu=25.4-28.0°C gpuss=25.7-26.9°C skin=26.2°C battSysfs=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:56:05.234 17652 18473 D ThermalEarly: domain=CPU raw=5000 eff=0 precursor=0 osCap=5000 outlierFull=0 precursorActive=1 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:56:05.255 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.0 top3=28.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:56:05.268 17652 18473 D PrecisionThermal: domain=CPU T=31.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-46965,-135131,-594 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:56:05.268 17652 18473 D PrecisionThermal: domain=GPU T=32.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-32399,-114300,-861 esc=0,A=800,ph=0.00 hs=6.244e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:56:05.286 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=2500 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.47 eGpu=-44.50 battC=25.7 hsCpu=0.000e+00 hsGpu=6.244e+06 gpuClkRatio=0.477
+12-16 20:56:05.286 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.5 gpuT=28.0 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:56:12.771 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 6 293 055.93 H/s avgWorkMs=1028, noncesCpu=14 680 064, noncesGpu=4 078 960 640, noncesTotal=4 093 640 704, blockTemplate=3 572, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:56:12.772 17652 18479 D Mining  : GPU scan jobId=44a8a submit=f3600000-f37fffff result=f3400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7325
+12-16 20:56:12.781 17652 18479 D Mining  : Telemetry@scan: cpuss=26.5°C cpu=26.9°C gpuss=26.1°C skin=26.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7325
+12-16 20:56:12.784 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.6°C cpu=25.8-28.0°C gpuss=26.1-26.9°C skin=26.2°C battSysfs=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:56:16.785 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 501 761.16 H/s avgWorkMs=826, noncesCpu=14 680 064, noncesGpu=4 097 835 008, noncesTotal=4 112 515 072, blockTemplate=3 572, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:56:16.791 17652 18479 D Mining  : GPU scan jobId=44a8a submit=f4800000-f49fffff result=f4600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=3899
+12-16 20:56:16.800 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.6°C cpu=25.8-28.0°C gpuss=26.1-26.5°C skin=26.2°C battSysfs=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:56:16.800 17652 18479 D Mining  : Telemetry@scan: cpuss=26.5°C cpu=27.1°C gpuss=26.2°C skin=26.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=3899
+12-16 20:56:27.782 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 296 279.36 H/s avgWorkMs=445, noncesCpu=14 680 064, noncesGpu=4 116 709 376, noncesTotal=4 131 389 440, blockTemplate=3 572, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:56:27.787 17652 18479 D Mining  : GPU scan jobId=44a8a submit=f5a00000-f5bfffff result=f5800000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=10874
+12-16 20:56:27.816 17652 18479 D Mining  : Telemetry@scan: cpuss=26.6°C cpu=27.0°C gpuss=27.0°C skin=26.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=10874
+12-16 20:56:27.816 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.3°C cpu=25.4-28.0°C gpuss=25.7-26.5°C skin=26.1°C battSysfs=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:56:27.847 17652 18473 D ThermalEarly: domain=CPU raw=6000 eff=0 precursor=0 osCap=6000 outlierFull=0 precursorActive=1 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:56:27.879 17652 18473 D PrecisionThermal: domain=CPU T=30.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-47738,-147066,-386 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:56:27.879 17652 18473 D PrecisionThermal: domain=GPU T=30.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-33519,-122680,-560 esc=0,A=800,ph=0.00 hs=2.296e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:56:27.896 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=3000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.47 eGpu=-44.50 battC=25.7 hsCpu=0.000e+00 hsGpu=2.296e+06 gpuClkRatio=0.477
+12-16 20:56:27.897 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.5 gpuT=28.0 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:56:47.768 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 806 905.02 H/s avgWorkMs=556, noncesCpu=14 680 064, noncesGpu=4 158 652 416, noncesTotal=4 173 332 480, blockTemplate=3 572, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:56:47.770 17652 18479 D Mining  : GPU scan jobId=44a8a submit=f8200000-f83fffff result=f8000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=19695
+12-16 20:56:47.781 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.3°C cpu=25.4-28.0°C gpuss=25.3-26.1°C skin=26.0°C battSysfs=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:56:47.781 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.8°C gpuss=25.9°C skin=26.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=19695
+12-16 20:57:04.263 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 342 710.67 H/s avgWorkMs=2200, noncesCpu=14 680 064, noncesGpu=4 177 526 784, noncesTotal=4 192 206 848, blockTemplate=3 572, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:57:04.266 17652 18479 D Mining  : GPU scan jobId=44a8a submit=f9400000-f95fffff result=f9200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=16372
+12-16 20:57:04.275 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.1-27.6°C gpuss=25.3-26.1°C skin=25.9°C battSysfs=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:57:04.277 17652 18479 D Mining  : Telemetry@scan: cpuss=26.5°C cpu=26.7°C gpuss=25.9°C skin=25.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=16372
+12-16 20:57:12.756 17652 18479 D Mining  : GPU scan jobId=44a8a submit=fa600000-fa7fffff result=fa400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=8369
+12-16 20:57:12.758 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 1 957 831.32 H/s avgWorkMs=1831, noncesCpu=14 680 064, noncesGpu=4 196 401 152, noncesTotal=4 211 081 216, blockTemplate=3 573, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:57:12.768 17652 18479 D Mining  : Telemetry@scan: cpuss=26.5°C cpu=26.6°C gpuss=26.0°C skin=25.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=8369
+12-16 20:57:12.770 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.4-28.0°C gpuss=25.7-26.5°C skin=25.9°C battSysfs=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:57:12.841 17652 18473 D ThermalEarly: domain=CPU raw=7000 eff=0 precursor=0 osCap=7000 outlierFull=0 precursorActive=1 cliffTemp=28.9 top3=28.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:57:12.854 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=29.1 top3=29.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:57:12.868 17652 18473 D PrecisionThermal: domain=CPU T=29.8 set=90.0 d=2.0 sleep=0 u0=0 pi=-48128,-159098,-195 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:57:12.868 17652 18473 D PrecisionThermal: domain=GPU T=30.1 set=72.5 d=2.5 sleep=0 u0=0 pi=-33949,-131167,-214 esc=0,A=800,ph=0.00 hs=1.958e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:57:12.887 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=3500 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.07 eGpu=-43.43 battC=25.7 hsCpu=0.000e+00 hsGpu=1.958e+06 gpuClkRatio=0.477
+12-16 20:57:12.888 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.9 gpuT=29.1 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:57:18.758 17652 18479 D Mining  : GPU scan jobId=44a8a submit=fcc00000-fcdfffff result=fca00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=5740
+12-16 20:57:18.759 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 344 841.29 H/s avgWorkMs=717, noncesCpu=14 680 064, noncesGpu=4 236 247 040, noncesTotal=4 250 927 104, blockTemplate=3 573, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:57:18.783 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.3°C cpu=25.4-27.6°C gpuss=25.3-26.1°C skin=25.9°C battSysfs=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:57:18.784 17652 18479 D Mining  : Telemetry@scan: cpuss=26.3°C cpu=26.8°C gpuss=26.0°C skin=25.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=5740
+12-16 20:57:49.772 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 1 658 993.41 H/s avgWorkMs=13, noncesCpu=14 680 064, noncesGpu=4 253 024 256, noncesTotal=4 267 704 320, blockTemplate=3 573, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:57:49.774 17652 18479 D Mining  : GPU scan jobId=44a8a submit=fdc00000-fddfffff result=fda00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=30897
+12-16 20:57:49.780 17652 18472 D Mining  : Telemetry: cpuss=25.8-26.9°C cpu=25.1-27.6°C gpuss=25.3-26.5°C skin=25.8°C battSysfs=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:57:49.781 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.6°C gpuss=26.1°C skin=25.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=30897
+12-16 20:58:04.765 17652 18479 D Mining  : GPU scan jobId=44a8a submit=fee00000-feffffff result=fec00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=14876
+12-16 20:58:04.770 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 40 319.77 GPU 1 451 511.58 H/s avgWorkMs=4588, noncesCpu=16 777 216, noncesGpu=4 271 898 624, noncesTotal=4 288 675 840, blockTemplate=3 573, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:04.778 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.3°C gpuss=25.7°C skin=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=14876
+12-16 20:58:04.780 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.1-27.3°C gpuss=25.7-26.9°C skin=25.7°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:58:04.851 17652 18473 D ThermalEarly: domain=CPU raw=8000 eff=0 precursor=0 osCap=8000 outlierFull=0 precursorActive=1 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:58:04.862 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=29.2 top3=29.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:58:04.889 17652 18473 D PrecisionThermal: domain=CPU T=29.4 set=90.0 d=2.0 sleep=0 u0=0 pi=-48494,-171221,-182 esc=0,A=800,ph=0.00 hs=4.032e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:58:04.889 17652 18473 D PrecisionThermal: domain=GPU T=29.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-34190,-139715,-120 esc=0,A=800,ph=0.00 hs=1.452e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:58:04.914 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=4000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.47 eGpu=-43.30 battC=25.7 hsCpu=4.032e+04 hsGpu=1.452e+06 gpuClkRatio=0.477
+12-16 20:58:04.914 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.5 gpuT=29.2 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:58:12.779 17652 18479 D Mining  : GPU scan jobId=4ad92 submit=81200000-813fffff result=81000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7747
+12-16 20:58:12.779 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 35 064.74 GPU 1 332 460.14 H/s avgWorkMs=13, noncesCpu=16 777 216, noncesGpu=4 307 550 208, noncesTotal=4 324 327 424, blockTemplate=3 574, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:12.790 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.5°C gpuss=25.8°C skin=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7747
+12-16 20:58:12.791 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=25.1-27.6°C gpuss=25.3-26.5°C skin=25.7°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:58:20.764 17652 18479 D Mining  : GPU scan jobId=4ad92 submit=82400000-825fffff result=82200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7864
+12-16 20:58:20.766 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 67 660.98 GPU 2 368 134.22 H/s avgWorkMs=1571, noncesCpu=16 777 216, noncesGpu=4 326 424 576, noncesTotal=4 343 201 792, blockTemplate=3 574, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:20.786 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=25.1-27.6°C gpuss=25.7-26.1°C skin=25.7°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:58:20.788 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.4°C gpuss=26.1°C skin=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7864
+12-16 20:58:23.533 17652 18479 D Mining  : GPU scan jobId=4ad92 submit=83600000-837fffff result=83400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=2642
+12-16 20:58:23.538 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 62 106.55 GPU 2 732 688.36 H/s avgWorkMs=305, noncesCpu=16 777 216, noncesGpu=4 345 298 944, noncesTotal=4 362 076 160, blockTemplate=3 574, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:23.547 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.4°C gpuss=26.0°C skin=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=2642
+12-16 20:58:23.549 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.4-27.6°C gpuss=25.7-26.9°C skin=25.7°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:58:23.591 17652 18473 D ThermalEarly: domain=CPU raw=9000 eff=0 precursor=0 osCap=9000 outlierFull=0 precursorActive=1 cliffTemp=28.3 top3=28.3 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:58:23.609 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:58:23.623 17652 18473 D PrecisionThermal: domain=CPU T=29.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-48806,-183423,-156 esc=0,A=800,ph=0.00 hs=6.211e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:58:23.623 17652 18473 D PrecisionThermal: domain=GPU T=29.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-34534,-148348,-171 esc=0,A=800,ph=0.00 hs=2.733e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:58:23.648 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=4500 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.73 eGpu=-43.97 battC=25.7 hsCpu=6.211e+04 hsGpu=2.733e+06 gpuClkRatio=0.477
+12-16 20:58:23.649 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.3 gpuT=28.5 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:58:26.687 17652 18479 D Mining  : GPU scan jobId=4ad92 submit=87800000-879fffff result=87600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=2678
+12-16 20:58:26.688 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 56 808.76 GPU 4 374 274.14 H/s avgWorkMs=14, noncesCpu=16 777 216, noncesGpu=4 414 504 960, noncesTotal=4 431 282 176, blockTemplate=3 574, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:26.695 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.3°C cpu=25.4-27.6°C gpuss=25.7-26.5°C skin=25.8°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:58:26.696 17652 18479 D Mining  : Telemetry@scan: cpuss=26.3°C cpu=26.6°C gpuss=26.0°C skin=25.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=2678
+12-16 20:58:27.041 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 20:58:27.196 17652 18473 D ThermalEarly: domain=CPU raw=10000 eff=0 precursor=0 osCap=10000 outlierFull=0 precursorActive=1 cliffTemp=29.9 top3=29.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:58:27.208 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=31.5 top3=31.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:58:27.222 17652 18473 D PrecisionThermal: domain=CPU T=29.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-48552,-195561,127 esc=0,A=800,ph=0.00 hs=5.618e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:58:27.222 17652 18473 D PrecisionThermal: domain=GPU T=30.1 set=72.5 d=2.5 sleep=0 u0=0 pi=-33927,-156830,303 esc=0,A=800,ph=0.00 hs=5.787e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:58:27.240 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-60.10 eGpu=-41.00 battC=25.7 hsCpu=5.618e+04 hsGpu=5.787e+06 gpuClkRatio=0.477
+12-16 20:58:39.767 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=82400000-825fffff result=82200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=12451
+12-16 20:58:39.782 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 41 933.81 GPU 4 990 123.93 H/s avgWorkMs=357, noncesCpu=16 777 216, noncesGpu=4 502 585 344, noncesTotal=4 519 362 560, blockTemplate=3 575, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:39.788 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.5°C gpuss=26.9°C skin=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=12451
+12-16 20:58:39.789 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.6°C cpu=25.4-28.0°C gpuss=25.7-28.0°C skin=25.7°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:58:51.755 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 5 311 392.50 H/s avgWorkMs=12, noncesCpu=16 777 216, noncesGpu=4 521 459 712, noncesTotal=4 538 236 928, blockTemplate=3 575, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:58:51.756 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=83600000-837fffff result=83400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=11868
+12-16 20:58:51.767 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.5°C gpuss=25.8°C skin=25.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=11868
+12-16 20:58:51.769 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.1-27.6°C gpuss=25.3-26.5°C skin=25.7°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:04.785 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 4 067 781.95 H/s avgWorkMs=1199, noncesCpu=16 777 216, noncesGpu=4 542 431 232, noncesTotal=4 559 208 448, blockTemplate=3 575, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:04.790 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=84a00000-84bfffff result=84800000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=12897
+12-16 20:59:04.800 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=25.1-27.3°C gpuss=25.3-25.7°C skin=25.6°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:04.800 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.6°C gpuss=25.7°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=12897
+12-16 20:59:04.986 17652 18473 D ThermalEarly: domain=CPU raw=11000 eff=0 precursor=0 osCap=11000 outlierFull=0 precursorActive=1 cliffTemp=28.8 top3=28.8 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:59:05.014 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.0 top3=30.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:59:05.033 17652 18473 D PrecisionThermal: domain=CPU T=29.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-48694,-207735,-71 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:59:05.033 17652 18473 D PrecisionThermal: domain=GPU T=30.1 set=72.5 d=2.5 sleep=0 u0=0 pi=-33943,-165316,-7 esc=0,A=800,ph=0.00 hs=4.068e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:59:05.066 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.20 eGpu=-42.47 battC=25.7 hsCpu=0.000e+00 hsGpu=4.068e+06 gpuClkRatio=0.477
+12-16 20:59:05.066 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.8 gpuT=30.0 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:59:12.761 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 4 580 155.91 H/s avgWorkMs=692, noncesCpu=16 777 216, noncesGpu=4 582 277 120, noncesTotal=4 599 054 336, blockTemplate=3 576, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:12.761 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=87000000-871fffff result=86e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7702
+12-16 20:59:12.770 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.3°C gpuss=25.7°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7702
+12-16 20:59:12.774 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=25.1-27.6°C gpuss=25.3-25.7°C skin=25.6°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:22.779 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=88200000-883fffff result=88000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=9897
+12-16 20:59:22.779 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 4 318 842.42 H/s avgWorkMs=1771, noncesCpu=16 777 216, noncesGpu=4 601 151 488, noncesTotal=4 617 928 704, blockTemplate=3 576, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:22.818 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-27.3°C gpuss=25.3-26.1°C skin=25.6°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:22.819 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.4°C gpuss=26.0°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=9897
+12-16 20:59:24.130 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=89200000-893fffff result=89000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=1223
+12-16 20:59:24.132 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 3 541 438.07 H/s avgWorkMs=12, noncesCpu=16 777 216, noncesGpu=4 617 928 704, noncesTotal=4 634 705 920, blockTemplate=3 576, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:24.142 17652 18479 D Mining  : Telemetry@scan: cpuss=26.3°C cpu=26.4°C gpuss=25.8°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=1223
+12-16 20:59:24.143 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.1-27.6°C gpuss=25.7-26.5°C skin=25.6°C battSysfs=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:27.029 17652 18479 D Mining  : GPU scan jobId=4adb9 submit=8b600000-8b7fffff result=8b400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=2644
+12-16 20:59:27.036 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.6°C gpuss=25.8°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=2644
+12-16 20:59:27.039 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 3 148 771.81 H/s avgWorkMs=216, noncesCpu=16 777 216, noncesGpu=4 657 774 592, noncesTotal=4 674 551 808, blockTemplate=3 576, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:27.047 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.6°C cpu=25.1-28.0°C gpuss=25.3-27.6°C skin=25.6°C battSysfs=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:27.063 17652 18473 D ThermalEarly: domain=CPU raw=12000 eff=0 precursor=0 osCap=12000 outlierFull=0 precursorActive=1 cliffTemp=27.6 top3=27.6 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:59:27.076 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=27.3 top3=27.3 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:59:27.090 17652 18473 D PrecisionThermal: domain=CPU T=28.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-49123,-220016,-214 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:59:27.090 17652 18473 D PrecisionThermal: domain=GPU T=29.1 set=72.5 d=2.5 sleep=0 u0=0 pi=-34719,-173996,-387 esc=0,A=800,ph=0.00 hs=4.074e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:59:27.109 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-62.40 eGpu=-45.20 battC=25.7 hsCpu=0.000e+00 hsGpu=4.074e+06 gpuClkRatio=0.477
+12-16 20:59:27.114 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=27.6 gpuT=27.3 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 20:59:27.620 17652 18478 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 20:59:28.078 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 5 992 359.12 H/s avgWorkMs=15, noncesCpu=16 777 216, noncesGpu=4 791 992 320, noncesTotal=4 808 769 536, blockTemplate=3 577, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:28.084 17652 18472 D Mining  : Telemetry: cpuss=27.8-29.2°C cpu=26.6-29.9°C gpuss=29.9-32.6°C skin=25.7°C battSysfs=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:28.145 17652 18473 D ThermalEarly: domain=CPU raw=13000 eff=0 precursor=0 osCap=13000 outlierFull=0 precursorActive=1 cliffTemp=30.2 top3=30.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:59:28.158 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=32.9 top3=32.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:59:28.178 17652 18473 D PrecisionThermal: domain=CPU T=29.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-48683,-232187,219 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:59:28.178 17652 18473 D PrecisionThermal: domain=GPU T=30.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-33664,-182412,527 esc=0,A=800,ph=0.00 hs=5.992e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:59:28.196 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-59.83 eGpu=-39.63 battC=25.7 hsCpu=0.000e+00 hsGpu=5.992e+06 gpuClkRatio=0.477
+12-16 20:59:29.086 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 8 889 661.66 H/s avgWorkMs=14, noncesCpu=16 777 216, noncesGpu=4 940 890 112, noncesTotal=4 957 667 328, blockTemplate=3 577, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:29.093 17652 18472 D Mining  : Telemetry: cpuss=27.8-30.3°C cpu=27.4-31.1°C gpuss=30.7-34.2°C skin=25.7°C battSysfs=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:29.233 17652 18473 D ThermalEarly: domain=CPU raw=14000 eff=0 precursor=0 osCap=14000 outlierFull=0 precursorActive=1 cliffTemp=31.2 top3=31.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 20:59:29.245 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=33.5 top3=33.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 20:59:29.264 17652 18473 D PrecisionThermal: domain=CPU T=29.9 set=90.0 d=2.0 sleep=0 u0=0 pi=-48099,-244212,292 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 20:59:29.264 17652 18473 D PrecisionThermal: domain=GPU T=31.5 set=72.5 d=2.5 sleep=0 u0=0 pi=-32792,-190610,436 esc=0,A=800,ph=0.00 hs=8.890e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 20:59:53.770 17652 18479 D Mining  : GPU scan jobId=4c170 submit=8e800000-8e9fffff result=8e600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=24507
+12-16 20:59:53.773 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 8 690 684.20 H/s avgWorkMs=1763, noncesCpu=16 777 216, noncesGpu=4 968 153 088, noncesTotal=4 984 930 304, blockTemplate=3 577, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 20:59:53.784 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.4-27.3°C gpuss=25.3-26.5°C skin=25.6°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 20:59:53.787 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.3°C gpuss=25.7°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=24507
+12-16 20:59:53.799 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-58.77 eGpu=-38.97 battC=25.7 hsCpu=0.000e+00 hsGpu=8.890e+06 gpuClkRatio=0.477
+12-16 21:00:01.761 17652 18479 D Mining  : GPU scan jobId=4c170 submit=8fa00000-8fbfffff result=8f800000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7870
+12-16 21:00:01.764 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 7 803 219.32 H/s avgWorkMs=885, noncesCpu=16 777 216, noncesGpu=4 987 027 456, noncesTotal=5 003 804 672, blockTemplate=3 577, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:01.773 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=24.7-27.3°C gpuss=24.9-25.7°C skin=25.6°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:01.776 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.4°C gpuss=25.7°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7870
+12-16 21:00:05.302 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 8 462 052.23 H/s avgWorkMs=13, noncesCpu=16 777 216, noncesGpu=5 026 873 344, noncesTotal=5 043 650 560, blockTemplate=3 577, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:05.307 17652 18479 D Mining  : GPU scan jobId=4c170 submit=92000000-921fffff result=91e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=3283
+12-16 21:00:05.313 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.5°C cpu=24.7-27.6°C gpuss=25.7-26.1°C skin=25.6°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:05.314 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.6°C gpuss=25.8°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=3283
+12-16 21:00:05.652 17652 18473 D ThermalEarly: domain=CPU raw=15000 eff=0 precursor=0 osCap=15000 outlierFull=0 precursorActive=1 cliffTemp=29.2 top3=29.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:00:13.784 17652 18479 D Mining  : GPU scan jobId=4c170 submit=95000000-951fffff result=94e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=8121
+12-16 21:00:13.786 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 9 333 650.38 H/s avgWorkMs=151, noncesCpu=16 777 216, noncesGpu=5 077 204 992, noncesTotal=5 093 982 208, blockTemplate=3 578, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:13.806 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.8 top3=30.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:00:13.808 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.5°C gpuss=25.7°C skin=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=8121
+12-16 21:00:13.823 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-28.0°C gpuss=25.3-26.1°C skin=25.5°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:13.848 17652 18473 D PrecisionThermal: domain=CPU T=29.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-48288,-256284,-94 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:00:13.848 17652 18473 D PrecisionThermal: domain=GPU T=31.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-32982,-198856,-94 esc=0,A=800,ph=0.00 hs=8.945e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:00:13.872 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-60.80 eGpu=-41.67 battC=25.7 hsCpu=0.000e+00 hsGpu=8.945e+06 gpuClkRatio=0.477
+12-16 21:00:13.872 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=29.2 gpuT=30.8 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:00:20.165 17652 18479 D Mining  : GPU scan jobId=4d558 submit=80a00000-80bfffff result=80800000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=6078
+12-16 21:00:20.167 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 36 544.66 GPU 8 989 986.97 H/s avgWorkMs=418, noncesCpu=18 874 368, noncesGpu=5 117 050 880, noncesTotal=5 135 925 248, blockTemplate=3 578, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:20.174 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=25.1-27.6°C gpuss=25.3-26.1°C skin=25.5°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:20.174 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.3°C gpuss=25.6°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=6078
+12-16 21:00:24.766 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 36 328.79 GPU 8 282 963.88 H/s avgWorkMs=687, noncesCpu=18 874 368, noncesGpu=5 135 925 248, noncesTotal=5 154 799 616, blockTemplate=3 578, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:24.769 17652 18479 D Mining  : GPU scan jobId=4d558 submit=81c00000-81dfffff result=81a00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=4482
+12-16 21:00:24.784 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-27.3°C gpuss=24.9-26.1°C skin=25.5°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:24.796 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.4°C gpuss=25.6°C skin=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=4482
+12-16 21:00:26.409 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 35 323.43 GPU 8 336 329.32 H/s avgWorkMs=571, noncesCpu=18 874 368, noncesGpu=5 152 702 464, noncesTotal=5 171 576 832, blockTemplate=3 578, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:26.412 17652 18479 D Mining  : GPU scan jobId=4d558 submit=82c00000-82dfffff result=82a00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=1523
+12-16 21:00:26.423 17652 18479 D Mining  : Telemetry@scan: cpuss=26.2°C cpu=26.5°C gpuss=25.7°C skin=25.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=1523
+12-16 21:00:26.428 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-27.6°C gpuss=25.3-26.5°C skin=25.6°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:26.452 17652 18473 D ThermalEarly: domain=CPU raw=16000 eff=0 precursor=0 osCap=16000 outlierFull=0 precursorActive=1 cliffTemp=28.0 top3=28.0 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:00:26.464 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.0 top3=28.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:00:26.476 17652 18473 D PrecisionThermal: domain=CPU T=29.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-48747,-268471,-229 esc=0,A=800,ph=0.00 hs=3.532e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:00:26.476 17652 18473 D PrecisionThermal: domain=GPU T=30.1 set=72.5 d=2.5 sleep=0 u0=0 pi=-33898,-207331,-458 esc=0,A=800,ph=0.00 hs=8.336e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:00:26.493 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-62.00 eGpu=-44.50 battC=25.7 hsCpu=3.532e+04 hsGpu=8.336e+06 gpuClkRatio=0.477
+12-16 21:00:26.493 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.0 gpuT=28.0 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:00:26.523 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 21:00:39.399 17652 18479 D Mining  : GPU scan jobId=4d609 submit=81200000-813fffff result=81000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=12721
+12-16 21:00:39.401 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 45 962.96 GPU 4 826 110.86 H/s avgWorkMs=97, noncesCpu=18 874 368, noncesGpu=5 188 354 048, noncesTotal=5 207 228 416, blockTemplate=3 579, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:39.412 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.5°C cpu=25.1-27.3°C gpuss=25.3-25.7°C skin=25.5°C battSysfs=24.9°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:39.413 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.1°C gpuss=25.5°C skin=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=12721
+12-16 21:00:55.775 17652 18479 D Mining  : GPU scan jobId=4d609 submit=84600000-847fffff result=84400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=16005
+12-16 21:00:55.780 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 38 826.80 GPU 4 736 869.72 H/s avgWorkMs=1077, noncesCpu=18 874 368, noncesGpu=5 242 880 000, noncesTotal=5 261 754 368, blockTemplate=3 580, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:00:55.792 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.4°C gpuss=26.3°C skin=25.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=16005
+12-16 21:00:55.794 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-28.0°C gpuss=25.3-27.3°C skin=25.5°C battSysfs=24.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:00:55.851 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 21:00:55.854 17652 18473 D ThermalEarly: domain=CPU raw=17000 eff=0 precursor=0 osCap=17000 outlierFull=0 precursorActive=1 cliffTemp=27.7 top3=27.7 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:00:55.866 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:00:55.881 17652 18473 D PrecisionThermal: domain=CPU T=28.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-49120,-280751,-186 esc=0,A=800,ph=0.00 hs=3.883e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:00:55.881 17652 18473 D PrecisionThermal: domain=GPU T=29.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-34344,-215917,-223 esc=0,A=800,ph=0.00 hs=4.737e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:00:55.904 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-62.27 eGpu=-43.97 battC=25.7 hsCpu=3.883e+04 hsGpu=4.737e+06 gpuClkRatio=0.477
+12-16 21:00:55.904 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=27.7 gpuT=28.5 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:01:12.771 17652 18479 D Mining  : GPU scan jobId=4ea3c submit=81800000-819fffff result=81600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=16734
+12-16 21:01:12.779 17652 18472 D Mining  : Stats: battery=25.7°C, CPU 35 547.36 GPU 3 412 546.48 H/s avgWorkMs=941, noncesCpu=18 874 368, noncesGpu=5 278 531 584, noncesTotal=5 297 405 952, blockTemplate=3 580, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:01:12.788 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-28.0°C gpuss=25.3-26.9°C skin=25.4°C battSysfs=24.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:01:12.794 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.2°C gpuss=26.3°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=16734
+12-16 21:01:26.756 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 2 302 810.71 H/s avgWorkMs=12, noncesCpu=18 874 368, noncesGpu=5 297 405 952, noncesTotal=5 316 280 320, blockTemplate=3 580, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:01:26.758 17652 18479 D Mining  : GPU scan jobId=4ea3c submit=82a00000-82bfffff result=82800000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=13862
+12-16 21:01:26.782 17652 18479 D Mining  : Telemetry@scan: cpuss=25.7°C cpu=26.1°C gpuss=25.3°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=13862
+12-16 21:01:26.784 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-26.9°C gpuss=24.9-25.7°C skin=25.4°C battSysfs=24.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:01:27.111 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 21:01:27.194 17652 18473 D ThermalEarly: domain=CPU raw=18000 eff=0 precursor=0 osCap=18000 outlierFull=0 precursorActive=1 cliffTemp=28.8 top3=28.8 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:01:27.207 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.6 top3=30.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:01:27.231 17652 18473 D PrecisionThermal: domain=CPU T=28.7 set=90.0 d=2.0 sleep=0 u0=0 pi=-49064,-293017,28 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:01:27.231 17652 18473 D PrecisionThermal: domain=GPU T=29.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-34065,-224433,139 esc=0,A=800,ph=0.00 hs=2.953e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:01:27.248 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.20 eGpu=-41.93 battC=25.7 hsCpu=0.000e+00 hsGpu=2.953e+06 gpuClkRatio=0.477
+12-16 21:01:27.249 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.8 gpuT=30.6 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:01:31.747 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 3 605 487.78 H/s avgWorkMs=368, noncesCpu=18 874 368, noncesGpu=5 377 097 728, noncesTotal=5 395 972 096, blockTemplate=3 581, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:01:31.748 17652 18479 D Mining  : GPU scan jobId=4ea81 submit=81c00000-81dfffff result=81a00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=4421
+12-16 21:01:31.757 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-27.3°C gpuss=24.9-26.1°C skin=25.4°C battSysfs=24.8°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:01:31.759 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.5°C gpuss=25.6°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=4421
+12-16 21:01:39.828 17652 18479 D Mining  : GPU scan jobId=4ea81 submit=82e00000-82ffffff result=82c00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7957
+12-16 21:01:39.832 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 3 475 100.92 H/s avgWorkMs=503, noncesCpu=18 874 368, noncesGpu=5 395 972 096, noncesTotal=5 414 846 464, blockTemplate=3 581, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:01:39.837 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.1°C gpuss=25.4°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7957
+12-16 21:01:39.839 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-27.3°C gpuss=25.3-26.1°C skin=25.4°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:01:57.757 17652 18479 D Mining  : GPU scan jobId=4ea81 submit=84600000-847fffff result=84400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=17767
+12-16 21:01:57.758 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 3 170 438.77 H/s avgWorkMs=1990, noncesCpu=18 874 368, noncesGpu=5 421 137 920, noncesTotal=5 440 012 288, blockTemplate=3 582, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:01:57.769 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=25.1-27.3°C gpuss=24.9-25.7°C skin=25.3°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:01:57.770 17652 18479 D Mining  : Telemetry@scan: cpuss=25.6°C cpu=26.0°C gpuss=25.7°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=17767
+12-16 21:01:57.958 17652 18473 D ThermalEarly: domain=CPU raw=19000 eff=0 precursor=0 osCap=19000 outlierFull=0 precursorActive=1 cliffTemp=28.4 top3=28.4 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:01:57.970 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=29.6 top3=29.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:01:57.984 17652 18473 D PrecisionThermal: domain=CPU T=28.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-49139,-305302,-37 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:01:57.984 17652 18473 D PrecisionThermal: domain=GPU T=29.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-34163,-232974,-49 esc=0,A=800,ph=0.00 hs=3.170e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:01:58.002 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-10.40 eCpu=-61.60 eGpu=-42.93 battC=25.7 hsCpu=0.000e+00 hsGpu=3.170e+06 gpuClkRatio=0.477
+12-16 21:01:58.005 17652 18473 D ThermalV2Shadow: context battC=25.7 cpuT=28.4 gpuT=29.6 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:02:12.768 17652 18479 D Mining  : GPU scan jobId=4ea81 submit=86c00000-86dfffff result=86a00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=14745
+12-16 21:02:12.768 17652 18472 D Mining  : Stats: battery=25.7°C, CPU .00 GPU 3 041 377.30 H/s avgWorkMs=789, noncesCpu=18 874 368, noncesGpu=5 460 983 808, noncesTotal=5 479 858 176, blockTemplate=3 582, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:02:12.788 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-27.6°C gpuss=24.9-26.5°C skin=25.3°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:02:12.791 17652 18479 D Mining  : Telemetry@scan: cpuss=25.7°C cpu=26.3°C gpuss=26.6°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=14745
+12-16 21:02:27.119 17652 18479 D Mining  : GPU scan jobId=4ea81 submit=87e00000-87ffffff result=87c00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=14228
+12-16 21:02:27.123 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 2 064 332.61 H/s avgWorkMs=1591, noncesCpu=18 874 368, noncesGpu=5 479 858 176, noncesTotal=5 498 732 544, blockTemplate=3 582, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:02:27.130 17652 18479 D Mining  : Telemetry@scan: cpuss=25.6°C cpu=26.1°C gpuss=25.3°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=14228
+12-16 21:02:27.135 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-27.3°C gpuss=24.9-25.7°C skin=25.2°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:02:27.402 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 21:02:27.675 17652 18473 D ThermalEarly: domain=CPU raw=20000 eff=0 precursor=0 osCap=20000 outlierFull=0 precursorActive=1 cliffTemp=28.8 top3=28.8 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:02:27.688 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.4 top3=30.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:02:27.701 17652 18473 D PrecisionThermal: domain=CPU T=28.7 set=90.0 d=2.0 sleep=0 u0=0 pi=-49076,-317571,31 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:02:27.701 17652 18473 D PrecisionThermal: domain=GPU T=30.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-33985,-241470,89 esc=0,A=800,ph=0.00 hs=2.779e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:02:27.719 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-61.20 eGpu=-42.07 battC=24.7 hsCpu=0.000e+00 hsGpu=2.779e+06 gpuClkRatio=0.477
+12-16 21:02:27.720 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=28.8 gpuT=30.4 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:02:28.191 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 4 347 083.55 H/s avgWorkMs=15, noncesCpu=18 874 368, noncesGpu=5 622 464 512, noncesTotal=5 641 338 880, blockTemplate=3 583, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:02:28.197 17652 18472 D Mining  : Telemetry: cpuss=27.0-28.8°C cpu=26.2-29.9°C gpuss=29.6-32.3°C skin=25.3°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:02:28.753 17652 18473 D ThermalEarly: domain=CPU raw=21000 eff=0 precursor=0 osCap=21000 outlierFull=0 precursorActive=1 cliffTemp=31.0 top3=31.0 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:02:28.765 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=32.8 top3=32.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:02:28.785 17652 18473 D PrecisionThermal: domain=CPU T=29.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-48429,-329678,323 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:02:28.785 17652 18473 D PrecisionThermal: domain=GPU T=31.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-33215,-249774,384 esc=0,A=800,ph=0.00 hs=5.349e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:02:28.803 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-59.03 eGpu=-39.73 battC=24.7 hsCpu=0.000e+00 hsGpu=5.349e+06 gpuClkRatio=0.477
+12-16 21:02:29.199 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 6 862 503.93 H/s avgWorkMs=14, noncesCpu=18 874 368, noncesGpu=5 771 362 304, noncesTotal=5 790 236 672, blockTemplate=3 583, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:02:29.205 17652 18472 D Mining  : Telemetry: cpuss=27.8-30.3°C cpu=26.6-31.1°C gpuss=30.3-33.8°C skin=25.3°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:02:40.245 17652 18479 D Mining  : GPU scan jobId=4f4d4 submit=91800000-919fffff result=91600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=10847
+12-16 21:02:40.257 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.3°C gpuss=25.5°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=10847
+12-16 21:02:40.261 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 8 980 322.43 H/s avgWorkMs=736, noncesCpu=18 874 368, noncesGpu=5 802 819 584, noncesTotal=5 821 693 952, blockTemplate=3 584, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:02:40.270 17652 18472 D Mining  : Telemetry: cpuss=25.4-27.3°C cpu=25.1-27.6°C gpuss=25.3-27.6°C skin=25.3°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:02:40.490 17652 18473 D ThermalEarly: domain=CPU raw=22000 eff=0 precursor=0 osCap=22000 outlierFull=0 precursorActive=1 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:02:40.517 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.0 top3=30.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:02:58.780 17652 18479 D Mining  : GPU scan jobId=4f4d4 submit=93e00000-93ffffff result=93c00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=18258
+12-16 21:02:58.783 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 8 250 043.73 H/s avgWorkMs=14, noncesCpu=18 874 368, noncesGpu=5 840 568 320, noncesTotal=5 859 442 688, blockTemplate=3 584, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:02:58.797 17652 18479 D Mining  : Telemetry@scan: cpuss=25.6°C cpu=26.2°C gpuss=25.3°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=18258
+12-16 21:02:58.797 17652 18473 D PrecisionThermal: domain=CPU T=29.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-48689,-341851,-130 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:02:58.797 17652 18473 D PrecisionThermal: domain=GPU T=30.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-33480,-258144,-132 esc=0,A=800,ph=0.00 hs=8.980e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:02:58.800 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-27.3°C gpuss=24.9-26.5°C skin=25.2°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:02:58.822 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-61.47 eGpu=-42.47 battC=24.7 hsCpu=0.000e+00 hsGpu=8.980e+06 gpuClkRatio=0.477
+12-16 21:02:58.822 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=28.5 gpuT=30.0 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:03:12.766 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 6 641 313.40 H/s avgWorkMs=2040, noncesCpu=18 874 368, noncesGpu=5 859 442 688, noncesTotal=5 878 317 056, blockTemplate=3 584, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:12.774 17652 18479 D Mining  : GPU scan jobId=4f4d4 submit=95000000-951fffff result=94e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=13871
+12-16 21:03:12.784 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-27.3°C gpuss=24.9-25.7°C skin=25.2°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:12.784 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.3°C gpuss=25.3°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=13871
+12-16 21:03:14.131 17652 18479 D Mining  : GPU scan jobId=4f4d4 submit=96200000-963fffff result=96000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=1234
+12-16 21:03:14.134 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 8 475 684.51 H/s avgWorkMs=1521, noncesCpu=18 874 368, noncesGpu=5 878 317 056, noncesTotal=5 897 191 424, blockTemplate=3 584, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:14.140 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-27.6°C gpuss=25.3-26.5°C skin=25.2°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:14.142 17652 18479 D Mining  : Telemetry@scan: cpuss=25.7°C cpu=26.2°C gpuss=26.0°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=1234
+12-16 21:03:27.162 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 6 911 914.34 H/s avgWorkMs=14, noncesCpu=18 874 368, noncesGpu=5 918 162 944, noncesTotal=5 937 037 312, blockTemplate=3 584, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:27.162 17652 18479 D Mining  : GPU scan jobId=4f4d4 submit=98800000-989fffff result=98600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=12763
+12-16 21:03:27.175 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-27.3°C gpuss=24.9-26.5°C skin=25.2°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:27.177 17652 18479 D Mining  : Telemetry@scan: cpuss=25.7°C cpu=26.3°C gpuss=26.2°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=12763
+12-16 21:03:27.194 17652 18473 D ThermalEarly: domain=CPU raw=23000 eff=0 precursor=0 osCap=23000 outlierFull=0 precursorActive=1 cliffTemp=27.5 top3=27.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:03:27.209 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=26.9 top3=26.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:03:27.223 17652 18473 D PrecisionThermal: domain=CPU T=28.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-49148,-354138,-229 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:03:27.223 17652 18473 D PrecisionThermal: domain=GPU T=29.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-34530,-266777,-524 esc=0,A=800,ph=0.00 hs=6.912e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:03:27.239 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.50 eGpu=-45.60 battC=24.7 hsCpu=0.000e+00 hsGpu=6.912e+06 gpuClkRatio=0.477
+12-16 21:03:27.240 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.5 gpuT=26.9 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:03:27.422 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 21:03:28.207 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 064.15 GPU 6 697 253.46 H/s avgWorkMs=211, noncesCpu=20 971 520, noncesGpu=6 052 380 672, noncesTotal=6 073 352 192, blockTemplate=3 585, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:28.214 17652 18472 D Mining  : Telemetry: cpuss=26.6-28.8°C cpu=25.8-29.6°C gpuss=29.2-32.3°C skin=25.3°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:28.278 17652 18473 D ThermalEarly: domain=CPU raw=24000 eff=0 precursor=0 osCap=24000 outlierFull=0 precursorActive=1 cliffTemp=29.9 top3=29.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:03:28.291 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=31.9 top3=31.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:03:28.305 17652 18473 D PrecisionThermal: domain=CPU T=29.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-48774,-366331,186 esc=0,A=800,ph=0.00 hs=3.506e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:03:28.305 17652 18473 D PrecisionThermal: domain=GPU T=30.2 set=72.5 d=2.5 sleep=0 u0=0 pi=-33812,-275230,358 esc=0,A=800,ph=0.00 hs=6.697e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:03:28.326 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.10 eGpu=-40.60 battC=24.7 hsCpu=3.506e+04 hsGpu=6.697e+06 gpuClkRatio=0.477
+12-16 21:03:29.216 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 063.57 GPU 6 732 205.05 H/s avgWorkMs=14, noncesCpu=20 971 520, noncesGpu=6 203 375 616, noncesTotal=6 224 347 136, blockTemplate=3 585, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:29.222 17652 18472 D Mining  : Telemetry: cpuss=27.8-29.9°C cpu=27.0-31.1°C gpuss=30.7-33.4°C skin=25.3°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:29.355 17652 18473 D ThermalEarly: domain=CPU raw=25000 eff=0 precursor=0 osCap=25000 outlierFull=0 precursorActive=1 cliffTemp=31.2 top3=31.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:03:29.373 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=33.1 top3=33.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:03:29.387 17652 18473 D PrecisionThermal: domain=CPU T=29.8 set=90.0 d=2.0 sleep=0 u0=0 pi=-48158,-378371,308 esc=0,A=800,ph=0.00 hs=3.506e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:03:29.387 17652 18473 D PrecisionThermal: domain=GPU T=31.2 set=72.5 d=2.5 sleep=0 u0=0 pi=-33001,-283480,405 esc=0,A=800,ph=0.00 hs=6.732e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:03:39.719 17652 18479 D Mining  : GPU scan jobId=508f2 submit=91600000-917fffff result=91400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=10323
+12-16 21:03:39.722 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 268.78 GPU 7 194 830.45 H/s avgWorkMs=750, noncesCpu=20 971 520, noncesGpu=6 230 638 592, noncesTotal=6 251 610 112, blockTemplate=3 585, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:39.725 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-58.77 eGpu=-39.37 battC=24.7 hsCpu=3.506e+04 hsGpu=6.732e+06 gpuClkRatio=0.477
+12-16 21:03:39.731 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.3°C gpuss=25.5°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=10323
+12-16 21:03:39.734 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=24.7-27.6°C gpuss=25.3-26.9°C skin=25.4°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:59.768 17652 18479 D Mining  : GPU scan jobId=508f2 submit=92800000-929fffff result=92600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=19931
+12-16 21:03:59.771 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 44 618.36 GPU 8 299 014.34 H/s avgWorkMs=13, noncesCpu=20 971 520, noncesGpu=6 249 512 960, noncesTotal=6 270 484 480, blockTemplate=3 586, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:03:59.779 17652 18472 D Mining  : Telemetry: cpuss=25.4-26.9°C cpu=25.1-27.3°C gpuss=24.9-25.7°C skin=25.4°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:03:59.781 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.3°C gpuss=25.5°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=19931
+12-16 21:04:12.754 17652 18479 D Mining  : GPU scan jobId=508f2 submit=97000000-971fffff result=96e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=12477
+12-16 21:04:12.757 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 34 958.36 GPU 7 760 755.86 H/s avgWorkMs=889, noncesCpu=20 971 520, noncesGpu=6 325 010 432, noncesTotal=6 345 981 952, blockTemplate=3 586, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:04:12.767 17652 18479 D Mining  : Telemetry@scan: cpuss=26.0°C cpu=26.3°C gpuss=25.4°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=12477
+12-16 21:04:12.768 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-27.3°C gpuss=24.9-26.1°C skin=25.4°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:04:12.810 17652 18473 D ThermalEarly: domain=CPU raw=26000 eff=0 precursor=0 osCap=26000 outlierFull=0 precursorActive=1 cliffTemp=27.6 top3=27.6 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:04:12.821 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=27.5 top3=27.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:04:12.834 17652 18473 D PrecisionThermal: domain=CPU T=29.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-48774,-390565,-308 esc=0,A=800,ph=0.00 hs=3.496e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:04:12.834 17652 18473 D PrecisionThermal: domain=GPU T=29.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-34050,-291993,-524 esc=0,A=800,ph=0.00 hs=7.761e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:04:12.863 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.40 eGpu=-45.00 battC=24.7 hsCpu=3.496e+04 hsGpu=7.761e+06 gpuClkRatio=0.477
+12-16 21:04:12.863 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.6 gpuT=27.5 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:04:30.772 17652 18479 D Mining  : GPU scan jobId=508f2 submit=98000000-981fffff result=97e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=17898
+12-16 21:04:30.780 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 2 177 002.82 H/s avgWorkMs=2250, noncesCpu=20 971 520, noncesGpu=6 341 787 648, noncesTotal=6 362 759 168, blockTemplate=3 586, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:04:30.803 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-27.3°C gpuss=25.3-26.5°C skin=25.3°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:04:30.806 17652 18479 D Mining  : Telemetry@scan: cpuss=25.7°C cpu=26.1°C gpuss=25.2°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=17898
+12-16 21:04:39.549 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 2 523 859.53 H/s avgWorkMs=13, noncesCpu=20 971 520, noncesGpu=6 381 633 536, noncesTotal=6 402 605 056, blockTemplate=3 586, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:04:39.552 17652 18479 D Mining  : GPU scan jobId=508f2 submit=9a600000-9a7fffff result=9a400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=8502
+12-16 21:04:39.560 17652 18479 D Mining  : Telemetry@scan: cpuss=25.9°C cpu=26.2°C gpuss=25.3°C skin=25.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=8502
+12-16 21:04:39.561 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-26.9°C gpuss=24.9-25.7°C skin=25.4°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:02.752 17652 18479 D Mining  : GPU scan jobId=508f2 submit=9b800000-9b9fffff result=9b600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=23075
+12-16 21:05:02.754 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 510 009.84 H/s avgWorkMs=3169, noncesCpu=20 971 520, noncesGpu=6 400 507 904, noncesTotal=6 421 479 424, blockTemplate=3 587, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:05:02.765 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-26.9°C gpuss=24.6-25.7°C skin=25.2°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:02.766 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=26.2°C gpuss=25.8°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=23075
+12-16 21:05:02.855 17652 18473 D ThermalEarly: domain=CPU raw=27000 eff=0 precursor=0 osCap=27000 outlierFull=0 precursorActive=1 cliffTemp=27.7 top3=27.7 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:05:12.768 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.9 top3=28.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:05:12.770 17652 18479 D Mining  : GPU scan jobId=508f2 submit=9c800000-9c9fffff result=9c600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=9910
+12-16 21:05:12.771 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 797 944.13 H/s avgWorkMs=1250, noncesCpu=20 971 520, noncesGpu=6 417 285 120, noncesTotal=6 438 256 640, blockTemplate=3 587, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:05:12.785 17652 18479 D Mining  : Telemetry@scan: cpuss=25.6°C cpu=26.0°C gpuss=25.3°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=9910
+12-16 21:05:12.792 17652 18473 D PrecisionThermal: domain=CPU T=28.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-49138,-402849,-181 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:05:12.792 17652 18473 D PrecisionThermal: domain=GPU T=29.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-34331,-300576,-140 esc=0,A=800,ph=0.00 hs=1.510e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:05:12.794 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-27.3°C gpuss=24.9-25.7°C skin=25.2°C battSysfs=24.7°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:12.810 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.27 eGpu=-43.57 battC=24.7 hsCpu=0.000e+00 hsGpu=1.510e+06 gpuClkRatio=0.477
+12-16 21:05:12.811 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.7 gpuT=28.9 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:05:28.768 17652 18479 D Mining  : GPU scan jobId=508f2 submit=9f200000-9f3fffff result=9f000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=15705
+12-16 21:05:28.770 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 2 061 314.07 H/s avgWorkMs=761, noncesCpu=20 971 520, noncesGpu=6 461 325 312, noncesTotal=6 482 296 832, blockTemplate=3 587, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:05:28.778 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-26.9°C gpuss=24.9-25.3°C skin=25.2°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:28.785 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=26.0°C gpuss=25.9°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=15705
+12-16 21:05:29.356 17652 18473 D ThermalEarly: domain=CPU raw=28000 eff=0 precursor=0 osCap=28000 outlierFull=0 precursorActive=1 cliffTemp=29.3 top3=29.3 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:05:29.368 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=29.8 top3=29.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:05:29.384 17652 18473 D PrecisionThermal: domain=CPU T=28.8 set=90.0 d=2.0 sleep=0 u0=0 pi=-48926,-415081,105 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:05:29.384 17652 18473 D PrecisionThermal: domain=GPU T=29.7 set=72.5 d=2.5 sleep=0 u0=0 pi=-34271,-309144,30 esc=0,A=800,ph=0.00 hs=3.088e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:05:29.406 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.67 eGpu=-42.70 battC=24.7 hsCpu=0.000e+00 hsGpu=3.088e+06 gpuClkRatio=0.477
+12-16 21:05:29.406 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=29.3 gpuT=29.8 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:05:34.780 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 3 531 326.02 H/s avgWorkMs=14, noncesCpu=20 971 520, noncesGpu=6 576 668 672, noncesTotal=6 597 640 192, blockTemplate=3 587, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:05:34.780 17652 18479 D Mining  : GPU scan jobId=508f2 submit=a6000000-a61fffff result=a5e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=5195
+12-16 21:05:34.804 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=25.1-27.6°C gpuss=24.9-25.7°C skin=25.3°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:34.806 17652 18479 D Mining  : Telemetry@scan: cpuss=25.8°C cpu=26.2°C gpuss=25.4°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=5195
+12-16 21:05:35.412 17652 18473 D ThermalEarly: domain=CPU raw=29000 eff=0 precursor=0 osCap=29000 outlierFull=0 precursorActive=1 cliffTemp=29.6 top3=29.6 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:05:35.428 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.6 top3=30.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:05:35.442 17652 18473 D PrecisionThermal: domain=CPU T=29.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-48714,-427259,106 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:05:35.442 17652 18473 D PrecisionThermal: domain=GPU T=30.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-34017,-317648,126 esc=0,A=800,ph=0.00 hs=4.333e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:05:35.458 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.40 eGpu=-41.93 battC=24.7 hsCpu=0.000e+00 hsGpu=4.333e+06 gpuClkRatio=0.477
+12-16 21:05:35.806 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 5 889 933.98 H/s avgWorkMs=95, noncesCpu=20 971 520, noncesGpu=6 712 983 552, noncesTotal=6 733 955 072, blockTemplate=3 587, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:05:35.815 17652 18472 D Mining  : Telemetry: cpuss=27.4-29.2°C cpu=25.8-29.6°C gpuss=29.2-32.6°C skin=25.3°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:37.611 17652 18479 D Mining  : GPU scan jobId=508f2 submit=b0000000-b01fffff result=afe00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=1590
+12-16 21:05:37.614 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 6 248 403.42 H/s avgWorkMs=112, noncesCpu=20 971 520, noncesGpu=6 744 440 832, noncesTotal=6 765 412 352, blockTemplate=3 588, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:05:37.622 17652 18472 D Mining  : Telemetry: cpuss=25.8-27.3°C cpu=25.4-28.0°C gpuss=25.7-26.5°C skin=25.3°C battSysfs=24.6°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:05:37.623 17652 18479 D Mining  : Telemetry@scan: cpuss=26.3°C cpu=26.9°C gpuss=26.2°C skin=25.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=1590
+12-16 21:06:05.763 17652 18479 D Mining  : GPU scan jobId=508f2 submit=b1200000-b13fffff result=b1000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=28030
+12-16 21:06:05.765 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 6 529 978.30 H/s avgWorkMs=13, noncesCpu=20 971 520, noncesGpu=6 763 315 200, noncesTotal=6 784 286 720, blockTemplate=3 588, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:06:05.775 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.5°C cpu=24.7-26.9°C gpuss=24.9-25.7°C skin=25.2°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:06:05.778 17652 18479 D Mining  : Telemetry@scan: cpuss=25.6°C cpu=26.0°C gpuss=25.7°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=28030
+12-16 21:06:05.806 17652 18473 D ThermalEarly: domain=CPU raw=30000 eff=0 precursor=0 osCap=30000 outlierFull=0 precursorActive=1 cliffTemp=27.3 top3=27.3 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:06:05.824 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=27.0 top3=27.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:06:05.837 17652 18473 D PrecisionThermal: domain=CPU T=28.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-49229,-439567,-257 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:06:05.837 17652 18473 D PrecisionThermal: domain=GPU T=28.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-34842,-326359,-412 esc=0,A=800,ph=0.00 hs=6.530e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:06:05.856 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.73 eGpu=-45.47 battC=24.7 hsCpu=0.000e+00 hsGpu=6.530e+06 gpuClkRatio=0.477
+12-16 21:06:05.856 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.3 gpuT=27.0 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:06:05.900 17652 18477 D Mining  : Job changed (clean_jobs), switching to new template
+12-16 21:06:12.754 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 34 961.27 GPU 6 432 874.35 H/s avgWorkMs=1413, noncesCpu=23 068 672, noncesGpu=6 803 161 088, noncesTotal=6 826 229 760, blockTemplate=3 588, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:06:12.760 17652 18479 D Mining  : GPU scan jobId=54579 submit=81200000-813fffff result=81000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=6716
+12-16 21:06:12.767 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.5°C cpu=24.7-26.9°C gpuss=24.9-25.7°C skin=25.2°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:06:12.769 17652 18479 D Mining  : Telemetry@scan: cpuss=25.6°C cpu=26.1°C gpuss=25.2°C skin=25.2°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=6716
+12-16 21:06:29.198 17652 18479 D Mining  : GPU scan jobId=54579 submit=82400000-825fffff result=82200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=16315
+12-16 21:06:29.209 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 054.78 GPU 4 627 230.49 H/s avgWorkMs=2314, noncesCpu=23 068 672, noncesGpu=6 822 035 456, noncesTotal=6 845 104 128, blockTemplate=3 588, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:06:29.213 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.8°C gpuss=25.2°C skin=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=16315
+12-16 21:06:29.215 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.9°C cpu=24.7-26.9°C gpuss=24.9-26.1°C skin=25.1°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:06:36.765 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 453.61 GPU 1 630 866.11 H/s avgWorkMs=14, noncesCpu=23 068 672, noncesGpu=6 840 909 824, noncesTotal=6 863 978 496, blockTemplate=3 588, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:06:36.767 17652 18479 D Mining  : GPU scan jobId=54579 submit=83600000-837fffff result=83400000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=7437
+12-16 21:06:36.790 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.8°C gpuss=25.2°C skin=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=7437
+12-16 21:06:36.793 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.1°C cpu=24.7-26.5°C gpuss=24.9-25.3°C skin=25.1°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:06:36.842 17652 18473 D ThermalEarly: domain=CPU raw=31000 eff=0 precursor=0 osCap=31000 outlierFull=0 precursorActive=1 cliffTemp=27.7 top3=27.7 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:06:36.853 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.1 top3=28.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:06:36.867 17652 18473 D PrecisionThermal: domain=CPU T=28.2 set=90.0 d=2.0 sleep=0 u0=0 pi=-49433,-451925,-102 esc=0,A=800,ph=0.00 hs=3.545e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:06:36.867 17652 18473 D PrecisionThermal: domain=GPU T=28.7 set=72.5 d=2.5 sleep=0 u0=0 pi=-35070,-335126,-113 esc=0,A=800,ph=0.00 hs=1.631e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:06:36.887 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.27 eGpu=-44.37 battC=24.7 hsCpu=3.545e+04 hsGpu=1.631e+06 gpuClkRatio=0.477
+12-16 21:06:36.887 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.7 gpuT=28.1 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:07:07.763 17652 18479 D Mining  : GPU scan jobId=54579 submit=87200000-873fffff result=87000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=30342
+12-16 21:07:07.768 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 830 042.10 H/s avgWorkMs=1238, noncesCpu=23 068 672, noncesGpu=6 903 824 384, noncesTotal=6 926 893 056, blockTemplate=3 589, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:07:07.779 17652 18479 D Mining  : Telemetry@scan: cpuss=25.8°C cpu=26.0°C gpuss=25.6°C skin=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=30342
+12-16 21:07:07.782 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.5°C cpu=24.7-26.9°C gpuss=25.3-26.9°C skin=25.1°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:07:12.749 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 992 526.86 H/s avgWorkMs=13, noncesCpu=23 068 672, noncesGpu=6 922 698 752, noncesTotal=6 945 767 424, blockTemplate=3 589, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:07:12.752 17652 18479 D Mining  : GPU scan jobId=54579 submit=88400000-885fffff result=88200000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=4869
+12-16 21:07:12.763 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.1°C cpu=24.7-26.9°C gpuss=24.9-25.3°C skin=25.1°C battSysfs=24.5°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:07:12.774 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.9°C gpuss=25.1°C skin=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=4869
+12-16 21:07:12.821 17652 18473 D ThermalEarly: domain=CPU raw=32000 eff=0 precursor=0 osCap=32000 outlierFull=0 precursorActive=1 cliffTemp=27.7 top3=27.7 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:07:12.849 17652 18473 D PrecisionThermal: domain=CPU T=28.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-49566,-464317,-66 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:07:12.849 17652 18473 D PrecisionThermal: domain=GPU T=28.5 set=72.5 d=2.5 sleep=0 u0=0 pi=-35218,-343931,-74 esc=0,A=800,ph=0.00 hs=1.993e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:07:12.867 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.27 eGpu=-44.37 battC=24.7 hsCpu=0.000e+00 hsGpu=1.993e+06 gpuClkRatio=0.477
+12-16 21:07:12.867 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.7 gpuT=28.1 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:07:38.753 17652 18479 D Mining  : GPU scan jobId=54579 submit=8aa00000-8abfffff result=8a800000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=25732
+12-16 21:07:38.757 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 1 894 690.76 H/s avgWorkMs=1542, noncesCpu=23 068 672, noncesGpu=6 962 544 640, noncesTotal=6 985 613 312, blockTemplate=3 589, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:07:38.766 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.7°C gpuss=25.0°C skin=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=25732
+12-16 21:07:38.778 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.5°C cpu=24.7-27.3°C gpuss=24.6-25.7°C skin=25.0°C battSysfs=24.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:04.353 17652 18479 D Mining  : GPU scan jobId=54579 submit=90000000-901fffff result=8fe00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=24995
+12-16 21:08:04.353 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 2 631 214.41 H/s avgWorkMs=14, noncesCpu=23 068 672, noncesGpu=7 052 722 176, noncesTotal=7 075 790 848, blockTemplate=3 590, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:04.367 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.1°C cpu=24.3-26.9°C gpuss=24.6-25.3°C skin=25.0°C battSysfs=24.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:04.374 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.8°C gpuss=24.9°C skin=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=24995
+12-16 21:08:04.396 17652 18473 D ThermalEarly: domain=CPU raw=33000 eff=0 precursor=0 osCap=33000 outlierFull=0 precursorActive=1 cliffTemp=27.5 top3=27.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:04.409 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=25.2 top3=25.2 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:08:04.426 17652 18473 D PrecisionThermal: domain=CPU T=27.9 set=90.0 d=2.0 sleep=0 u0=0 pi=-49718,-476746,-75 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:04.427 17652 18473 D PrecisionThermal: domain=GPU T=27.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-36145,-352967,-463 esc=0,A=800,ph=0.00 hs=2.631e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:04.447 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.50 eGpu=-47.33 battC=24.7 hsCpu=0.000e+00 hsGpu=2.631e+06 gpuClkRatio=0.477
+12-16 21:08:04.447 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.5 gpuT=25.2 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:08:10.781 17652 18479 D Mining  : GPU scan jobId=54579 submit=92200000-923fffff result=92000000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=6184
+12-16 21:08:10.783 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 2 854 742.97 H/s avgWorkMs=1744, noncesCpu=23 068 672, noncesGpu=7 088 373 760, noncesTotal=7 111 442 432, blockTemplate=3 590, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:10.796 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.8°C gpuss=25.0°C skin=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=6184
+12-16 21:08:10.802 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.9°C cpu=24.3-27.3°C gpuss=24.6-25.7°C skin=25.0°C battSysfs=24.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:11.428 17652 18473 D ThermalEarly: domain=CPU raw=34000 eff=0 precursor=0 osCap=34000 outlierFull=0 precursorActive=1 cliffTemp=29.3 top3=29.3 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:11.448 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.4 top3=30.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:08:11.461 17652 18473 D PrecisionThermal: domain=CPU T=28.4 set=90.0 d=2.0 sleep=0 u0=0 pi=-49303,-489072,207 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:11.461 17652 18473 D PrecisionThermal: domain=GPU T=28.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-35273,-361786,436 esc=0,A=800,ph=0.00 hs=3.656e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:11.478 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.67 eGpu=-42.07 battC=24.7 hsCpu=0.000e+00 hsGpu=3.656e+06 gpuClkRatio=0.477
+12-16 21:08:11.859 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 5 144 339.29 H/s avgWorkMs=16, noncesCpu=23 068 672, noncesGpu=7 226 785 792, noncesTotal=7 249 854 464, blockTemplate=3 590, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:11.865 17652 18472 D Mining  : Telemetry: cpuss=27.0-28.8°C cpu=25.8-29.9°C gpuss=28.8-31.9°C skin=25.0°C battSysfs=24.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:12.507 17652 18473 D ThermalEarly: domain=CPU raw=35000 eff=0 precursor=0 osCap=35000 outlierFull=0 precursorActive=1 cliffTemp=30.0 top3=30.0 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:12.518 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=32.6 top3=32.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:08:12.535 17652 18473 D PrecisionThermal: domain=CPU T=29.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-48838,-501282,232 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:12.535 17652 18473 D PrecisionThermal: domain=GPU T=29.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-34090,-370308,591 esc=0,A=800,ph=0.00 hs=6.602e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:12.553 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-59.97 eGpu=-39.87 battC=24.7 hsCpu=0.000e+00 hsGpu=6.602e+06 gpuClkRatio=0.477
+12-16 21:08:12.868 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 7 036 717.95 H/s avgWorkMs=14, noncesCpu=23 068 672, noncesGpu=7 375 683 584, noncesTotal=7 398 752 256, blockTemplate=3 590, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:12.874 17652 18472 D Mining  : Telemetry: cpuss=27.4-29.6°C cpu=26.6-30.7°C gpuss=30.3-33.0°C skin=25.0°C battSysfs=24.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:29.758 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 8 634 485.25 H/s avgWorkMs=14, noncesCpu=23 068 672, noncesGpu=7 402 946 560, noncesTotal=7 426 015 232, blockTemplate=3 590, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:29.759 17652 18479 D Mining  : GPU scan jobId=54579 submit=a4e00000-a4ffffff result=a4c00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=16714
+12-16 21:08:29.768 17652 18479 D Mining  : Telemetry@scan: cpuss=25.4°C cpu=25.7°C gpuss=25.1°C skin=25.1°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=16714
+12-16 21:08:29.774 17652 18472 D Mining  : Telemetry: cpuss=25.1-26.5°C cpu=24.7-26.9°C gpuss=24.9-26.5°C skin=25.1°C battSysfs=24.4°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:30.093 17652 18473 D ThermalEarly: domain=CPU raw=36000 eff=0 precursor=0 osCap=36000 outlierFull=0 precursorActive=1 cliffTemp=28.7 top3=28.7 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:38.239 17652 18479 D Mining  : GPU scan jobId=54579 submit=a7e00000-a7ffffff result=a7c00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=8147
+12-16 21:08:38.247 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 8 248 732.06 H/s avgWorkMs=1007, noncesCpu=23 068 672, noncesGpu=7 453 278 208, noncesTotal=7 476 346 880, blockTemplate=3 590, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:38.253 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=30.3 top3=30.3 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:08:38.256 17652 18479 D Mining  : Telemetry@scan: cpuss=25.3°C cpu=25.7°C gpuss=25.1°C skin=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=8147
+12-16 21:08:38.269 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.9°C cpu=24.3-27.3°C gpuss=24.9-25.3°C skin=25.0°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:38.270 17652 18473 D PrecisionThermal: domain=CPU T=28.9 set=90.0 d=2.0 sleep=0 u0=0 pi=-48918,-513511,-40 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:38.270 17652 18473 D PrecisionThermal: domain=GPU T=30.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-33974,-378802,57 esc=0,A=800,ph=0.00 hs=9.212e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:38.304 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-61.33 eGpu=-42.20 battC=24.7 hsCpu=0.000e+00 hsGpu=9.212e+06 gpuClkRatio=0.477
+12-16 21:08:38.304 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=28.7 gpuT=30.3 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:08:39.340 17652 18473 D ThermalEarly: domain=CPU raw=37000 eff=0 precursor=0 osCap=37000 outlierFull=0 precursorActive=1 cliffTemp=29.5 top3=29.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:39.352 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=31.6 top3=31.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:08:39.365 17652 18473 D PrecisionThermal: domain=CPU T=29.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-48746,-525698,85 esc=0,A=800,ph=0.00 hs=0.000e+00 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:39.365 17652 18473 D PrecisionThermal: domain=GPU T=30.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-33526,-387183,224 esc=0,A=800,ph=0.00 hs=1.468e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:39.381 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.53 eGpu=-40.87 battC=24.7 hsCpu=0.000e+00 hsGpu=1.468e+07 gpuClkRatio=0.477
+12-16 21:08:39.405 17652 18472 D Mining  : Stats: battery=24.7°C, CPU .00 GPU 15 434 311.27 H/s avgWorkMs=17, noncesCpu=23 068 672, noncesGpu=7 593 787 392, noncesTotal=7 616 856 064, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:39.410 17652 18472 D Mining  : Telemetry: cpuss=27.0-29.2°C cpu=25.8-29.9°C gpuss=29.2-31.5°C skin=25.1°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:40.411 17652 18473 D ThermalEarly: domain=CPU raw=38000 eff=0 precursor=0 osCap=38000 outlierFull=0 precursorActive=1 cliffTemp=30.4 top3=30.4 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:40.412 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 58 154.07 GPU 19 190 842.44 H/s avgWorkMs=14, noncesCpu=25 165 824, noncesGpu=7 744 782 336, noncesTotal=7 769 948 160, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:40.422 17652 18472 D Mining  : Telemetry: cpuss=27.4-30.3°C cpu=26.6-31.1°C gpuss=29.9-33.4°C skin=25.1°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:08:40.426 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=33.0 top3=33.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:08:40.449 17652 18473 D PrecisionThermal: domain=CPU T=29.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-48363,-537789,191 esc=0,A=800,ph=0.00 hs=5.848e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:40.450 17652 18473 D PrecisionThermal: domain=GPU T=31.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-32851,-395396,337 esc=0,A=800,ph=0.00 hs=1.848e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:40.470 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-59.57 eGpu=-39.50 battC=24.7 hsCpu=5.848e+04 hsGpu=1.848e+07 gpuClkRatio=0.477
+12-16 21:08:41.503 17652 18473 D ThermalEarly: domain=CPU raw=39000 eff=0 precursor=0 osCap=39000 outlierFull=0 precursorActive=1 cliffTemp=31.2 top3=31.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:08:41.534 17652 18473 D PrecisionThermal: domain=CPU T=30.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-47891,-549762,236 esc=0,A=800,ph=0.00 hs=5.665e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:08:41.534 17652 18473 D PrecisionThermal: domain=GPU T=32.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-32413,-403500,219 esc=0,A=800,ph=0.00 hs=2.187e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:08:41.552 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-58.77 eGpu=-39.50 battC=24.7 hsCpu=5.665e+04 hsGpu=2.187e+07 gpuClkRatio=0.477
+12-16 21:08:41.567 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 56 347.79 GPU 22 539 115.48 H/s avgWorkMs=16, noncesCpu=25 165 824, noncesGpu=7 891 582 976, noncesTotal=7 916 748 800, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:08:41.572 17652 18472 D Mining  : Telemetry: cpuss=28.1-30.3°C cpu=27.0-31.5°C gpuss=30.7-33.8°C skin=25.1°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:09:11.764 17652 18479 D Mining  : GPU scan jobId=54579 submit=c4000000-c41fffff result=c3e00000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=29972
+12-16 21:09:11.765 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 007.96 GPU 11 657 651.55 H/s avgWorkMs=14, noncesCpu=25 165 824, noncesGpu=7 925 137 408, noncesTotal=7 950 303 232, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:11.779 17652 18472 D Mining  : Telemetry: cpuss=24.7-26.5°C cpu=24.7-27.3°C gpuss=24.9-26.5°C skin=25.0°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:09:11.780 17652 18479 D Mining  : Telemetry@scan: cpuss=25.3°C cpu=25.9°C gpuss=25.1°C skin=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=29972
+12-16 21:09:27.744 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 36 165.90 GPU 9 728 626.90 H/s avgWorkMs=1511, noncesCpu=25 165 824, noncesGpu=7 967 080 448, noncesTotal=7 992 246 272, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:27.746 17652 18479 D Mining  : GPU scan jobId=54579 submit=c6800000-c69fffff result=c6600000 mode=GPU_MIDSTATE localSize=384 hashesPerThread=4 status=0 nonce=00000000 workMs=15707
+12-16 21:09:27.754 17652 18479 D Mining  : Telemetry@scan: cpuss=25.5°C cpu=25.7°C gpuss=25.1°C skin=25.0°C cpuClk=1363/1363MHz gpuClk=525/1100MHz workMs=15707
+12-16 21:09:27.754 17652 18472 D Mining  : Telemetry: cpuss=24.3-26.5°C cpu=24.3-26.9°C gpuss=24.9-25.3°C skin=25.0°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:09:27.851 17652 18473 D ThermalEarly: domain=CPU raw=40000 eff=0 precursor=0 osCap=40000 outlierFull=0 precursorActive=1 cliffTemp=27.6 top3=27.6 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:27.863 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=28.5 top3=28.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:27.876 17652 18473 D PrecisionThermal: domain=CPU T=29.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-48591,-561909,-350 esc=0,A=800,ph=0.00 hs=3.617e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:27.876 17652 18473 D PrecisionThermal: domain=GPU T=30.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-33379,-411845,-482 esc=0,A=800,ph=0.00 hs=9.729e+06 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:27.893 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-62.37 eGpu=-43.97 battC=24.7 hsCpu=3.617e+04 hsGpu=9.729e+06 gpuClkRatio=0.477
+12-16 21:09:27.893 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=27.6 gpuT=28.5 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:09:28.758 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 35 544.95 GPU 12 085 282.71 H/s avgWorkMs=235, noncesCpu=25 165 824, noncesGpu=8 115 978 240, noncesTotal=8 141 144 064, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:28.765 17652 18472 D Mining  : Telemetry: cpuss=26.6-28.8°C cpu=25.8-29.6°C gpuss=29.2-32.6°C skin=25.0°C battSysfs=24.3°C cpuClk=1363/1363MHz gpuClk=525/1100MHz
+12-16 21:09:28.928 17652 18473 D ThermalEarly: domain=CPU raw=41000 eff=0 precursor=0 osCap=41000 outlierFull=0 precursorActive=1 cliffTemp=29.9 top3=29.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:28.940 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=32.1 top3=32.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:28.953 17652 18473 D PrecisionThermal: domain=CPU T=29.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-48412,-574013,89 esc=0,A=800,ph=0.00 hs=3.554e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:28.953 17652 18473 D PrecisionThermal: domain=GPU T=31.3 set=72.5 d=2.5 sleep=0 u0=0 pi=-32999,-420095,190 esc=0,A=800,ph=0.00 hs=1.209e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:28.970 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-60.10 eGpu=-40.37 battC=24.7 hsCpu=3.554e+04 hsGpu=1.209e+07 gpuClkRatio=0.477
+12-16 21:09:29.768 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 70 147.07 GPU 15 256 988.61 H/s avgWorkMs=9, noncesCpu=27 262 976, noncesGpu=8 346 664 960, noncesTotal=8 373 927 936, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:29.775 17652 18472 D Mining  : Telemetry: cpuss=40.3-60.2°C cpu=36.1-86.1°C gpuss=42.6-47.6°C skin=25.0°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:29.985 17652 18473 D ThermalEarly: domain=CPU raw=42000 eff=0 precursor=0 osCap=42000 outlierFull=0 precursorActive=1 cliffTemp=65.4 top3=65.4 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:29.993 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=44.6 top3=44.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:29.996 17652 18473 D PrecisionThermal: domain=CPU T=42.0 set=90.0 d=2.0 sleep=0 u0=0 pi=-38365,-583604,5023 esc=0,A=800,ph=0.00 hs=6.991e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:29.996 17652 18473 D PrecisionThermal: domain=GPU T=35.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-29270,-427412,1864 esc=0,A=800,ph=0.00 hs=1.594e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:30.005 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=5000 uGpu=2500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-24.63 eGpu=-27.93 battC=24.7 hsCpu=6.991e+04 hsGpu=1.594e+07 gpuClkRatio=0.818
+12-16 21:09:30.777 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 79 842.84 GPU 21 437 802.18 H/s avgWorkMs=9, noncesCpu=27 262 976, noncesGpu=8 579 448 832, noncesTotal=8 606 711 808, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:30.780 17652 18472 D Mining  : Telemetry: cpuss=41.3-45.3°C cpu=42.3-52.1°C gpuss=41.5-47.6°C skin=25.0°C battSysfs=24.3°C cpuClk=3533/3533MHz gpuClk=900/1100MHz
+12-16 21:09:31.016 17652 18473 D ThermalEarly: domain=CPU raw=37000 eff=0 precursor=0 osCap=37000 outlierFull=0 precursorActive=1 cliffTemp=68.2 top3=68.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:31.024 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=46.5 top3=46.5 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:31.027 17652 18473 D PrecisionThermal: domain=CPU T=51.2 set=90.0 d=2.0 sleep=0 u0=0 pi=-31041,-591364,3661 esc=0,A=800,ph=0.00 hs=7.953e+04 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:31.027 17652 18473 D PrecisionThermal: domain=GPU T=39.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-26306,-433989,1482 esc=0,A=800,ph=0.00 hs=2.219e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:31.035 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=4500 uGpu=2000 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-21.80 eGpu=-26.00 battC=24.7 hsCpu=7.953e+04 hsGpu=2.219e+07 gpuClkRatio=0.818
+12-16 21:09:31.782 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 117 516.04 GPU 25 187 603.64 H/s avgWorkMs=9, noncesCpu=29 360 128, noncesGpu=8 801 746 944, noncesTotal=8 831 107 072, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:31.785 17652 18472 D Mining  : Telemetry: cpuss=56.7-69.9°C cpu=53.8-98.4°C gpuss=45.3-51.1°C skin=25.1°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:32.048 17652 18473 D ThermalEarly: domain=CPU raw=32000 eff=0 precursor=1000 osCap=32000 outlierFull=0 precursorActive=1 cliffTemp=82.5 top3=82.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:32.054 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=50.6 top3=50.6 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:32.058 17652 18473 D PrecisionThermal: domain=CPU T=62.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-22286,-596936,4377 esc=0,A=800,ph=0.00 hs=1.171e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:32.058 17652 18473 D PrecisionThermal: domain=GPU T=43.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-23240,-439799,1532 esc=0,A=800,ph=0.00 hs=2.591e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:32.065 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=4000 uGpu=1500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-7.53 eGpu=-21.93 battC=24.7 hsCpu=1.171e+05 hsGpu=2.591e+07 gpuClkRatio=0.818
+12-16 21:09:32.787 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 115 350.67 GPU 29 029 917.49 H/s avgWorkMs=8, noncesCpu=29 360 128, noncesGpu=9 036 627 968, noncesTotal=9 065 988 096, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:32.793 17652 18472 D Mining  : Telemetry: cpuss=51.9-70.6°C cpu=46.9-96.5°C gpuss=48.4-53.4°C skin=25.3°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:33.081 17652 18473 D ThermalEarly: domain=CPU raw=27000 eff=0 precursor=2000 osCap=27000 outlierFull=0 precursorActive=1 cliffTemp=83.1 top3=83.1 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:33.087 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=53.0 top3=53.0 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:33.093 17652 18473 D PrecisionThermal: domain=CPU T=69.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-16418,-601041,2934 esc=0,A=800,ph=0.00 hs=1.149e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:33.093 17652 18473 D PrecisionThermal: domain=GPU T=46.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-20556,-444938,1341 esc=0,A=800,ph=0.00 hs=2.984e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:33.100 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=3500 uGpu=1000 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-6.90 eGpu=-19.47 battC=24.7 hsCpu=1.149e+05 hsGpu=2.984e+07 gpuClkRatio=0.818
+12-16 21:09:33.795 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 151 007.33 GPU 33 032 852.69 H/s avgWorkMs=8, noncesCpu=31 457 280, noncesGpu=9 288 286 208, noncesTotal=9 319 743 488, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:33.798 17652 18472 D Mining  : Telemetry: cpuss=59.2-76.4°C cpu=53.8-102.7°C gpuss=50.3-55.7°C skin=25.4°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:34.112 17652 18473 D ThermalEarly: domain=CPU raw=28000 eff=0 precursor=3000 osCap=28000 outlierFull=0 precursorActive=1 cliffTemp=75.1 top3=75.1 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:34.117 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=54.7 top3=54.7 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:34.121 17652 18473 D PrecisionThermal: domain=CPU T=71.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-14834,-604749,791 esc=0,A=800,ph=0.00 hs=1.505e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:34.121 17652 18473 D PrecisionThermal: domain=GPU T=49.6 set=72.5 d=2.5 sleep=0 u0=0 pi=-18345,-449525,1105 esc=0,A=800,ph=0.00 hs=3.385e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:34.129 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=4000 uGpu=1500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-14.87 eGpu=-17.80 battC=24.7 hsCpu=1.505e+05 hsGpu=3.385e+07 gpuClkRatio=0.818
+12-16 21:09:34.801 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 148 323.93 GPU 36 932 657.76 H/s avgWorkMs=8, noncesCpu=31 457 280, noncesGpu=9 542 041 600, noncesTotal=9 573 498 880, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:34.808 17652 18472 D Mining  : Telemetry: cpuss=49.9-64.8°C cpu=45.3-82.6°C gpuss=49.9-54.6°C skin=25.6°C battSysfs=24.3°C cpuClk=3802/3802MHz gpuClk=900/1100MHz
+12-16 21:09:35.160 17652 18473 D ThermalEarly: domain=CPU raw=23000 eff=0 precursor=4000 osCap=23000 outlierFull=0 precursorActive=1 cliffTemp=79.9 top3=79.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:35.173 17652 18473 D PrecisionThermal: domain=CPU T=74.4 set=90.0 d=2.0 sleep=0 u0=0 pi=-12470,-607867,1182 esc=0,A=800,ph=0.00 hs=1.847e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:35.173 17652 18473 D PrecisionThermal: domain=GPU T=51.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-16918,-453754,713 esc=0,A=800,ph=0.00 hs=3.765e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:35.181 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=3500 uGpu=1000 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-10.10 eGpu=-17.83 battC=24.7 hsCpu=1.847e+05 hsGpu=3.765e+07 gpuClkRatio=0.818
+12-16 21:09:35.809 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 182 155.13 GPU 40 657 024.79 H/s avgWorkMs=8, noncesCpu=33 554 432, noncesGpu=9 793 699 840, noncesTotal=9 827 254 272, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:35.815 17652 18472 D Mining  : Telemetry: cpuss=52.3-71.8°C cpu=47.3-98.4°C gpuss=51.1-56.1°C skin=25.8°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:36.193 17652 18473 D ThermalEarly: domain=CPU raw=18000 eff=0 precursor=5000 osCap=18000 outlierFull=0 precursorActive=1 cliffTemp=86.2 top3=86.2 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:36.198 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=56.1 top3=56.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:36.201 17652 18473 D PrecisionThermal: domain=CPU T=78.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-9169,-610159,1650 esc=0,A=800,ph=0.00 hs=1.815e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:36.201 17652 18473 D PrecisionThermal: domain=GPU T=53.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-15588,-457651,664 esc=0,A=800,ph=0.00 hs=4.142e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:36.211 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=3000 uGpu=500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-3.80 eGpu=-16.40 battC=24.7 hsCpu=1.815e+05 hsGpu=4.142e+07 gpuClkRatio=0.818
+12-16 21:09:36.817 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 214 824.44 GPU 44 325 443.05 H/s avgWorkMs=8, noncesCpu=35 651 584, noncesGpu=10 049 552 384, noncesTotal=10 085 203 968, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:36.824 17652 18472 D Mining  : Telemetry: cpuss=53.8-73.7°C cpu=48.8-100.4°C gpuss=52.3-57.3°C skin=26.1°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:37.237 17652 18473 D ThermalEarly: domain=CPU raw=13000 eff=0 precursor=6000 osCap=13000 outlierFull=0 precursorActive=1 cliffTemp=82.9 top3=82.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:37.244 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=57.3 top3=57.3 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:37.247 17652 18473 D PrecisionThermal: domain=CPU T=80.1 set=90.0 d=2.0 sleep=0 u0=0 pi=-7957,-612149,606 esc=0,A=800,ph=0.00 hs=2.141e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:37.247 17652 18473 D PrecisionThermal: domain=GPU T=54.5 set=72.5 d=2.5 sleep=0 u0=0 pi=-14398,-461251,595 esc=0,A=800,ph=0.00 hs=4.506e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:37.254 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=2500 uGpu=0 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-7.13 eGpu=-15.23 battC=24.7 hsCpu=2.141e+05 hsGpu=4.506e+07 gpuClkRatio=0.818
+12-16 21:09:37.826 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 211 190.01 GPU 47 869 735.65 H/s avgWorkMs=8, noncesCpu=35 651 584, noncesGpu=10 305 404 928, noncesTotal=10 341 056 512, blockTemplate=3 591, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:37.832 17652 18472 D Mining  : Telemetry: cpuss=54.6-75.3°C cpu=49.6-101.9°C gpuss=53.4-58.0°C skin=26.4°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:38.281 17652 18473 D ThermalEarly: domain=CPU raw=14000 eff=0 precursor=7000 osCap=14000 outlierFull=0 precursorActive=1 cliffTemp=73.1 top3=73.1 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:38.294 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=57.9 top3=57.9 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:38.305 17652 18473 D PrecisionThermal: domain=CPU T=77.6 set=90.0 d=2.0 sleep=0 u0=0 pi=-9904,-614625,-973 esc=0,A=800,ph=0.00 hs=2.447e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:38.305 17652 18473 D PrecisionThermal: domain=GPU T=55.7 set=72.5 d=2.5 sleep=0 u0=0 pi=-13446,-464613,475 esc=0,A=800,ph=0.00 hs=4.926e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:38.318 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=3000 uGpu=500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-16.90 eGpu=-14.60 battC=24.7 hsCpu=2.447e+05 hsGpu=4.926e+07 gpuClkRatio=0.818
+12-16 21:09:38.319 17652 18473 D ThermalV2Shadow: context battC=24.7 cpuT=73.1 gpuT=57.9 cpuSet=90.0 gpuSet=72.5 cpuPrecSleep=0 gpuPrecSleep=0 cpuOuter=EARLY gpuOuter=HILL
+12-16 21:09:38.834 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 245 362.93 GPU 50 579 815.08 H/s avgWorkMs=8, noncesCpu=37 748 736, noncesGpu=10 561 257 472, noncesTotal=10 599 006 208, blockTemplate=3 592, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:38.841 17652 18472 D Mining  : Telemetry: cpuss=52.6-69.1°C cpu=48.4-87.6°C gpuss=53.4-56.9°C skin=26.6°C battSysfs=24.3°C cpuClk=3802/3802MHz gpuClk=900/1100MHz
+12-16 21:09:39.349 17652 18473 D ThermalEarly: domain=CPU raw=15000 eff=0 precursor=2000 osCap=15000 outlierFull=0 precursorActive=1 cliffTemp=71.5 top3=71.5 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:39.361 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=57.8 top3=57.8 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:39.374 17652 18473 D PrecisionThermal: domain=CPU T=75.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-11608,-617527,-852 esc=0,A=800,ph=0.00 hs=2.453e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:39.374 17652 18473 D PrecisionThermal: domain=GPU T=56.4 set=72.5 d=2.5 sleep=0 u0=0 pi=-12865,-467829,290 esc=0,A=800,ph=0.00 hs=5.131e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:39.389 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=3500 uGpu=1000 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-18.47 eGpu=-14.73 battC=24.7 hsCpu=2.453e+05 hsGpu=5.131e+07 gpuClkRatio=0.818
+12-16 21:09:39.843 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 210 307.57 GPU 52 366 584.01 H/s avgWorkMs=8, noncesCpu=37 748 736, noncesGpu=10 817 110 016, noncesTotal=10 854 858 752, blockTemplate=3 592, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:39.847 17652 18472 D Mining  : Telemetry: cpuss=60.3-76.4°C cpu=54.2-97.3°C gpuss=54.6-59.9°C skin=26.9°C battSysfs=24.3°C cpuClk=3802/3802MHz gpuClk=900/1100MHz
+12-16 21:09:40.410 17652 18473 D ThermalEarly: domain=CPU raw=16000 eff=0 precursor=0 osCap=16000 outlierFull=0 precursorActive=1 cliffTemp=62.0 top3=62.0 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:40.418 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=58.1 top3=58.1 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:40.425 17652 18473 D PrecisionThermal: domain=CPU T=70.8 set=90.0 d=2.0 sleep=0 u0=0 pi=-15376,-621371,-1883 esc=0,A=800,ph=0.00 hs=2.453e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:40.425 17652 18473 D PrecisionThermal: domain=GPU T=57.0 set=72.5 d=2.5 sleep=0 u0=0 pi=-12385,-470925,240 esc=0,A=800,ph=0.00 hs=5.306e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:40.436 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=4000 uGpu=1500 cpuApply=0 gpuApply=0 eBatt=-11.40 eCpu=-27.97 eGpu=-14.37 battC=24.7 hsCpu=2.453e+05 hsGpu=5.306e+07 gpuClkRatio=0.818
+12-16 21:09:40.849 17652 18472 D Mining  : Stats: battery=24.7°C, CPU 245 149.86 GPU 54 598 376.27 H/s avgWorkMs=8, noncesCpu=39 845 888, noncesGpu=11 072 962 560, noncesTotal=11 112 808 448, blockTemplate=3 592, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:40.855 17652 18472 D Mining  : Telemetry: cpuss=54.6-74.9°C cpu=49.9-101.9°C gpuss=54.6-59.6°C skin=27.2°C battSysfs=24.3°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:41.465 17652 18473 D ThermalEarly: domain=CPU raw=11000 eff=0 precursor=1000 osCap=11000 outlierFull=0 precursorActive=1 cliffTemp=83.6 top3=83.6 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:41.475 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=59.4 top3=59.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:41.490 17652 18473 D PrecisionThermal: domain=CPU T=75.3 set=90.0 d=2.0 sleep=0 u0=0 pi=-11786,-624318,1794 esc=0,A=800,ph=0.00 hs=2.451e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:41.490 17652 18473 D PrecisionThermal: domain=GPU T=57.9 set=72.5 d=2.5 sleep=0 u0=0 pi=-11709,-473853,338 esc=0,A=800,ph=0.00 hs=5.526e+07 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:41.501 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=3500 uGpu=1000 cpuApply=0 gpuApply=0 eBatt=-11.80 eCpu=-6.40 eGpu=-13.07 battC=24.3 hsCpu=2.451e+05 hsGpu=5.526e+07 gpuClkRatio=0.818
+12-16 21:09:41.857 17652 18472 D Mining  : Stats: battery=24.3°C, CPU 557 512.25 GPU 112 965 918.72 H/s avgWorkMs=8, noncesCpu=41 943 040, noncesGpu=11 324 620 800, noncesTotal=11 366 563 840, blockTemplate=3 592, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:41.863 17652 18472 D Mining  : Telemetry: cpuss=56.9-78.4°C cpu=51.1-102.3°C gpuss=55.3-60.3°C skin=27.4°C battSysfs=24.5°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:42.524 17652 18473 D ThermalEarly: domain=CPU raw=12000 eff=0 precursor=2000 osCap=12000 outlierFull=0 precursorActive=1 cliffTemp=75.9 top3=75.9 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:42.534 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=59.7 top3=59.7 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:42.545 17652 18473 D PrecisionThermal: domain=CPU T=75.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-11599,-627218,93 esc=0,A=800,ph=0.00 hs=5.465e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:42.545 17652 18473 D PrecisionThermal: domain=GPU T=58.5 set=72.5 d=2.5 sleep=0 u0=0 pi=-11204,-476654,252 esc=0,A=800,ph=0.00 hs=1.156e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:42.559 17652 18473 D ThermalV2Shadow: binding=cpu_clk mode=RECOVER uCpu=4000 uGpu=1500 cpuApply=0 gpuApply=0 eBatt=-11.80 eCpu=-14.07 eGpu=-12.83 battC=24.3 hsCpu=5.465e+05 hsGpu=1.156e+08 gpuClkRatio=0.818
+12-16 21:09:42.866 17652 18472 D Mining  : Stats: battery=24.3°C, CPU 539 408.29 GPU 117 388 728.80 H/s avgWorkMs=8, noncesCpu=41 943 040, noncesGpu=11 576 279 040, noncesTotal=11 618 222 080, blockTemplate=3 592, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:42.873 17652 18472 D Mining  : Telemetry: cpuss=55.3-72.6°C cpu=51.1-91.5°C gpuss=54.9-59.9°C skin=27.6°C battSysfs=24.5°C cpuClk=3802/3802MHz gpuClk=900/1100MHz
+12-16 21:09:43.589 17652 18473 D ThermalEarly: domain=CPU raw=7000 eff=0 precursor=3000 osCap=7000 outlierFull=0 precursorActive=1 cliffTemp=84.1 top3=84.1 cliffSleep=0 precisionRawEarlyBlock=1
+12-16 21:09:43.600 17652 18473 D ThermalEarly: domain=GPU raw=0 eff=0 precursor=0 osCap=0 outlierFull=0 precursorActive=0 cliffTemp=59.4 top3=59.4 cliffSleep=0 precisionRawEarlyBlock=0
+12-16 21:09:43.613 17652 18473 D PrecisionThermal: domain=CPU T=78.5 set=90.0 d=2.0 sleep=0 u0=0 pi=-9182,-629513,1208 esc=0,A=800,ph=0.00 hs=5.952e+05 outer=EARLY flags=early=1,cliff=0,settled=0 learn=fp=9f793e15
+12-16 21:09:43.613 17652 18473 D PrecisionThermal: domain=GPU T=58.8 set=72.5 d=2.5 sleep=0 u0=0 pi=-10941,-479389,131 esc=0,A=800,ph=0.00 hs=1.200e+08 outer=HILL flags=early=0,cliff=0,settled=0 learn=fp=43880c30
+12-16 21:09:43.626 17652 18473 D ThermalV2Shadow: binding=none mode=HUNT uCpu=3500 uGpu=1000 cpuApply=0 gpuApply=0 eBatt=-11.80 eCpu=-5.87 eGpu=-13.07 battC=24.3 hsCpu=5.952e+05 hsGpu=1.200e+08 gpuClkRatio=0.818
+12-16 21:09:43.875 17652 18472 D Mining  : Stats: battery=24.3°C, CPU 587 785.12 GPU 121 736 829.37 H/s avgWorkMs=8, noncesCpu=44 040 192, noncesGpu=11 834 228 736, noncesTotal=11 878 268 928, blockTemplate=3 592, CPU_Int Delay=0:00, GPU_Int Delay=0:00
+12-16 21:09:43.880 17652 18472 D Mining  : Telemetry: cpuss=58.0-78.4°C cpu=52.6-102.7°C gpuss=56.1-61.1°C skin=27.9°C battSysfs=24.5°C cpuClk=4320/4320MHz gpuClk=900/1100MHz
+12-16 21:09:44.108 17652 17652 D Mining  : stopMining()
