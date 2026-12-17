@@ -43,6 +43,7 @@ local.properties
 MY_COMMANDS.txt
 
 # don't upload logs
+logs/
 debug-logs/
 phone_logcat.txt
 phone_log.txt

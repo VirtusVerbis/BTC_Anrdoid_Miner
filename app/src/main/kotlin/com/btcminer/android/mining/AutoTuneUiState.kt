@@ -19,6 +19,7 @@ data class AutoTuneUiState(
     }
 
     enum class ActiveTag {
+        V2,
         BATTERY,
         CPU_CLIFF,
         CPU_EARLY,

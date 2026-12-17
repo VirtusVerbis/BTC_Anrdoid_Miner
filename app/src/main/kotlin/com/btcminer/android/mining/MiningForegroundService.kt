@@ -136,7 +136,7 @@ class MiningForegroundService : Service() {
 
     private val thermalEarlyLogState = ThermalEarlyDiagnostics.RateState()
 
-    private var thermalV2ShadowState = ThermalV2ShadowCoordinator.State()
+    private var thermalV2State = ThermalV2Coordinator.State()
 
     private var lastThermalV2ShadowSignature: String? = null
 
@@ -455,6 +455,14 @@ class MiningForegroundService : Service() {
             var laneGpuEarlyCoupleSkip: Boolean? = null
             var laneGpuHealthyForPackage = false
             var laneCpuPackageSleep = 0L
+            var v2CpuExtraTempMs = 0L
+            var v2GpuExtraTempMs = 0L
+            var cpuAutoTuneEngineMs = 0L
+            var gpuAutoTuneEngineMs = 0L
+            val unifiedV2Apply = config.unifiedThermalControlV2 &&
+                config.unifiedThermalV2PrerequisitesMet() &&
+                !thermalCalibrationActive &&
+                !performanceProfilingActive
             val earlyPeakC = config.resolveEarlyFullThrottlePeakC()
             if (thermalCalibrationActive && engine.isRunning()) {
                 maybeRunThermalCalibrationTick(config, tempC, tempTenthsC, totalHs)
@@ -547,8 +555,10 @@ class MiningForegroundService : Service() {
                             cpuHybrid = cpuHybrid,
                             domainHs = status.hashrateHs,
                             earlySleepMs = early.sleepMs,
+                            capEngineSleepAtChunk = unifiedV2Apply,
                         )
                         cpuThermalThrottleState = step.state.copy(filteredCliffTempC = cliffTempForThrottle)
+                        cpuAutoTuneEngineMs = step.sleepForEngineMs
                         step.sleepForEngineMs
                     } else {
                         0L
@@ -562,6 +572,10 @@ class MiningForegroundService : Service() {
                         autoTuningEnabled = config.autoTuningByCpuTemp,
                     )
                     laneCpuEarlySleep = cpuEarlySleepMs
+                    if (unifiedV2Apply) {
+                        val cap = config.throttleChunkCapMs()
+                        v2CpuExtraTempMs = maxOf(cpuAutoTuneEngineMs.coerceAtMost(cap), cpuEarlySleepMs)
+                    }
                     cpuThermalSleep = maxOf(cliffSleep, cpuEarlySleepMs)
                     cpuEarlyFullCliff = cpuThermalSleep >= THROTTLE_SLEEP_MS
                     if (DeviceTelemetryReader.hasCpuThermalControl()) {
@@ -633,8 +647,10 @@ class MiningForegroundService : Service() {
                             gpuHybrid = gpuHybrid,
                             domainHs = if (status.gpuAvailable) status.gpuHashrateHs else 0.0,
                             earlySleepMs = earlyGpu.sleepMs,
+                            capEngineSleepAtChunk = unifiedV2Apply,
                         )
                         gpuThermalThrottleState = step.state.copy(filteredCliffTempC = cliffTempForThrottle)
+                        gpuAutoTuneEngineMs = step.sleepForEngineMs
                         step.sleepForEngineMs
                     } else {
                         0L
@@ -662,6 +678,10 @@ class MiningForegroundService : Service() {
                         gpuHealthy = gpuHealthy,
                     )
                     laneGpuEarlySleep = gpuEarlySleepMs
+                    if (unifiedV2Apply) {
+                        val cap = config.throttleChunkCapMs()
+                        v2GpuExtraTempMs = maxOf(gpuAutoTuneEngineMs.coerceAtMost(cap), gpuEarlySleepMs)
+                    }
                     gpuThermalSleep = maxOf(cliffSleep, gpuEarlySleepMs)
                     gpuEarlyFullCliff = gpuThermalSleep >= THROTTLE_SLEEP_MS
                     if (DeviceTelemetryReader.hasGpuThermalControl()) {
@@ -697,161 +717,220 @@ class MiningForegroundService : Service() {
                     }
                 }
             }
-            // CPU utilization: sample, rolling window, and optional throttle
-            val cpuSample = readCpuJiffies()
-            cpuSample?.let { (processJiffies, systemJiffies) ->
-                val nowMs = System.currentTimeMillis()
-                synchronized(cpuUtilizationSamples) {
-                    cpuUtilizationSamples.add(Triple(nowMs, processJiffies, systemJiffies))
-                    val cutoffMs = nowMs - CPU_UTILIZATION_ROLLING_WINDOW_SEC * 1000L
-                    while (cpuUtilizationSamples.isNotEmpty() && cpuUtilizationSamples.first().first < cutoffMs) {
-                        cpuUtilizationSamples.removeAt(0)
-                    }
-                    if (cpuUtilizationSamples.size >= 2) {
-                        val oldest = cpuUtilizationSamples.first()
-                        val latest = cpuUtilizationSamples.last()
-                        val systemDelta = latest.third - oldest.third
-                        if (systemDelta > 0L) {
-                            val processDelta = latest.second - oldest.second
-                            val pct = 100f * processDelta / systemDelta
-                            AppLog.d(LOG_TAG) { "CPU util: pct=${"%.1f".format(pct)}% samples=${cpuUtilizationSamples.size}" }
-                            val target = config.cpuUsageTargetPercent
-                            if (target != null) {
-                                val targetLo = target * 0.8f
-                                val targetHi = target.toFloat()
-                                lastCpuThrottleActive = when {
-                                    pct > targetHi -> {
-                                        cpuThrottleSleepMs = (cpuThrottleSleepMs + AUTO_TUNING_STEP_UP_MS).coerceIn(0L, AUTO_TUNING_SLEEP_MAX)
-                                        true
+            val throttleTickMs = System.currentTimeMillis()
+            val cpuLaneSleepMs: Long
+            val gpuLaneSleepMs: Long
+            val pkgBiasMs: Long
+            if (unifiedV2Apply) {
+                val v2 = stepThermalV2Coordinator(
+                    config = config,
+                    batteryTempC = tempC,
+                    batteryKnown = tempTenthsC != 0,
+                    status = status,
+                    telemetrySnap = telemetrySnap,
+                    cpuStats = cpuStats,
+                    gpuStats = gpuStats,
+                    cpuExtraTempMs = v2CpuExtraTempMs,
+                    gpuExtraTempMs = v2GpuExtraTempMs,
+                    nowMs = throttleTickMs,
+                )
+                cpuLaneSleepMs = v2.uCpuMs
+                gpuLaneSleepMs = v2.uGpuMs
+                pkgBiasMs = 0L
+                val throttleSleepMs = maxOf(cpuLaneSleepMs, gpuLaneSleepMs)
+                throttleLaneSnapshot = ThrottleLaneSnapshot(
+                    appliedSleepMs = throttleSleepMs,
+                    cpuAppliedSleepMs = cpuLaneSleepMs,
+                    gpuAppliedSleepMs = gpuLaneSleepMs,
+                    batterySleepMs = v2.laneTargets.batt,
+                    cpuCliffSleepMs = v2.laneTargets.cpuClk,
+                    cpuEarlySleepMs = v2.laneTargets.cpuTemp,
+                    gpuCliffSleepMs = v2.laneTargets.gpuClk,
+                    gpuEarlySleepMs = v2.laneTargets.gpuTemp,
+                    unifiedV2 = true,
+                    v2DomCpu = v2.domCpu.name.lowercase(),
+                    v2DomGpu = v2.domGpu.name.lowercase(),
+                    cpuHybridAllowFull = laneCpuHybridAllowFull,
+                    cpuHybridDeferHunt = laneCpuHybridDeferHunt,
+                    gpuHybridAllowFull = laneGpuHybridAllowFull,
+                    gpuHybridDeferHunt = laneGpuHybridDeferHunt,
+                    gpuEarlyCoupleSkip = laneGpuEarlyCoupleSkip,
+                )
+                logThermalV2Telemetry(
+                    config = config,
+                    result = v2,
+                    batteryTempC = tempC,
+                    batteryKnown = tempTenthsC != 0,
+                    status = status,
+                    telemetrySnap = telemetrySnap,
+                    cpuStats = cpuStats,
+                    gpuStats = gpuStats,
+                    cpuApplyMs = cpuLaneSleepMs,
+                    gpuApplyMs = gpuLaneSleepMs,
+                    nowMs = throttleTickMs,
+                )
+            } else {
+                    val cpuSample = readCpuJiffies()
+                    cpuSample?.let { (processJiffies, systemJiffies) ->
+                        val nowMs = System.currentTimeMillis()
+                        synchronized(cpuUtilizationSamples) {
+                            cpuUtilizationSamples.add(Triple(nowMs, processJiffies, systemJiffies))
+                            val cutoffMs = nowMs - CPU_UTILIZATION_ROLLING_WINDOW_SEC * 1000L
+                            while (cpuUtilizationSamples.isNotEmpty() && cpuUtilizationSamples.first().first < cutoffMs) {
+                                cpuUtilizationSamples.removeAt(0)
+                            }
+                            if (cpuUtilizationSamples.size >= 2) {
+                                val oldest = cpuUtilizationSamples.first()
+                                val latest = cpuUtilizationSamples.last()
+                                val systemDelta = latest.third - oldest.third
+                                if (systemDelta > 0L) {
+                                    val processDelta = latest.second - oldest.second
+                                    val pct = 100f * processDelta / systemDelta
+                                    AppLog.d(LOG_TAG) { "CPU util: pct=${"%.1f".format(pct)}% samples=${cpuUtilizationSamples.size}" }
+                                    val target = config.cpuUsageTargetPercent
+                                    if (target != null) {
+                                        val targetLo = target * 0.8f
+                                        val targetHi = target.toFloat()
+                                        lastCpuThrottleActive = when {
+                                            pct > targetHi -> {
+                                                cpuThrottleSleepMs = (cpuThrottleSleepMs + AUTO_TUNING_STEP_UP_MS)
+                                                    .coerceIn(0L, AUTO_TUNING_SLEEP_MAX)
+                                                true
+                                            }
+                                            pct <= targetLo -> {
+                                                cpuThrottleSleepMs = (cpuThrottleSleepMs - AUTO_TUNING_STEP_DOWN_MS).coerceAtLeast(0L)
+                                                false
+                                            }
+                                            else -> lastCpuThrottleActive
+                                        }
+                                    } else {
+                                        lastCpuThrottleActive = false
                                     }
-                                    pct <= targetLo -> {
-                                        cpuThrottleSleepMs = (cpuThrottleSleepMs - AUTO_TUNING_STEP_DOWN_MS).coerceAtLeast(0L)
-                                        false
-                                    }
-                                    else -> lastCpuThrottleActive
+                                } else {
+                                    AppLog.d(LOG_TAG) { "CPU util: systemDelta=$systemDelta <= 0, skip" }
                                 }
                             } else {
-                                lastCpuThrottleActive = false
+                                AppLog.d(LOG_TAG) { "CPU util: samples=${cpuUtilizationSamples.size} (need 2)" }
                             }
-                        } else {
-                            AppLog.d(LOG_TAG) { "CPU util: systemDelta=$systemDelta <= 0, skip" }
-                        }
-                    } else {
-                        AppLog.d(LOG_TAG) { "CPU util: samples=${cpuUtilizationSamples.size} (need 2)" }
-                    }
-                }
-            }
-            if (config.cpuUsageTargetPercent == null) {
-                lastCpuThrottleActive = false
-            }
-            val batterySleep = if (config.autoTuningByBatteryTemp) {
-                val targetLo = config.maxBatteryTempC * AUTO_TUNING_TARGET_LO_RATIO
-                val targetHi = config.maxBatteryTempC * AUTO_TUNING_TARGET_HI_RATIO
-                if (tempTenthsC != 0) {
-                    when {
-                        tempC >= config.maxBatteryTempC -> {
-                            autoTuningThrottleSleepMs = THROTTLE_SLEEP_MS
-                            autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
-                            lastBatteryThrottleActive = true
-                        }
-                        tempC < targetLo -> {
-                            autoTuningThrottleSleepMs = (autoTuningThrottleSleepMs - AUTO_TUNING_STEP_DOWN_MS).coerceAtLeast(0L)
-                            autoTuningDirection = AUTO_TUNING_DIRECTION_DECREASING
-                            lastBatteryThrottleActive = false
-                        }
-                        tempC in targetLo..targetHi -> {
-                            autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
-                            lastBatteryThrottleActive = false
-                        }
-                        else -> {
-                            autoTuningThrottleSleepMs = (autoTuningThrottleSleepMs + AUTO_TUNING_STEP_UP_MS).coerceIn(0L, AUTO_TUNING_SLEEP_MAX)
-                            autoTuningDirection = AUTO_TUNING_DIRECTION_INCREASING
-                            lastBatteryThrottleActive = true
                         }
                     }
+                    if (config.cpuUsageTargetPercent == null) {
+                        lastCpuThrottleActive = false
+                    }
+                val batterySleep = if (config.autoTuningByBatteryTemp) {
+                    val targetLo = config.maxBatteryTempC * AUTO_TUNING_TARGET_LO_RATIO
+                    val targetHi = config.maxBatteryTempC * AUTO_TUNING_TARGET_HI_RATIO
+                    if (tempTenthsC != 0) {
+                        when {
+                            tempC >= config.maxBatteryTempC -> {
+                                autoTuningThrottleSleepMs = THROTTLE_SLEEP_MS
+                                autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
+                                lastBatteryThrottleActive = true
+                            }
+                            tempC < targetLo -> {
+                                autoTuningThrottleSleepMs = (autoTuningThrottleSleepMs - AUTO_TUNING_STEP_DOWN_MS).coerceAtLeast(0L)
+                                autoTuningDirection = AUTO_TUNING_DIRECTION_DECREASING
+                                lastBatteryThrottleActive = false
+                            }
+                            tempC in targetLo..targetHi -> {
+                                autoTuningDirection = AUTO_TUNING_DIRECTION_NONE
+                                lastBatteryThrottleActive = false
+                            }
+                            else -> {
+                                autoTuningThrottleSleepMs = (autoTuningThrottleSleepMs + AUTO_TUNING_STEP_UP_MS)
+                                    .coerceIn(0L, AUTO_TUNING_SLEEP_MAX)
+                                autoTuningDirection = AUTO_TUNING_DIRECTION_INCREASING
+                                lastBatteryThrottleActive = true
+                            }
+                        }
+                    }
+                    if (tempTenthsC != 0 && tempC >= config.maxBatteryTempC) THROTTLE_SLEEP_MS else autoTuningThrottleSleepMs
+                } else {
+                    lastBatteryThrottleActive = when {
+                        tempTenthsC == 0 -> lastBatteryThrottleActive
+                        tempC >= config.maxBatteryTempC -> true
+                        tempC <= config.maxBatteryTempC * 0.9 -> false
+                        else -> lastBatteryThrottleActive
+                    }
+                    if (lastBatteryThrottleActive) THROTTLE_SLEEP_MS else 0L
                 }
-                if (tempTenthsC != 0 && tempC >= config.maxBatteryTempC) THROTTLE_SLEEP_MS else autoTuningThrottleSleepMs
-            } else {
-                lastBatteryThrottleActive = when {
-                    tempTenthsC == 0 -> lastBatteryThrottleActive
-                    tempC >= config.maxBatteryTempC -> true
-                    tempC <= config.maxBatteryTempC * 0.9 -> false
-                    else -> lastBatteryThrottleActive
+                val hashrateSleep = if (lastHashrateThrottleActive) THROTTLE_SLEEP_MS else 0L
+                val cpuSleep = if (lastCpuThrottleActive) cpuThrottleSleepMs else 0L
+                laneBatterySleep = batterySleep
+                laneHashrateSleep = hashrateSleep
+                laneCpuUtilSleep = cpuSleep
+                val cpuThermalContribMs = maxOf(cpuThermalSleep, cpuSleep)
+                val packageStep = ComputePackageThermalPolicy.step(
+                    gpuEnabled = config.gpuEnabled,
+                    cpuMiningActive = config.maxWorkerThreads > 0,
+                    gpuHealthy = laneGpuHealthyForPackage,
+                    gpuCurHz = telemetrySnap.gpuCurHz,
+                    gpuMaxHz = telemetrySnap.gpuMaxHz,
+                    cpuThermalContribMs = cpuThermalContribMs,
+                    previous = packageThermalPolicyState,
+                )
+                packageThermalPolicyState = packageStep.state
+                laneCpuPackageSleep = packageStep.sleepForEngineMs
+                var cpuLegacy = maxOf(
+                    batterySleep,
+                    cpuThermalSleep,
+                    hashrateSleep,
+                    cpuSleep,
+                    laneCpuPackageSleep,
+                )
+                var gpuLegacy = maxOf(batterySleep, gpuThermalSleep, hashrateSleep)
+                pkgBiasMs = if (
+                    config.precisionPackageBiasEnabled &&
+                    config.gpuEnabled &&
+                    config.maxWorkerThreads > 0 &&
+                    packageThermalPolicyState.stressActive &&
+                    laneCpuPackageSleep > 0L
+                ) {
+                    laneCpuPackageSleep.coerceAtMost(MiningConfig.PRECISION_PKG_BIAS_CAP_MS)
+                } else {
+                    0L
                 }
-                if (lastBatteryThrottleActive) THROTTLE_SLEEP_MS else 0L
+                if (pkgBiasMs > 0L) {
+                    cpuLegacy = maxOf(cpuLegacy, pkgBiasMs)
+                    gpuLegacy = maxOf(gpuLegacy, pkgBiasMs)
+                }
+                cpuLaneSleepMs = cpuLegacy
+                gpuLaneSleepMs = gpuLegacy
+                val throttleSleepMs = maxOf(cpuLaneSleepMs, gpuLaneSleepMs)
+                throttleLaneSnapshot = ThrottleLaneSnapshot(
+                    appliedSleepMs = throttleSleepMs,
+                    cpuAppliedSleepMs = cpuLaneSleepMs,
+                    gpuAppliedSleepMs = gpuLaneSleepMs,
+                    batterySleepMs = laneBatterySleep,
+                    cpuCliffSleepMs = laneCpuCliffSleep,
+                    cpuEarlySleepMs = laneCpuEarlySleep,
+                    gpuCliffSleepMs = laneGpuCliffSleep,
+                    gpuEarlySleepMs = laneGpuEarlySleep,
+                    hashrateSleepMs = laneHashrateSleep,
+                    cpuUtilSleepMs = laneCpuUtilSleep,
+                    cpuPackageSleepMs = laneCpuPackageSleep,
+                    cpuHybridAllowFull = laneCpuHybridAllowFull,
+                    cpuHybridDeferHunt = laneCpuHybridDeferHunt,
+                    gpuHybridAllowFull = laneGpuHybridAllowFull,
+                    gpuHybridDeferHunt = laneGpuHybridDeferHunt,
+                    gpuEarlyCoupleSkip = laneGpuEarlyCoupleSkip,
+                )
+                maybeLogThermalV2ShadowOnly(
+                    config = config,
+                    batteryTempC = tempC,
+                    batteryKnown = tempTenthsC != 0,
+                    status = status,
+                    telemetrySnap = telemetrySnap,
+                    cpuStats = cpuStats,
+                    gpuStats = gpuStats,
+                    lanes = throttleLaneSnapshot,
+                    nowMs = throttleTickMs,
+                    cpuExtraTempMs = 0L,
+                    gpuExtraTempMs = 0L,
+                )
             }
-            val hashrateSleep = if (lastHashrateThrottleActive) THROTTLE_SLEEP_MS else 0L
-            val cpuSleep = if (lastCpuThrottleActive) cpuThrottleSleepMs else 0L
-            laneBatterySleep = batterySleep
-            laneHashrateSleep = hashrateSleep
-            laneCpuUtilSleep = cpuSleep
-            val cpuThermalContribMs = maxOf(cpuThermalSleep, cpuSleep)
-            val packageStep = ComputePackageThermalPolicy.step(
-                gpuEnabled = config.gpuEnabled,
-                cpuMiningActive = config.maxWorkerThreads > 0,
-                gpuHealthy = laneGpuHealthyForPackage,
-                gpuCurHz = telemetrySnap.gpuCurHz,
-                gpuMaxHz = telemetrySnap.gpuMaxHz,
-                cpuThermalContribMs = cpuThermalContribMs,
-                previous = packageThermalPolicyState,
-            )
-            packageThermalPolicyState = packageStep.state
-            laneCpuPackageSleep = packageStep.sleepForEngineMs
-            var cpuLaneSleepMs = maxOf(
-                batterySleep,
-                cpuThermalSleep,
-                hashrateSleep,
-                cpuSleep,
-                laneCpuPackageSleep,
-            )
-            var gpuLaneSleepMs = maxOf(batterySleep, gpuThermalSleep, hashrateSleep)
-            val pkgBiasMs = if (
-                config.precisionPackageBiasEnabled &&
-                config.gpuEnabled &&
-                config.maxWorkerThreads > 0 &&
-                packageThermalPolicyState.stressActive &&
-                laneCpuPackageSleep > 0L
-            ) {
-                laneCpuPackageSleep.coerceAtMost(MiningConfig.PRECISION_PKG_BIAS_CAP_MS)
-            } else {
-                0L
-            }
-            if (pkgBiasMs > 0L) {
-                cpuLaneSleepMs = maxOf(cpuLaneSleepMs, pkgBiasMs)
-                gpuLaneSleepMs = maxOf(gpuLaneSleepMs, pkgBiasMs)
-            }
-            val throttleSleepMs = maxOf(cpuLaneSleepMs, gpuLaneSleepMs)
-            throttleLaneSnapshot = ThrottleLaneSnapshot(
-                appliedSleepMs = throttleSleepMs,
-                cpuAppliedSleepMs = cpuLaneSleepMs,
-                gpuAppliedSleepMs = gpuLaneSleepMs,
-                batterySleepMs = laneBatterySleep,
-                cpuCliffSleepMs = laneCpuCliffSleep,
-                cpuEarlySleepMs = laneCpuEarlySleep,
-                gpuCliffSleepMs = laneGpuCliffSleep,
-                gpuEarlySleepMs = laneGpuEarlySleep,
-                hashrateSleepMs = laneHashrateSleep,
-                cpuUtilSleepMs = laneCpuUtilSleep,
-                cpuPackageSleepMs = laneCpuPackageSleep,
-                cpuHybridAllowFull = laneCpuHybridAllowFull,
-                cpuHybridDeferHunt = laneCpuHybridDeferHunt,
-                gpuHybridAllowFull = laneGpuHybridAllowFull,
-                gpuHybridDeferHunt = laneGpuHybridDeferHunt,
-                gpuEarlyCoupleSkip = laneGpuEarlyCoupleSkip,
-            )
             maybeLogThrottleUi(throttleLaneSnapshot, getAutoTuneUiState())
             maybeLogPrecisionThermal(config, pkgBiasMs)
-            maybeLogThermalV2Shadow(
-                config = config,
-                batteryTempC = tempC,
-                batteryKnown = tempTenthsC != 0,
-                status = status,
-                telemetrySnap = telemetrySnap,
-                cpuStats = cpuStats,
-                gpuStats = gpuStats,
-                lanes = throttleLaneSnapshot,
-                nowMs = System.currentTimeMillis(),
-            )
             maybeCheckpointPrecisionLearned(config)
             publishThrottleState(config, cpuLaneSleepMs, gpuLaneSleepMs)
             try {
@@ -1111,6 +1190,23 @@ class MiningForegroundService : Service() {
 
     private fun buildActiveThrottleTags(lanes: ThrottleLaneSnapshot): List<AutoTuneUiState.ActiveTag> {
         data class Lane(val tag: AutoTuneUiState.ActiveTag, val sleepMs: Long)
+        if (lanes.unifiedV2) {
+            val tags = mutableListOf(AutoTuneUiState.ActiveTag.V2)
+            val candidates = listOf(
+                Lane(AutoTuneUiState.ActiveTag.BATTERY, lanes.batterySleepMs),
+                Lane(AutoTuneUiState.ActiveTag.CPU_CLIFF, lanes.cpuCliffSleepMs),
+                Lane(AutoTuneUiState.ActiveTag.CPU_EARLY, lanes.cpuEarlySleepMs),
+                Lane(AutoTuneUiState.ActiveTag.GPU_CLIFF, lanes.gpuCliffSleepMs),
+                Lane(AutoTuneUiState.ActiveTag.GPU_EARLY, lanes.gpuEarlySleepMs),
+            )
+            tags.addAll(
+                candidates
+                    .filter { it.sleepMs > 0L }
+                    .sortedByDescending { it.sleepMs }
+                    .map { it.tag },
+            )
+            return tags
+        }
         val candidates = listOf(
             Lane(AutoTuneUiState.ActiveTag.BATTERY, lanes.batterySleepMs),
             Lane(AutoTuneUiState.ActiveTag.CPU_CLIFF, lanes.cpuCliffSleepMs),
@@ -1136,6 +1232,7 @@ class MiningForegroundService : Service() {
         AutoTuneUiState.ActiveTag.HASH -> getString(R.string.auto_tune_tag_hash)
         AutoTuneUiState.ActiveTag.CPU_PCT -> getString(R.string.auto_tune_tag_cpu_pct)
         AutoTuneUiState.ActiveTag.CPU_PKG -> getString(R.string.auto_tune_tag_cpu_pkg)
+        AutoTuneUiState.ActiveTag.V2 -> getString(R.string.auto_tune_tag_v2)
     }
 
     /**
@@ -1159,11 +1256,16 @@ class MiningForegroundService : Service() {
         if (changed) lastThrottleUiLogSignature = signature
         lastThrottleUiHeartbeatMs = now
         AppLog.d(LOG_TAG) {
+            val v2Suffix = if (lanes.unifiedV2) {
+                " domCpu=${lanes.v2DomCpu ?: "—"} domGpu=${lanes.v2DomGpu ?: "—"}"
+            } else {
+                ""
+            }
             "ThrottleUI: applied=${lanes.appliedSleepMs} dir=$dirStr tags=${tagsStr.ifEmpty { "—" }} " +
                 "batt=${lanes.batterySleepMs} cpuCliff=${lanes.cpuCliffSleepMs} cpuEarly=${lanes.cpuEarlySleepMs} " +
                 "gpuCliff=${lanes.gpuCliffSleepMs} gpuEarly=${lanes.gpuEarlySleepMs} hash=${lanes.hashrateSleepMs} " +
                 "cpuPct=${lanes.cpuUtilSleepMs} cpuPkg=${lanes.cpuPackageSleepMs} " +
-                "cpuApply=${lanes.cpuAppliedSleepMs} gpuApply=${lanes.gpuAppliedSleepMs} $hybSig"
+                "cpuApply=${lanes.cpuAppliedSleepMs} gpuApply=${lanes.gpuAppliedSleepMs} $hybSig$v2Suffix"
         }
     }
 
@@ -1810,7 +1912,7 @@ class MiningForegroundService : Service() {
         thermalEarlyLogState.lastGpuSignature = null
         thermalEarlyLogState.lastCpuHeartbeatMs = 0L
         thermalEarlyLogState.lastGpuHeartbeatMs = 0L
-        thermalV2ShadowState = ThermalV2ShadowCoordinator.State()
+        thermalV2State = ThermalV2Coordinator.State()
         lastThermalV2ShadowSignature = null
         lastThermalV2ShadowHeartbeatMs = 0L
         lastThermalV2ContextMs = 0L
@@ -2973,6 +3075,7 @@ class MiningForegroundService : Service() {
         cpuHybrid: ComputeHybridCliffGate.Context?,
         domainHs: Double,
         earlySleepMs: Long,
+        capEngineSleepAtChunk: Boolean = false,
     ): ComputeThermalControl.ThermalThrottleStepResult =
         stepDomainThermalAutoTune(
             domain = ComputeThermalControl.Domain.CPU,
@@ -2990,6 +3093,7 @@ class MiningForegroundService : Service() {
             onTelemetry = { lastCpuPrecisionTelemetry = it },
             onSettledTick = { precisionStopFlushCpuSettledSec = it },
             settledCounter = precisionStopFlushCpuSettledSec,
+            capEngineSleepAtChunk = capEngineSleepAtChunk,
         )
 
     private fun stepGpuThermalAutoTune(
@@ -2999,6 +3103,7 @@ class MiningForegroundService : Service() {
         gpuHybrid: ComputeHybridCliffGate.Context?,
         domainHs: Double,
         earlySleepMs: Long,
+        capEngineSleepAtChunk: Boolean = false,
     ): ComputeThermalControl.ThermalThrottleStepResult =
         stepDomainThermalAutoTune(
             domain = ComputeThermalControl.Domain.GPU,
@@ -3016,6 +3121,7 @@ class MiningForegroundService : Service() {
             onTelemetry = { lastGpuPrecisionTelemetry = it },
             onSettledTick = { precisionStopFlushGpuSettledSec = it },
             settledCounter = precisionStopFlushGpuSettledSec,
+            capEngineSleepAtChunk = capEngineSleepAtChunk,
         )
 
     private fun stepDomainThermalAutoTune(
@@ -3034,7 +3140,9 @@ class MiningForegroundService : Service() {
         onTelemetry: (PrecisionThermalControl.Telemetry) -> Unit,
         onSettledTick: (Int) -> Unit,
         settledCounter: Int,
+        capEngineSleepAtChunk: Boolean = false,
     ): ComputeThermalControl.ThermalThrottleStepResult {
+        val chunkCap = config.throttleChunkCapMs()
         if (!autoTuningEnabled) {
             return ComputeThermalControl.stepThermalThrottle(
                 tempC = cliffTempForThrottle,
@@ -3048,6 +3156,12 @@ class MiningForegroundService : Service() {
             !performanceProfilingActive &&
             !thermalCalibrationActive
         if (!usePrecision) {
+            if (capEngineSleepAtChunk) {
+                return ComputeThermalControl.ThermalThrottleStepResult(
+                    state = throttlePrevious,
+                    sleepForEngineMs = 0L,
+                )
+            }
             return ComputeThermalControl.stepThermalThrottle(
                 tempC = cliffTempForThrottle,
                 userMaxC = userMaxC,
@@ -3080,9 +3194,14 @@ class MiningForegroundService : Service() {
         onTelemetry(result.telemetry)
         val nextSettled = if (result.state.settledStreakSec > 0) settledCounter + 1 else 0
         onSettledTick(nextSettled)
+        val engineSleep = if (capEngineSleepAtChunk) {
+            result.sleepForEngineMs.coerceAtMost(chunkCap)
+        } else {
+            result.sleepForEngineMs
+        }
         return ComputeThermalControl.ThermalThrottleStepResult(
             state = result.throttleState,
-            sleepForEngineMs = result.sleepForEngineMs,
+            sleepForEngineMs = engineSleep,
         )
     }
 
@@ -3183,23 +3302,12 @@ class MiningForegroundService : Service() {
         }
     }
 
-    private fun maybeLogThermalV2Shadow(
+    private fun thermalV2ControlAndSetpoints(
         config: MiningConfig,
-        batteryTempC: Double,
-        batteryKnown: Boolean,
-        status: MiningStatus,
         telemetrySnap: DeviceTelemetryReader.Snapshot,
         cpuStats: ComputeThermalControl.DomainTempStats?,
         gpuStats: ComputeThermalControl.DomainTempStats?,
-        lanes: ThrottleLaneSnapshot,
-        nowMs: Long,
-    ) {
-        if (!config.unifiedThermalControlV2) return
-        if (thermalCalibrationActive || performanceProfilingActive) return
-        val hasCompute = DeviceTelemetryReader.hasCpuThermalControl() ||
-            DeviceTelemetryReader.hasGpuThermalControl()
-        if (!hasCompute) return
-
+    ): ThermalV2SetpointContext {
         val summary = thermalCalibrationFileStore.loadLatestSummary()
         val cpuTop3 = if (cpuStats != null) {
             ComputeThermalControl.top3MeanForDomain(telemetrySnap, ComputeThermalControl.Domain.CPU)
@@ -3231,56 +3339,146 @@ class MiningForegroundService : Service() {
         } else {
             null
         }
+        return ThermalV2SetpointContext(cpuControl, gpuControl, cpuSet, gpuSet)
+    }
+
+    private data class ThermalV2SetpointContext(
+        val cpuControlTempC: Double?,
+        val gpuControlTempC: Double?,
+        val cpuSetpointC: Double?,
+        val gpuSetpointC: Double?,
+    )
+
+    private fun stepThermalV2Coordinator(
+        config: MiningConfig,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        status: MiningStatus,
+        telemetrySnap: DeviceTelemetryReader.Snapshot,
+        cpuStats: ComputeThermalControl.DomainTempStats?,
+        gpuStats: ComputeThermalControl.DomainTempStats?,
+        cpuExtraTempMs: Long,
+        gpuExtraTempMs: Long,
+        nowMs: Long,
+    ): ThermalV2Coordinator.Result {
+        val ctx = thermalV2ControlAndSetpoints(config, telemetrySnap, cpuStats, gpuStats)
         val battC = if (batteryKnown) batteryTempC else Double.NaN
-        val input = ThermalV2ShadowCoordinator.Input(
+        val input = ThermalV2Coordinator.Input(
             nowMs = nowMs,
             batteryTempC = battC,
+            batteryKnown = batteryKnown,
             maxBatteryTempC = config.maxBatteryTempC,
-            cpuControlTempC = cpuControl,
-            gpuControlTempC = gpuControl,
-            cpuSetpointC = cpuSet,
-            gpuSetpointC = gpuSet,
+            chunkCapMs = config.throttleChunkCapMs(),
+            cpuControlTempC = ctx.cpuControlTempC,
+            gpuControlTempC = ctx.gpuControlTempC,
+            cpuSetpointC = ctx.cpuSetpointC,
+            gpuSetpointC = ctx.gpuSetpointC,
             cpuMaxKhz = telemetrySnap.cpuMaxKhz,
             gpuCurHz = telemetrySnap.gpuCurHz,
             gpuMaxHz = telemetrySnap.gpuMaxHz,
             dualMining = config.isDualMining(),
+            cpuExtraTempMs = cpuExtraTempMs,
+            gpuExtraTempMs = gpuExtraTempMs,
         )
-        val result = ThermalV2ShadowCoordinator.step(thermalV2ShadowState, input)
-        thermalV2ShadowState = result.state
+        val result = ThermalV2Coordinator.step(thermalV2State, input)
+        thermalV2State = result.state
+        return result
+    }
+
+    private fun logThermalV2Telemetry(
+        config: MiningConfig,
+        result: ThermalV2Coordinator.Result,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        status: MiningStatus,
+        telemetrySnap: DeviceTelemetryReader.Snapshot,
+        cpuStats: ComputeThermalControl.DomainTempStats?,
+        gpuStats: ComputeThermalControl.DomainTempStats?,
+        cpuApplyMs: Long,
+        gpuApplyMs: Long,
+        nowMs: Long,
+    ) {
+        if (!config.unifiedThermalControlV2) return
         val hsGpu = if (status.gpuAvailable) status.gpuHashrateHs else 0.0
-        val line = ThermalV2ShadowCoordinator.formatLogLine(
+        val line = ThermalV2Coordinator.formatLogLine(
             result = result,
-            cpuApplyMs = lanes.cpuAppliedSleepMs,
-            gpuApplyMs = lanes.gpuAppliedSleepMs,
+            cpuApplyMs = cpuApplyMs,
+            gpuApplyMs = gpuApplyMs,
             batteryTempC = if (batteryKnown) batteryTempC else Double.NaN,
             hsCpu = status.hashrateHs,
             hsGpu = hsGpu,
             gpuCurHz = telemetrySnap.gpuCurHz,
             gpuMaxHz = telemetrySnap.gpuMaxHz,
         )
-        val sig = line
-        val changed = sig != lastThermalV2ShadowSignature
+        val changed = line != lastThermalV2ShadowSignature
         val heartbeat = nowMs - lastThermalV2ShadowHeartbeatMs >= 10_000L
         if (changed || heartbeat) {
-            if (changed) lastThermalV2ShadowSignature = sig
+            if (changed) lastThermalV2ShadowSignature = line
             lastThermalV2ShadowHeartbeatMs = nowMs
             AppLog.d("ThermalV2Shadow") { line }
         }
         if (nowMs - lastThermalV2ContextMs >= 10_000L) {
             lastThermalV2ContextMs = nowMs
-            val ctx = ThermalV2ShadowCoordinator.formatContextLine(
+            val ctx = thermalV2ControlAndSetpoints(config, telemetrySnap, cpuStats, gpuStats)
+            val contextLine = ThermalV2Coordinator.formatContextLine(
                 batteryTempC = if (batteryKnown) batteryTempC else Double.NaN,
-                cpuControlTempC = cpuControl,
-                gpuControlTempC = gpuControl,
-                cpuSetpointC = cpuSet,
-                gpuSetpointC = gpuSet,
+                cpuControlTempC = ctx.cpuControlTempC,
+                gpuControlTempC = ctx.gpuControlTempC,
+                cpuSetpointC = ctx.cpuSetpointC,
+                gpuSetpointC = ctx.gpuSetpointC,
                 cpuPrecisionSleepMs = lastCpuPrecisionTelemetry?.sleepMs,
                 gpuPrecisionSleepMs = lastGpuPrecisionTelemetry?.sleepMs,
                 cpuOuter = lastCpuPrecisionTelemetry?.outerMode,
                 gpuOuter = lastGpuPrecisionTelemetry?.outerMode,
             )
-            AppLog.d("ThermalV2Shadow") { ctx }
+            AppLog.d("ThermalV2Shadow") { contextLine }
         }
+    }
+
+    /** Shadow-only step when v2 master is on but legacy apply path is active (e.g. prerequisites not met). */
+    private fun maybeLogThermalV2ShadowOnly(
+        config: MiningConfig,
+        batteryTempC: Double,
+        batteryKnown: Boolean,
+        status: MiningStatus,
+        telemetrySnap: DeviceTelemetryReader.Snapshot,
+        cpuStats: ComputeThermalControl.DomainTempStats?,
+        gpuStats: ComputeThermalControl.DomainTempStats?,
+        lanes: ThrottleLaneSnapshot,
+        nowMs: Long,
+        cpuExtraTempMs: Long,
+        gpuExtraTempMs: Long,
+    ) {
+        if (!config.unifiedThermalControlV2) return
+        if (thermalCalibrationActive || performanceProfilingActive) return
+        val hasCompute = DeviceTelemetryReader.hasCpuThermalControl() ||
+            DeviceTelemetryReader.hasGpuThermalControl()
+        if (!hasCompute) return
+        val result = stepThermalV2Coordinator(
+            config = config,
+            batteryTempC = batteryTempC,
+            batteryKnown = batteryKnown,
+            status = status,
+            telemetrySnap = telemetrySnap,
+            cpuStats = cpuStats,
+            gpuStats = gpuStats,
+            cpuExtraTempMs = cpuExtraTempMs,
+            gpuExtraTempMs = gpuExtraTempMs,
+            nowMs = nowMs,
+        )
+        logThermalV2Telemetry(
+            config = config,
+            result = result,
+            batteryTempC = batteryTempC,
+            batteryKnown = batteryKnown,
+            status = status,
+            telemetrySnap = telemetrySnap,
+            cpuStats = cpuStats,
+            gpuStats = gpuStats,
+            cpuApplyMs = lanes.cpuAppliedSleepMs,
+            gpuApplyMs = lanes.gpuAppliedSleepMs,
+            nowMs = nowMs,
+        )
     }
 
     private fun maybeLogPrecisionThermal(config: MiningConfig, pkgBiasMs: Long) {
@@ -3434,6 +3632,9 @@ class MiningForegroundService : Service() {
         val hashrateSleepMs: Long = 0L,
         val cpuUtilSleepMs: Long = 0L,
         val cpuPackageSleepMs: Long = 0L,
+        val unifiedV2: Boolean = false,
+        val v2DomCpu: String? = null,
+        val v2DomGpu: String? = null,
         val cpuHybridAllowFull: Boolean? = null,
         val cpuHybridDeferHunt: Boolean? = null,
         val gpuHybridAllowFull: Boolean? = null,

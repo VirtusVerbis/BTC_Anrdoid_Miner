@@ -112,6 +112,9 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderStatusInterval.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configStatusIntervalValue.text = "${value.toInt()} ms"
         })
+        binding.configSliderThrottleChunkCap.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
+            binding.configThrottleChunkCapValue.text = formatThrottleChunkCapLabel(value.toInt())
+        })
         binding.configSliderBatteryTemp.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configBatteryTempValue.text = "${value.toInt()} °C"
         })
@@ -439,6 +442,12 @@ class ConfigActivity : AppCompatActivity() {
     private fun formatIntensityLabel(percent: Int): String =
         "${percent}% (${NumberFormatUtils.formatDurationMmSs(MiningConfig.intensityDelayMs(percent))})"
 
+    private fun formatThrottleChunkCapLabel(choiceIndex: Int): String {
+        val idx = choiceIndex.coerceIn(0, MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES.size - 1)
+        val sec = MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES[idx]
+        return getString(R.string.config_throttle_chunk_cap_value, sec)
+    }
+
     private fun formatAlarmWakeIntervalLabel(seconds: Int): String {
         val s = seconds.coerceAtLeast(0)
         if (s == 0) return "0 s (off)"
@@ -574,6 +583,12 @@ class ConfigActivity : AppCompatActivity() {
         binding.configPrecisionTuningGpuTemp.isChecked = c.precisionTuningByGpuTemp
         binding.configPrecisionPackageBias.isChecked = c.precisionPackageBiasEnabled
         binding.configUnifiedThermalV2.isChecked = c.unifiedThermalControlV2
+        binding.configSliderThrottleChunkCap.valueFrom = 0f
+        binding.configSliderThrottleChunkCap.valueTo =
+            (MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES.size - 1).toFloat()
+        binding.configSliderThrottleChunkCap.stepSize = 1f
+        binding.configSliderThrottleChunkCap.value = c.throttleChunkCapChoiceIndex().toFloat()
+        binding.configThrottleChunkCapValue.text = formatThrottleChunkCapLabel(c.throttleChunkCapChoiceIndex())
         applyComputeThermalControlsEnabled()
         binding.configHashrateTarget.editText?.setText(c.hashrateTargetHps?.toString() ?: "")
         binding.configCpuUsageTarget.editText?.setText(c.cpuUsageTargetPercent?.toString() ?: "")
@@ -732,6 +747,12 @@ class ConfigActivity : AppCompatActivity() {
                 binding.configPrecisionTuningGpuTemp.isChecked,
             precisionPackageBiasEnabled = binding.configPrecisionPackageBias.isChecked,
             unifiedThermalControlV2 = unifiedV2ForSave,
+            throttleChunkCapSec = MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES[
+                binding.configSliderThrottleChunkCap.value.toInt().coerceIn(
+                    0,
+                    MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES.size - 1,
+                )
+            ],
             hashrateTargetHps = binding.configHashrateTarget.editText?.text?.toString()?.trim()?.toDoubleOrNull(),
             cpuUsageTargetPercent = binding.configCpuUsageTarget.editText?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(MiningConfig.CPU_USAGE_TARGET_MIN, MiningConfig.CPU_USAGE_TARGET_MAX),
             maxIntensityPercent = binding.configSliderIntensity.value.toInt().coerceIn(

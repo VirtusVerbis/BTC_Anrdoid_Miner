@@ -17,8 +17,11 @@ object AppLog {
     private val THERMAL_TELEMETRY_TAGS = setOf(
         "ThermalEarly",
         "ThermalV2Shadow",
+        "ThermalV2",
         "PrecisionThermal",
         "Mining",
+        "GpuDiag",
+        "VulkanMiner",
     )
 
     /** Interval in ms between mining stats log lines (hashrate, nonces, accepted, rejected). */

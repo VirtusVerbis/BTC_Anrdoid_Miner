@@ -135,7 +135,10 @@
     <string name="config_precision_package_bias">Precision package bias (CPU + GPU)</string>
     <string name="config_precision_package_bias_summary">When both CPU and GPU mine: apply optional shared package backoff to both lanes (for asymmetric SoC testing). Default off.</string>
     <string name="config_unified_thermal_v2">Unified thermal control (v2)</string>
-    <string name="config_unified_thermal_v2_summary">Phase 1: extra thermal logging for v2 design (shadow coordinator). Does not change throttling yet.</string>
+    <string name="config_unified_thermal_v2_summary">Battery-first hysteresis with rate-limited per-lane control. Max pause per chunk is set below. Precision still feeds temp guardrails when battery is hot. Hashrate cap and CPU%% target are ignored while v2 applies.</string>
+    <string name="config_throttle_chunk_cap">Max throttle pause (per chunk)</string>
+    <string name="config_throttle_chunk_cap_summary">Higher = cooler, lower hash average. Applies to unified v2 and worker throttle sleep between nonce chunks (5 / 10 / 20 / 30 s).</string>
+    <string name="config_throttle_chunk_cap_value">%1$d s</string>
     <string name="config_unified_thermal_v2_gate_dual">Enable CPU and GPU auto-tune for unified control while both CPU and GPU are mining.</string>
     <string name="config_unified_thermal_v2_gate_single">Enable auto-tune for each hashing domain you use with unified control.</string>
     <string name="config_unified_thermal_v2_save_blocked">Unified thermal control (v2) requires CPU and GPU auto-tune while dual-mining.</string>
@@ -265,6 +268,7 @@
     <string name="heat_stop_cause_gpu">GPU</string>
     <string name="heat_stop_cause_cpu_cooldown">CPU cool</string>
     <string name="heat_stop_cause_gpu_cooldown">GPU cool</string>
+    <string name="auto_tune_tag_v2">V2</string>
     <string name="auto_tune_tag_battery">Batt</string>
     <string name="auto_tune_tag_cpu_cliff">CPU cliff</string>
     <string name="auto_tune_tag_cpu_early">CPU early</string>

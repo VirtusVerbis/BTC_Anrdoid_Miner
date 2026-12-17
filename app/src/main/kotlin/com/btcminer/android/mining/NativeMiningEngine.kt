@@ -534,7 +534,11 @@ class NativeMiningEngine(
                         }
                     }
                     throttleStateRef?.let { ref ->
-                        ThrottleSleep.sleepLaneThrottle(ref, { state -> state.cpuThrottleSleepMs })
+                        ThrottleSleep.sleepLaneThrottle(
+                            ref,
+                            { state -> state.cpuThrottleSleepMs },
+                            chunkCapMs = config.throttleChunkCapMs(),
+                        )
                     }
                     if (scan.isHit) {
                         val nu = scan.nonceU32 and 0xFFFFFFFFL
@@ -589,6 +593,7 @@ class NativeMiningEngine(
         val nextChunkStart = AtomicLong(range.start)
         val roundStartTimeMs = System.currentTimeMillis()
         val roundStartGpuNonces = gpuNoncesScanned.get()
+        GpuScanDiagnostics.resetRound()
         val localSizeX = config.clampedGpuLocalSizeX(GpuCapabilities.maxLocalSizeX())
         val hashesPerThread = MiningConfig.clampGpuHashesPerThread(config.gpuHashesPerThread)
 
@@ -615,6 +620,7 @@ class NativeMiningEngine(
                     val nonceEndL = minOf(start + CHUNK_SIZE - 1, range.endInclusive)
                     val nonceEnd = nonceEndL.toInt()
                     val t0 = System.currentTimeMillis()
+                    GpuScanDiagnostics.markScanBegin(t0)
                     val gpuScanStartNs = System.nanoTime()
                     val jniOut = LongArray(2)
                     val gpuMode = GpuSha256Mode.fromOrdinal(config.gpuSha256Mode.ordinal)
@@ -635,7 +641,22 @@ class NativeMiningEngine(
                     gpuWorkMsCount.incrementAndGet()
                     gpuChartWorkMsSum.addAndGet(workMs)
                     gpuChartWorkMsCount.incrementAndGet()
-                    if (workMs >= 500L || scan.status != GpuNonceScanResult.MISS) {
+                    val gpuUtilForLog = (throttle?.effectiveGpuUtilizationPercent ?: config.gpuUtilizationPercent)
+                        .coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX)
+                    val gpuThrottlePolicyMs = throttle?.gpuThrottleSleepMs ?: 0L
+                    val scanIdx = GpuScanDiagnostics.nextScanIndex()
+                    GpuScanDiagnostics.recordScanComplete(
+                        scanIdx = scanIdx,
+                        workMs = workMs,
+                        status = scan.status,
+                        jobId = job.jobId,
+                        nonceStartHex = String.format(Locale.US, "%08x", start.toInt()),
+                        nonceEndHex = String.format(Locale.US, "%08x", nonceEnd),
+                        gpuUtilPercent = gpuUtilForLog,
+                        gpuIntensityDelayMs = lastGpuIntensityDelayMs.get(),
+                        gpuThrottlePolicyMs = gpuThrottlePolicyMs,
+                    )
+                    if (workMs >= GpuScanDiagnostics.SLOW_SCAN_LOG_MS || scan.status != GpuNonceScanResult.MISS) {
                         AppLog.d(LOG_TAG) {
                             "GPU scan jobId=${job.jobId} submit=${String.format(Locale.US, "%08x", start.toInt())}-${String.format(Locale.US, "%08x", nonceEnd)} result=${pendingChunkStart?.let { String.format(Locale.US, "%08x", it.toInt()) } ?: "none"} mode=${gpuMode.name} localSize=$localSizeX hashesPerThread=$hashesPerThread status=${scan.status} nonce=${String.format(Locale.US, "%08x", (scan.nonceU32 and 0xFFFFFFFFL).toInt())} workMs=$workMs"
                         }
@@ -678,7 +699,11 @@ class NativeMiningEngine(
                         }
                     }
                     throttleStateRef?.let { ref ->
-                        ThrottleSleep.sleepLaneThrottle(ref, { state -> state.gpuThrottleSleepMs })
+                        ThrottleSleep.sleepLaneThrottle(
+                            ref,
+                            { state -> state.gpuThrottleSleepMs },
+                            chunkCapMs = config.throttleChunkCapMs(),
+                        )
                     }
                 }
             } finally {
@@ -728,7 +753,14 @@ class NativeMiningEngine(
             try {
                 gpuWorkerFuture.get(statusUpdateIntervalMs.toLong(), TimeUnit.MILLISECONDS)
             } catch (_: TimeoutException) {
-                // periodic check cadence for watchdog conditions
+                GpuScanDiagnostics.maybeLogRoundHeartbeat(
+                    nowMs = System.currentTimeMillis(),
+                    jobId = job.jobId,
+                    roundElapsedMs = System.currentTimeMillis() - roundStartTimeMs,
+                    roundGpuNonceProgress = gpuNoncesScanned.get() - roundStartGpuNonces,
+                    throttle = throttleStateRef?.get(),
+                    lastGpuIntensityDelayMs = lastGpuIntensityDelayMs.get(),
+                )
             } catch (e: InterruptedException) {
                 Thread.currentThread().interrupt()
                 break
@@ -739,13 +771,17 @@ class NativeMiningEngine(
             val elapsed = now - roundStartTimeMs
             val gpuProgress = gpuNoncesScanned.get() - roundStartGpuNonces
             if (elapsed >= MiningConstants.WORKER_STUCK_TIMEOUT_MS && gpuProgress == 0L) {
-                AppLog.d(LOG_TAG) { "GPU worker stuck (no progress for ${elapsed / 1000}s), requesting interrupt" }
+                AppLog.d(LOG_TAG) {
+                    "GPU worker stuck (no progress for ${elapsed / 1000}s), requesting interrupt; ${GpuScanDiagnostics.formatStuckContext()}"
+                }
                 NativeMiner.gpuRequestInterrupt()
                 activeJobId.set(null)
                 gpuWorkerFuture.cancel(true)
             }
             if (elapsed >= MiningConstants.ROUND_STUCK_TIMEOUT_MS && !gpuWorkerFuture.isDone) {
-                AppLog.d(LOG_TAG) { "GPU round stuck (${elapsed / 1000}s), interrupting" }
+                AppLog.d(LOG_TAG) {
+                    "GPU round stuck (${elapsed / 1000}s), interrupting; ${GpuScanDiagnostics.formatStuckContext()}"
+                }
                 NativeMiner.gpuRequestInterrupt()
                 gpuWorkerFuture.cancel(true)
                 activeJobId.set(null)

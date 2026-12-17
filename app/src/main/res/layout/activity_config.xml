@@ -490,6 +490,36 @@
             android:textColor="?attr/colorError"
             android:visibility="gone" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/config_throttle_chunk_cap"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/config_throttle_chunk_cap_summary"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/config_slider_throttle_chunk_cap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="3"
+            android:value="1" />
+
+        <TextView
+            android:id="@+id/config_throttle_chunk_cap_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/config_precision_package_bias"
             android:layout_width="match_parent"

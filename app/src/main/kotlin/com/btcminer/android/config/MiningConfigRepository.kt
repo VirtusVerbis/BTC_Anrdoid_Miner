@@ -70,6 +70,12 @@ class MiningConfigRepository(context: Context) {
                 false,
             ),
             unifiedThermalControlV2 = loadUnifiedThermalControlV2(),
+            throttleChunkCapSec = MiningConfig.clampThrottleChunkCapSec(
+                storage.getInt(
+                    SecureConfigStorage.KEY_THROTTLE_CHUNK_CAP_SEC,
+                    MiningConfig.THROTTLE_CHUNK_CAP_SEC_DEFAULT,
+                ),
+            ),
             earlyFullThrottlePeakC = run {
                 if (!storage.containsKey(SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C)) {
                     null
@@ -219,6 +225,10 @@ class MiningConfigRepository(context: Context) {
             edit.putBoolean(SecureConfigStorage.KEY_PRECISION_TUNING_BY_GPU_TEMP, precisionGpu)
             edit.putBoolean(SecureConfigStorage.KEY_PRECISION_PACKAGE_BIAS_ENABLED, config.precisionPackageBiasEnabled)
             edit.putBoolean(SecureConfigStorage.KEY_UNIFIED_THERMAL_CONTROL_V2, config.unifiedThermalControlV2)
+            edit.putInt(
+                SecureConfigStorage.KEY_THROTTLE_CHUNK_CAP_SEC,
+                MiningConfig.clampThrottleChunkCapSec(config.throttleChunkCapSec),
+            )
             if (config.earlyFullThrottlePeakC != null) {
                 edit.putInt(
                     SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C,

@@ -31,10 +31,17 @@ data class MiningConfig(
     /** When both CPU+GPU mine: optional shared package backoff on both lanes. */
     val precisionPackageBiasEnabled: Boolean = false,
     /**
-     * Unified thermal control v2 (Phase 1: shadow telemetry when true).
+     * Unified thermal control v2: when true (and [unifiedThermalV2PrerequisitesMet]),
+     * [com.btcminer.android.mining.ThermalV2Coordinator] owns CPU/GPU throttle apply
+     * (no 240 s legacy cliff hammer; hashrate/CPU-util lanes not applied).
      * Requires auto-tune for active hashing domains; dual-mining requires both CPU and GPU auto-tune.
      */
     val unifiedThermalControlV2: Boolean = false,
+    /**
+     * Max throttle sleep after each nonce chunk (seconds). Applies to v2 apply and worker [ThrottleSleep].
+     * Presets: 5 / 10 / 20 / 30. Higher = cooler, lower hash average.
+     */
+    val throttleChunkCapSec: Int = THROTTLE_CHUNK_CAP_SEC_DEFAULT,
     /** When set, outlier early full-throttle uses this peak °C instead of the global default. */
     val earlyFullThrottlePeakC: Int? = null,
     val hashrateTargetHps: Double? = null,
@@ -95,6 +102,13 @@ data class MiningConfig(
     /** Clamp [gpuLocalSizeX] to device limits (step 32). */
     fun clampedGpuLocalSizeX(deviceMax: Int): Int =
         clampGpuLocalSizeX(gpuLocalSizeX, deviceMax)
+
+    fun throttleChunkCapMs(): Long = throttleChunkCapMsFromSec(throttleChunkCapSec)
+
+    fun throttleChunkCapChoiceIndex(): Int {
+        val idx = THROTTLE_CHUNK_CAP_SEC_CHOICES.indexOf(clampThrottleChunkCapSec(throttleChunkCapSec))
+        return if (idx >= 0) idx else THROTTLE_CHUNK_CAP_SEC_CHOICES.indexOf(THROTTLE_CHUNK_CAP_SEC_DEFAULT)
+    }
 
     companion object {
         /** Max lengths for config strings to avoid abuse and storage bloat. */
@@ -254,8 +268,20 @@ data class MiningConfig(
         /** Re-read throttle policy every slice while workers sleep (avoids sticky long sleep). */
         const val THROTTLE_ENGINE_SLICE_MS = 1_000L
 
-        /** Max throttle sleep applied after one nonce chunk (full cliff spreads across chunks). */
-        const val THROTTLE_ENGINE_CHUNK_CAP_MS = 10_000L
+        /** Default [throttleChunkCapSec]; matches legacy constant. */
+        const val THROTTLE_CHUNK_CAP_SEC_DEFAULT = 10
+
+        val THROTTLE_CHUNK_CAP_SEC_CHOICES = intArrayOf(5, 10, 20, 30)
+
+        /** Max throttle sleep applied after one nonce chunk when config unset (full cliff spreads across chunks). */
+        const val THROTTLE_ENGINE_CHUNK_CAP_MS = THROTTLE_CHUNK_CAP_SEC_DEFAULT * 1_000L
+
+        fun clampThrottleChunkCapSec(value: Int): Int =
+            THROTTLE_CHUNK_CAP_SEC_CHOICES.minByOrNull { kotlin.math.abs(it - value) }
+                ?: THROTTLE_CHUNK_CAP_SEC_DEFAULT
+
+        fun throttleChunkCapMsFromSec(sec: Int): Long =
+            clampThrottleChunkCapSec(sec).toLong() * 1_000L
 
         fun clampComputeTempC(value: Int): Int =
             value.coerceIn(COMPUTE_TEMP_SLIDER_MIN, COMPUTE_TEMP_SLIDER_MAX)

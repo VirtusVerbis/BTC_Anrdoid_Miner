@@ -2526,6 +2526,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun activeThrottleTagLabel(tag: AutoTuneUiState.ActiveTag): String =
         when (tag) {
+            AutoTuneUiState.ActiveTag.V2 -> getString(R.string.auto_tune_tag_v2)
             AutoTuneUiState.ActiveTag.BATTERY -> getString(R.string.auto_tune_tag_battery)
             AutoTuneUiState.ActiveTag.CPU_CLIFF -> getString(R.string.auto_tune_tag_cpu_cliff)
             AutoTuneUiState.ActiveTag.CPU_EARLY -> getString(R.string.auto_tune_tag_cpu_early)
