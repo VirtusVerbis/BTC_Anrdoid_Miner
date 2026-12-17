@@ -28,7 +28,6 @@ import com.btcminer.android.R
 import com.btcminer.android.config.MiningConfig
 import com.btcminer.android.config.MiningConfigRepository
 import com.btcminer.android.network.StratumPinCapture
-import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -79,13 +78,6 @@ class MiningForegroundService : Service() {
     private var constraintReceiver: BroadcastReceiver? = null
     @Volatile
     private var lastBatteryThrottleActive = false
-    @Volatile
-    private var lastHashrateThrottleActive = false
-    @Volatile
-    private var lastCpuThrottleActive = false
-    /** CPU throttle delay (ms) when CPU usage target is set and over target. */
-    @Volatile
-    private var cpuThrottleSleepMs: Long = 0L
     private var miningStartTimeMillis: Long? = null
     /** Wall-clock start of the current hashing segment (not including paused resume gaps). */
     private var hashingSegmentStartMs: Long? = null
@@ -223,19 +215,6 @@ class MiningForegroundService : Service() {
     private var profilingSessionWakeLockHeld = false
     private var profilingKeepScreenVisible = false
 
-    /** Samples (timestampMs, processCpuJiffies, systemCpuJiffies) for rolling-window CPU %. */
-    private val cpuUtilizationSamples = mutableListOf<Triple<Long, Long, Long>>()
-
-    /** Throttle CPU jiffies failure logs to once per 60s to avoid log spam when /proc/stat is blocked (e.g. EACCES). */
-    private var lastCpuJiffiesFailureLogMs: Long = 0
-    private fun logCpuJiffiesFailureIfThrottled(msg: () -> String) {
-        val now = System.currentTimeMillis()
-        if (now - lastCpuJiffiesFailureLogMs >= 60_000) {
-            lastCpuJiffiesFailureLogMs = now
-            AppLog.d(LOG_TAG, msg)
-        }
-    }
-
     private val throttleThreadRunning = AtomicBoolean(false)
     private var throttleThread: Thread? = null
 
@@ -321,64 +300,6 @@ class MiningForegroundService : Service() {
         }
     }
 
-    /**
-     * Reads current process and system CPU times (jiffies). Returns null on read/parse error.
-     * Process: utime+stime from /proc/self/stat; system: sum of first line of /proc/stat (cpu ...).
-     */
-    private fun readCpuJiffies(): Pair<Long, Long>? {
-        val processStat = runCatching {
-            File("/proc/self/stat").readText()
-        }.getOrNull()
-        if (processStat == null) {
-            AppLog.d(LOG_TAG) { "readCpuJiffies: /proc/self/stat read failed" }
-            return null
-        }
-        val rparen = processStat.lastIndexOf(')')
-        if (rparen < 0) {
-            AppLog.d(LOG_TAG) { "readCpuJiffies: no ')' in process stat" }
-            return null
-        }
-        val afterComm = processStat.substring(rparen + 1).trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (afterComm.size < 13) {
-            AppLog.d(LOG_TAG) { "readCpuJiffies: afterComm.size=${afterComm.size} < 13" }
-            return null
-        }
-        val utime = afterComm[11].toLongOrNull()
-        val stime = afterComm[12].toLongOrNull()
-        if (utime == null || stime == null) {
-            AppLog.d(LOG_TAG) { "readCpuJiffies: utime/stime parse failed (utime=$utime stime=$stime)" }
-            return null
-        }
-        val processJiffies = utime + stime
-        val statLine = runCatching {
-            File("/proc/stat").readLines().firstOrNull()
-        }.fold(
-            onSuccess = { line ->
-                if (line == null) logCpuJiffiesFailureIfThrottled { "readCpuJiffies: /proc/stat first line null (empty file?)" }
-                line
-            },
-            onFailure = { null }
-        )
-        if (statLine == null) {
-            return null
-        }
-        val cpuParts = statLine.split(Regex("\\s+")).drop(1).filter { it.isNotEmpty() }.take(8)
-        if (cpuParts.size < 4) {
-            AppLog.d(LOG_TAG) { "readCpuJiffies: cpuParts.size=${cpuParts.size} < 4" }
-            return null
-        }
-        var systemJiffies = 0L
-        for (p in cpuParts) {
-            val v = p.toLongOrNull()
-            if (v == null) {
-                AppLog.d(LOG_TAG) { "readCpuJiffies: system jiffies parse failed for part '$p'" }
-                return null
-            }
-            systemJiffies += v
-        }
-        return processJiffies to systemJiffies
-    }
-
     private fun nativeEngine(): NativeMiningEngine = engine as NativeMiningEngine
 
     private fun syncExperimentalPerformance(config: MiningConfig) {
@@ -422,13 +343,6 @@ class MiningForegroundService : Service() {
                 tempC <= resumeTempC -> false
                 else -> lastBatteryThrottleActive
             }
-            val hashrateTarget = config.hashrateTargetHps
-            lastHashrateThrottleActive = when {
-                hashrateTarget == null -> false
-                totalHs > hashrateTarget -> true
-                totalHs <= hashrateTarget * 0.9 -> false
-                else -> lastHashrateThrottleActive
-            }
             if (stopDueToOverheat) {
                 val tempAtStopC = tempTenthsC / 10f
                 handler.post {
@@ -446,8 +360,6 @@ class MiningForegroundService : Service() {
             var laneCpuEarlySleep = 0L
             var laneGpuCliffSleep = 0L
             var laneGpuEarlySleep = 0L
-            var laneHashrateSleep = 0L
-            var laneCpuUtilSleep = 0L
             var laneCpuHybridAllowFull: Boolean? = null
             var laneCpuHybridDeferHunt: Boolean? = null
             var laneGpuHybridAllowFull: Boolean? = null
@@ -770,53 +682,6 @@ class MiningForegroundService : Service() {
                     nowMs = throttleTickMs,
                 )
             } else {
-                    val cpuSample = readCpuJiffies()
-                    cpuSample?.let { (processJiffies, systemJiffies) ->
-                        val nowMs = System.currentTimeMillis()
-                        synchronized(cpuUtilizationSamples) {
-                            cpuUtilizationSamples.add(Triple(nowMs, processJiffies, systemJiffies))
-                            val cutoffMs = nowMs - CPU_UTILIZATION_ROLLING_WINDOW_SEC * 1000L
-                            while (cpuUtilizationSamples.isNotEmpty() && cpuUtilizationSamples.first().first < cutoffMs) {
-                                cpuUtilizationSamples.removeAt(0)
-                            }
-                            if (cpuUtilizationSamples.size >= 2) {
-                                val oldest = cpuUtilizationSamples.first()
-                                val latest = cpuUtilizationSamples.last()
-                                val systemDelta = latest.third - oldest.third
-                                if (systemDelta > 0L) {
-                                    val processDelta = latest.second - oldest.second
-                                    val pct = 100f * processDelta / systemDelta
-                                    AppLog.d(LOG_TAG) { "CPU util: pct=${"%.1f".format(pct)}% samples=${cpuUtilizationSamples.size}" }
-                                    val target = config.cpuUsageTargetPercent
-                                    if (target != null) {
-                                        val targetLo = target * 0.8f
-                                        val targetHi = target.toFloat()
-                                        lastCpuThrottleActive = when {
-                                            pct > targetHi -> {
-                                                cpuThrottleSleepMs = (cpuThrottleSleepMs + AUTO_TUNING_STEP_UP_MS)
-                                                    .coerceIn(0L, AUTO_TUNING_SLEEP_MAX)
-                                                true
-                                            }
-                                            pct <= targetLo -> {
-                                                cpuThrottleSleepMs = (cpuThrottleSleepMs - AUTO_TUNING_STEP_DOWN_MS).coerceAtLeast(0L)
-                                                false
-                                            }
-                                            else -> lastCpuThrottleActive
-                                        }
-                                    } else {
-                                        lastCpuThrottleActive = false
-                                    }
-                                } else {
-                                    AppLog.d(LOG_TAG) { "CPU util: systemDelta=$systemDelta <= 0, skip" }
-                                }
-                            } else {
-                                AppLog.d(LOG_TAG) { "CPU util: samples=${cpuUtilizationSamples.size} (need 2)" }
-                            }
-                        }
-                    }
-                    if (config.cpuUsageTargetPercent == null) {
-                        lastCpuThrottleActive = false
-                    }
                 val batterySleep = if (config.autoTuningByBatteryTemp) {
                     val targetLo = config.maxBatteryTempC * AUTO_TUNING_TARGET_LO_RATIO
                     val targetHi = config.maxBatteryTempC * AUTO_TUNING_TARGET_HI_RATIO
@@ -854,12 +719,8 @@ class MiningForegroundService : Service() {
                     }
                     if (lastBatteryThrottleActive) THROTTLE_SLEEP_MS else 0L
                 }
-                val hashrateSleep = if (lastHashrateThrottleActive) THROTTLE_SLEEP_MS else 0L
-                val cpuSleep = if (lastCpuThrottleActive) cpuThrottleSleepMs else 0L
                 laneBatterySleep = batterySleep
-                laneHashrateSleep = hashrateSleep
-                laneCpuUtilSleep = cpuSleep
-                val cpuThermalContribMs = maxOf(cpuThermalSleep, cpuSleep)
+                val cpuThermalContribMs = cpuThermalSleep
                 val packageStep = ComputePackageThermalPolicy.step(
                     gpuEnabled = config.gpuEnabled,
                     cpuMiningActive = config.maxWorkerThreads > 0,
@@ -874,11 +735,9 @@ class MiningForegroundService : Service() {
                 var cpuLegacy = maxOf(
                     batterySleep,
                     cpuThermalSleep,
-                    hashrateSleep,
-                    cpuSleep,
                     laneCpuPackageSleep,
                 )
-                var gpuLegacy = maxOf(batterySleep, gpuThermalSleep, hashrateSleep)
+                var gpuLegacy = maxOf(batterySleep, gpuThermalSleep)
                 pkgBiasMs = if (
                     config.precisionPackageBiasEnabled &&
                     config.gpuEnabled &&
@@ -906,8 +765,6 @@ class MiningForegroundService : Service() {
                     cpuEarlySleepMs = laneCpuEarlySleep,
                     gpuCliffSleepMs = laneGpuCliffSleep,
                     gpuEarlySleepMs = laneGpuEarlySleep,
-                    hashrateSleepMs = laneHashrateSleep,
-                    cpuUtilSleepMs = laneCpuUtilSleep,
                     cpuPackageSleepMs = laneCpuPackageSleep,
                     cpuHybridAllowFull = laneCpuHybridAllowFull,
                     cpuHybridDeferHunt = laneCpuHybridDeferHunt,
@@ -1077,7 +934,6 @@ class MiningForegroundService : Service() {
     fun getTelemetryHistoryAvgWorkMs(): List<Float> = synchronized(hashrateHistoryLock) { telemetryHistoryAvgWorkMs.toList() }
 
     fun isBatteryThrottleActive(): Boolean = lastBatteryThrottleActive
-    fun isHashrateThrottleActive(): Boolean = lastHashrateThrottleActive
     fun getThermalUiState(): ThermalUiState? = DeviceTelemetryReader.getCachedUiState()
 
     fun getMiningStartTimeMillis(): Long? = miningStartTimeMillis
@@ -1136,8 +992,6 @@ class MiningForegroundService : Service() {
             cpuEarlySleepMs = lanes.cpuEarlySleepMs,
             gpuCliffSleepMs = lanes.gpuCliffSleepMs,
             gpuEarlySleepMs = lanes.gpuEarlySleepMs,
-            hashrateSleepMs = lanes.hashrateSleepMs,
-            cpuUtilSleepMs = lanes.cpuUtilSleepMs,
             cpuPackageSleepMs = lanes.cpuPackageSleepMs,
             cpuHybridAllowFull = lanes.cpuHybridAllowFull,
             cpuHybridDeferHunt = lanes.cpuHybridDeferHunt,
@@ -1213,8 +1067,6 @@ class MiningForegroundService : Service() {
             Lane(AutoTuneUiState.ActiveTag.CPU_EARLY, lanes.cpuEarlySleepMs),
             Lane(AutoTuneUiState.ActiveTag.GPU_CLIFF, lanes.gpuCliffSleepMs),
             Lane(AutoTuneUiState.ActiveTag.GPU_EARLY, lanes.gpuEarlySleepMs),
-            Lane(AutoTuneUiState.ActiveTag.HASH, lanes.hashrateSleepMs),
-            Lane(AutoTuneUiState.ActiveTag.CPU_PCT, lanes.cpuUtilSleepMs),
             Lane(AutoTuneUiState.ActiveTag.CPU_PKG, lanes.cpuPackageSleepMs),
         )
         return candidates
@@ -1229,8 +1081,6 @@ class MiningForegroundService : Service() {
         AutoTuneUiState.ActiveTag.CPU_EARLY -> getString(R.string.auto_tune_tag_cpu_early)
         AutoTuneUiState.ActiveTag.GPU_CLIFF -> getString(R.string.auto_tune_tag_gpu_cliff)
         AutoTuneUiState.ActiveTag.GPU_EARLY -> getString(R.string.auto_tune_tag_gpu_early)
-        AutoTuneUiState.ActiveTag.HASH -> getString(R.string.auto_tune_tag_hash)
-        AutoTuneUiState.ActiveTag.CPU_PCT -> getString(R.string.auto_tune_tag_cpu_pct)
         AutoTuneUiState.ActiveTag.CPU_PKG -> getString(R.string.auto_tune_tag_cpu_pkg)
         AutoTuneUiState.ActiveTag.V2 -> getString(R.string.auto_tune_tag_v2)
     }
@@ -1263,8 +1113,8 @@ class MiningForegroundService : Service() {
             }
             "ThrottleUI: applied=${lanes.appliedSleepMs} dir=$dirStr tags=${tagsStr.ifEmpty { "—" }} " +
                 "batt=${lanes.batterySleepMs} cpuCliff=${lanes.cpuCliffSleepMs} cpuEarly=${lanes.cpuEarlySleepMs} " +
-                "gpuCliff=${lanes.gpuCliffSleepMs} gpuEarly=${lanes.gpuEarlySleepMs} hash=${lanes.hashrateSleepMs} " +
-                "cpuPct=${lanes.cpuUtilSleepMs} cpuPkg=${lanes.cpuPackageSleepMs} " +
+                "gpuCliff=${lanes.gpuCliffSleepMs} gpuEarly=${lanes.gpuEarlySleepMs} " +
+                "cpuPkg=${lanes.cpuPackageSleepMs} " +
                 "cpuApply=${lanes.cpuAppliedSleepMs} gpuApply=${lanes.gpuAppliedSleepMs} $hybSig$v2Suffix"
         }
     }
@@ -1685,7 +1535,6 @@ class MiningForegroundService : Service() {
                 resetThermalAutoTuneState(c)
                 publishThrottleState(c, 0L, 0L)
                 lastBatteryThrottleActive = false
-                lastHashrateThrottleActive = false
                 if (c.usePartialWakeLock) {
                     when {
                         c.alarmWakeIntervalSec == 0 -> acquireWakeLock()
@@ -1699,7 +1548,6 @@ class MiningForegroundService : Service() {
                 }
                 registerConstraintReceiver()
                 throttleThreadRunning.set(true)
-                lastCpuJiffiesFailureLogMs = 0L
                 throttleThread = Thread { runThrottleLoop() }.apply { isDaemon = true; start() }
                 handler.post(sampleRunnable)
                 handler.postDelayed(saveStatsRunnable, STATS_SAVE_INTERVAL_MS)
@@ -1750,7 +1598,6 @@ class MiningForegroundService : Service() {
             scheduleWatchdog()
             registerConstraintReceiver()
             throttleThreadRunning.set(true)
-            lastCpuJiffiesFailureLogMs = 0L
             throttleThread = Thread { runThrottleLoop() }.apply { isDaemon = true; start() }
             startInProgress.set(false)
         }
@@ -1919,11 +1766,6 @@ class MiningForegroundService : Service() {
         cpuHybridGateState = ComputeHybridCliffGate.SessionState()
         gpuHybridGateState = ComputeHybridCliffGate.SessionState()
         packageThermalPolicyState = ComputePackageThermalPolicy.State()
-        if (c.cpuUsageTargetPercent != null) {
-            cpuThrottleSleepMs = 0L
-            lastCpuThrottleActive = false
-            synchronized(cpuUtilizationSamples) { cpuUtilizationSamples.clear() }
-        }
     }
 
     private fun stopThrottleThread() {
@@ -1986,7 +1828,6 @@ class MiningForegroundService : Service() {
                 resetThermalAutoTuneState(c)
                 publishThrottleState(c, 0L, 0L)
                 lastBatteryThrottleActive = false
-                lastHashrateThrottleActive = false
                 if (c.usePartialWakeLock) {
                     when {
                         c.alarmWakeIntervalSec == 0 -> acquireWakeLock()
@@ -1998,7 +1839,6 @@ class MiningForegroundService : Service() {
                 Toast.makeText(applicationContext, getString(R.string.mining_restarted), Toast.LENGTH_SHORT).show()
                 registerConstraintReceiver()
                 throttleThreadRunning.set(true)
-                lastCpuJiffiesFailureLogMs = 0L
                 throttleThread = Thread { runThrottleLoop() }.apply { isDaemon = true; start() }
                 handler.post(sampleRunnable)
                 handler.postDelayed(saveStatsRunnable, STATS_SAVE_INTERVAL_MS)
@@ -3525,7 +3365,7 @@ class MiningForegroundService : Service() {
     }
 
     companion object {
-        /** Sleep duration (ms) after each chunk when battery or hashrate throttle is active. Adjust for testing. */
+        /** Sleep duration (ms) after each chunk when battery throttle is active. Adjust for testing. */
         const val THROTTLE_SLEEP_MS = 240_000L //120_000L //60_000L
         /** Per-second increase (ms) when temp in 95–100% band. */
         const val AUTO_TUNING_STEP_UP_MS = 1_000L
@@ -3541,8 +3381,6 @@ class MiningForegroundService : Service() {
         const val AUTO_TUNING_DIRECTION_NONE = 0
         const val AUTO_TUNING_DIRECTION_DECREASING = 1
         const val AUTO_TUNING_DIRECTION_INCREASING = 2
-        /** Rolling window (seconds) for CPU utilization %; samples older than this are dropped. */
-        const val CPU_UTILIZATION_ROLLING_WINDOW_SEC = 60
         private const val STATS_SAVE_INTERVAL_MS = 60_000L
         private const val CHART_SNAPSHOT_SAVE_INTERVAL_MS = 10_000L
         private const val THERMAL_READ_INTERVAL_MS = 5_000L
@@ -3629,8 +3467,6 @@ class MiningForegroundService : Service() {
         val cpuEarlySleepMs: Long = 0L,
         val gpuCliffSleepMs: Long = 0L,
         val gpuEarlySleepMs: Long = 0L,
-        val hashrateSleepMs: Long = 0L,
-        val cpuUtilSleepMs: Long = 0L,
         val cpuPackageSleepMs: Long = 0L,
         val unifiedV2: Boolean = false,
         val v2DomCpu: String? = null,

@@ -137,6 +137,9 @@ class ConfigActivity : AppCompatActivity() {
             updateGpuControls()
             applyComputeThermalControlsEnabled()
         }
+        binding.configUnifiedThermalV2.setOnCheckedChangeListener { _, _ ->
+            applyComputeThermalControlsEnabled()
+        }
         binding.configSliderGpuUtilization.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
             binding.configGpuUtilizationValue.text = formatIntensityLabel(value.toInt())
         })
@@ -314,11 +317,11 @@ class ConfigActivity : AppCompatActivity() {
         )
         setBlockEnabled(
             cpuOk || gpuOk,
-            binding.configPrecisionPackageBias,
             binding.configUnifiedThermalV2,
             binding.configUnifiedThermalV2Summary,
         )
         applyUnifiedThermalV2Gate(cpuOk, gpuOk, cpuAuto, gpuAuto)
+        applyPrecisionPackageBiasGate()
         binding.configComputeTempUnavailable.visibility =
             if (cpuOk || gpuOk) View.GONE else View.VISIBLE
         setBlockEnabled(
@@ -345,6 +348,35 @@ class ConfigActivity : AppCompatActivity() {
                 gpuOn -> gpuOk && gpuAuto
                 else -> true
             }
+        }
+    }
+
+    private fun applyPrecisionPackageBiasGate() {
+        val vulkanAvailable = GpuCapabilities.isVulkanAvailable()
+        val gpuOn = binding.configGpuEnabled.isChecked
+        val dualMining = isDualMiningUi()
+        val v2On = binding.configUnifiedThermalV2.isChecked
+        val canUse = vulkanAvailable && gpuOn && dualMining && !v2On
+        val switch = binding.configPrecisionPackageBias
+        if (!canUse && switch.isChecked) {
+            switch.isChecked = false
+        }
+        val alpha = if (canUse) 1f else 0.45f
+        switch.isEnabled = canUse
+        switch.alpha = alpha
+        binding.configPrecisionPackageBiasSummary.alpha = 1f
+        val hint = binding.configPrecisionPackageBiasGateHint
+        when {
+            canUse -> hint.visibility = View.GONE
+            v2On -> {
+                hint.visibility = View.VISIBLE
+                hint.text = getString(R.string.config_precision_package_bias_gate_v2)
+            }
+            !vulkanAvailable || !gpuOn || !dualMining -> {
+                hint.visibility = View.VISIBLE
+                hint.text = getString(R.string.config_precision_package_bias_gate_no_gpu)
+            }
+            else -> hint.visibility = View.GONE
         }
     }
 
@@ -429,6 +461,8 @@ class ConfigActivity : AppCompatActivity() {
             .coerceIn(0, MiningConfig.GPU_HASHES_PER_THREAD_OPTIONS.lastIndex)
         binding.configSliderGpuHashesPerThread.value = hashesIndex.toFloat()
         binding.configGpuHashesPerThreadValue.text = formatGpuHashesPerThreadLabel(hashesIndex)
+
+        applyPrecisionPackageBiasGate()
 
         val (deviceName, driverName) = GpuLocalSizeHints.parseVulkanGpuInfo(GpuCapabilities.vulkanGpuInfo())
         val hint = GpuLocalSizeHints.vendorHint(deviceName, driverName)
@@ -590,8 +624,6 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderThrottleChunkCap.value = c.throttleChunkCapChoiceIndex().toFloat()
         binding.configThrottleChunkCapValue.text = formatThrottleChunkCapLabel(c.throttleChunkCapChoiceIndex())
         applyComputeThermalControlsEnabled()
-        binding.configHashrateTarget.editText?.setText(c.hashrateTargetHps?.toString() ?: "")
-        binding.configCpuUsageTarget.editText?.setText(c.cpuUsageTargetPercent?.toString() ?: "")
         val maxCores = Runtime.getRuntime().availableProcessors()
         binding.configSliderCores.valueFrom = 0f
         binding.configSliderCores.valueTo = maxCores.toFloat()
@@ -745,7 +777,8 @@ class ConfigActivity : AppCompatActivity() {
                 binding.configPrecisionTuningCpuTemp.isChecked,
             precisionTuningByGpuTemp = binding.configAutoTuningGpuTemp.isChecked &&
                 binding.configPrecisionTuningGpuTemp.isChecked,
-            precisionPackageBiasEnabled = binding.configPrecisionPackageBias.isChecked,
+            precisionPackageBiasEnabled = binding.configPrecisionPackageBias.isEnabled &&
+                binding.configPrecisionPackageBias.isChecked,
             unifiedThermalControlV2 = unifiedV2ForSave,
             throttleChunkCapSec = MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES[
                 binding.configSliderThrottleChunkCap.value.toInt().coerceIn(
@@ -753,8 +786,6 @@ class ConfigActivity : AppCompatActivity() {
                     MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES.size - 1,
                 )
             ],
-            hashrateTargetHps = binding.configHashrateTarget.editText?.text?.toString()?.trim()?.toDoubleOrNull(),
-            cpuUsageTargetPercent = binding.configCpuUsageTarget.editText?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(MiningConfig.CPU_USAGE_TARGET_MIN, MiningConfig.CPU_USAGE_TARGET_MAX),
             maxIntensityPercent = binding.configSliderIntensity.value.toInt().coerceIn(
                 MiningConfig.MAX_INTENSITY_MIN,
                 MiningConfig.MAX_INTENSITY_MAX

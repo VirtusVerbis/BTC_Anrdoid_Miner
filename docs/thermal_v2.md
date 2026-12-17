@@ -32,9 +32,8 @@ Legacy `max(battery, cliff, early, …)` apply and the 240 s cliff hammer are **
 
 ## Ignored while v2 applies
 
-- Hashrate target cap lane  
-- CPU utilization target lane  
-- Legacy battery ramp / cliff / early **apply** (emergency stop and cooldown still run)
+- Legacy battery ramp / cliff / early **apply** (emergency stop and cooldown still run)  
+- **Precision package bias** (legacy v1 dual-mining only; Config toggle is disabled when v2 is on)
 
 ## Precision and early
 

@@ -236,8 +236,6 @@ object TelemetrySheetContent {
             AutoTuneUiState.ActiveTag.CPU_EARLY to lanes.cpuEarlySleepMs,
             AutoTuneUiState.ActiveTag.GPU_CLIFF to lanes.gpuCliffSleepMs,
             AutoTuneUiState.ActiveTag.GPU_EARLY to lanes.gpuEarlySleepMs,
-            AutoTuneUiState.ActiveTag.HASH to lanes.hashrateSleepMs,
-            AutoTuneUiState.ActiveTag.CPU_PCT to lanes.cpuUtilSleepMs,
             AutoTuneUiState.ActiveTag.CPU_PKG to lanes.cpuPackageSleepMs,
         ).filter { it.second > 0L }.sortedByDescending { it.second }
         return formatLaneEntries(context, entries)
@@ -248,8 +246,6 @@ object TelemetrySheetContent {
             AutoTuneUiState.ActiveTag.BATTERY to lanes.batterySleepMs,
             AutoTuneUiState.ActiveTag.CPU_CLIFF to lanes.cpuCliffSleepMs,
             AutoTuneUiState.ActiveTag.CPU_EARLY to lanes.cpuEarlySleepMs,
-            AutoTuneUiState.ActiveTag.HASH to lanes.hashrateSleepMs,
-            AutoTuneUiState.ActiveTag.CPU_PCT to lanes.cpuUtilSleepMs,
             AutoTuneUiState.ActiveTag.CPU_PKG to lanes.cpuPackageSleepMs,
         ).filter { it.second > 0L }
         return formatLaneEntries(context, entries)
@@ -260,7 +256,6 @@ object TelemetrySheetContent {
             AutoTuneUiState.ActiveTag.BATTERY to lanes.batterySleepMs,
             AutoTuneUiState.ActiveTag.GPU_CLIFF to lanes.gpuCliffSleepMs,
             AutoTuneUiState.ActiveTag.GPU_EARLY to lanes.gpuEarlySleepMs,
-            AutoTuneUiState.ActiveTag.HASH to lanes.hashrateSleepMs,
         ).filter { it.second > 0L }
         return formatLaneEntries(context, entries)
     }

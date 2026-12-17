@@ -44,8 +44,6 @@ data class MiningConfig(
     val throttleChunkCapSec: Int = THROTTLE_CHUNK_CAP_SEC_DEFAULT,
     /** When set, outlier early full-throttle uses this peak °C instead of the global default. */
     val earlyFullThrottlePeakC: Int? = null,
-    val hashrateTargetHps: Double? = null,
-    val cpuUsageTargetPercent: Int? = null,
     /** When true, GPU mining is enabled via Vulkan compute. */
     val gpuEnabled: Boolean = false,
     /** Threads per workgroup (local_size_x); used only when [gpuEnabled]. */
@@ -315,8 +313,6 @@ data class MiningConfig(
             return GPU_HASHES_PER_THREAD_OPTIONS.indexOf(clamped).coerceAtLeast(0)
         }
 
-        const val CPU_USAGE_TARGET_MIN = 1
-        const val CPU_USAGE_TARGET_MAX = 100
         const val GPU_UTILIZATION_MIN = 0
         const val GPU_UTILIZATION_MAX = 100
         const val MINING_THREAD_PRIORITY_MIN = -20 //-8

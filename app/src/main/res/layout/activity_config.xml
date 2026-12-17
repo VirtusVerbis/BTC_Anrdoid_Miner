@@ -477,8 +477,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/config_unified_thermal_v2_summary"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/config_unified_thermal_v2_gate_hint"
@@ -486,8 +486,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/config_unified_thermal_v2_gate_dual"
-            android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorError"
+            android:textSize="12sp"
             android:visibility="gone" />
 
         <TextView
@@ -495,15 +495,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/config_throttle_chunk_cap"
-            android:textAppearance="?attr/textAppearanceTitleSmall" />
+            android:textColor="?attr/colorOnSurface" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="@string/config_throttle_chunk_cap_summary"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="12sp" />
 
         <com.google.android.material.slider.Slider
             android:id="@+id/config_slider_throttle_chunk_cap"
@@ -512,13 +512,62 @@
             android:stepSize="1"
             android:valueFrom="0"
             android:valueTo="3"
-            android:value="1" />
+            android:value="1"
+            app:labelBehavior="gone"
+            app:tickVisible="true" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginTop="-4dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="start"
+                android:text="@string/config_throttle_chunk_cap_tick_5"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:text="@string/config_throttle_chunk_cap_tick_10"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:text="@string/config_throttle_chunk_cap_tick_20"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:text="@string/config_throttle_chunk_cap_tick_30"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/config_throttle_chunk_cap_value"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:layout_marginTop="4dp"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="12sp" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/config_precision_package_bias"
@@ -527,6 +576,24 @@
             android:layout_marginTop="8dp"
             android:checked="false"
             android:text="@string/config_precision_package_bias" />
+
+        <TextView
+            android:id="@+id/config_precision_package_bias_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/config_precision_package_bias_summary"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/config_precision_package_bias_gate_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/config_precision_package_bias_gate_no_gpu"
+            android:textColor="?attr/colorError"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/config_compute_temp_unavailable"
@@ -559,7 +626,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/config_performance_profiling_title"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface" />
 
         <TextView
@@ -737,37 +803,6 @@
                 android:text="@string/config_reset_profiling_baseline" />
         </LinearLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/config_hashrate_target"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/config_hashrate_target"
-            app:placeholderText="@string/config_hashrate_target_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="numberDecimal"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/config_cpu_usage_target"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/config_cpu_usage_target"
-            app:placeholderText="@string/config_cpu_usage_target_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
             android:layout_width="wrap_content"

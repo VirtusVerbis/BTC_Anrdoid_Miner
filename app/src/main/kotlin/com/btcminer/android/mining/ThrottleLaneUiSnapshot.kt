@@ -10,8 +10,6 @@ data class ThrottleLaneUiSnapshot(
     val cpuEarlySleepMs: Long = 0L,
     val gpuCliffSleepMs: Long = 0L,
     val gpuEarlySleepMs: Long = 0L,
-    val hashrateSleepMs: Long = 0L,
-    val cpuUtilSleepMs: Long = 0L,
     val cpuPackageSleepMs: Long = 0L,
     val cpuHybridAllowFull: Boolean? = null,
     val cpuHybridDeferHunt: Boolean? = null,

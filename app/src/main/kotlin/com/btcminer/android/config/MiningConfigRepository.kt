@@ -87,10 +87,6 @@ class MiningConfigRepository(context: Context) {
                     MiningConfig.clampEarlyFullThrottlePeakC(raw)
                 }
             },
-            hashrateTargetHps = storage.getStr(SecureConfigStorage.KEY_HASHRATE_TARGET_HPS).trim()
-                .takeIf { it.isNotEmpty() }?.toDoubleOrNull(),
-            cpuUsageTargetPercent = storage.getStr(SecureConfigStorage.KEY_CPU_USAGE_TARGET_PERCENT).trim()
-                .takeIf { it.isNotEmpty() }?.toIntOrNull()?.coerceIn(MiningConfig.CPU_USAGE_TARGET_MIN, MiningConfig.CPU_USAGE_TARGET_MAX),
             gpuEnabled = gpuEnabled,
             gpuLocalSizeX = gpuLocalSizeX,
             gpuHashesPerThread = MiningConfig.clampGpuHashesPerThread(
@@ -237,14 +233,8 @@ class MiningConfigRepository(context: Context) {
             } else {
                 edit.remove(SecureConfigStorage.KEY_EARLY_FULL_THROTTLE_PEAK_C)
             }
-            edit.putString(
-                SecureConfigStorage.KEY_HASHRATE_TARGET_HPS,
-                config.hashrateTargetHps?.toString() ?: ""
-            )
-            edit.putString(
-                SecureConfigStorage.KEY_CPU_USAGE_TARGET_PERCENT,
-                config.cpuUsageTargetPercent?.toString() ?: ""
-            )
+            edit.putString(SecureConfigStorage.KEY_HASHRATE_TARGET_HPS, "")
+            edit.putString(SecureConfigStorage.KEY_CPU_USAGE_TARGET_PERCENT, "")
             edit.putBoolean(SecureConfigStorage.KEY_GPU_ENABLED, config.gpuEnabled)
             edit.putInt(SecureConfigStorage.KEY_GPU_LOCAL_SIZE_X, gpuLocalSizeX)
             edit.putInt(

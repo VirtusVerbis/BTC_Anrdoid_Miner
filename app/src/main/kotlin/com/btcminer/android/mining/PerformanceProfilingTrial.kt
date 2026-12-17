@@ -88,8 +88,6 @@ fun MiningConfig.applyTrialUnchecked(trial: PerformanceProfilingTrial): MiningCo
         autoTuningByBatteryTemp = false,
         autoTuningByCpuTemp = false,
         autoTuningByGpuTemp = false,
-        hashrateTargetHps = null,
-        cpuUsageTargetPercent = null,
     )
     PerformanceProfilingPhase.GPU -> copy(
         maxWorkerThreads = 0,
@@ -102,8 +100,6 @@ fun MiningConfig.applyTrialUnchecked(trial: PerformanceProfilingTrial): MiningCo
         autoTuningByBatteryTemp = false,
         autoTuningByCpuTemp = false,
         autoTuningByGpuTemp = false,
-        hashrateTargetHps = null,
-        cpuUsageTargetPercent = null,
     )
 }
 

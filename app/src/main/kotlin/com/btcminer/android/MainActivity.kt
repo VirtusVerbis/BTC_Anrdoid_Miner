@@ -472,12 +472,11 @@ class MainActivity : AppCompatActivity() {
     private val flashRunnable = object : Runnable {
         override fun run() {
             val service = miningService
-            val hashrateThrottle = service?.isHashrateThrottleActive() == true
             val batteryThrottle = service?.isBatteryThrottleActive() == true
             val orange = ContextCompat.getColor(this@MainActivity, R.color.bitcoin_orange)
             val throttleSecondary = ContextCompat.getColor(this@MainActivity, R.color.throttle_secondary)
             val p1 = page1Fragment?.pageBinding
-            p1?.hashRateValue?.setTextColor(if (hashrateThrottle) if (flashPhase) Color.RED else throttleSecondary else orange)
+            p1?.hashRateValue?.setTextColor(orange)
             p1?.batteryTempValue?.setTextColor(if (batteryThrottle) if (flashPhase) Color.RED else throttleSecondary else orange)
             flashPhase = !flashPhase
             handler.postDelayed(this, THROTTLE_FLASH_PERIOD_MS / 2)
@@ -2532,8 +2531,6 @@ class MainActivity : AppCompatActivity() {
             AutoTuneUiState.ActiveTag.CPU_EARLY -> getString(R.string.auto_tune_tag_cpu_early)
             AutoTuneUiState.ActiveTag.GPU_CLIFF -> getString(R.string.auto_tune_tag_gpu_cliff)
             AutoTuneUiState.ActiveTag.GPU_EARLY -> getString(R.string.auto_tune_tag_gpu_early)
-            AutoTuneUiState.ActiveTag.HASH -> getString(R.string.auto_tune_tag_hash)
-            AutoTuneUiState.ActiveTag.CPU_PCT -> getString(R.string.auto_tune_tag_cpu_pct)
             AutoTuneUiState.ActiveTag.CPU_PKG -> getString(R.string.auto_tune_tag_cpu_pkg)
         }
 

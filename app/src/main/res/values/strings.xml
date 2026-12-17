@@ -133,12 +133,18 @@
     <string name="config_precision_tuning_gpu_temp">Precision thermal tuning (GPU)</string>
     <string name="config_precision_tuning_summary">Fast-sensor adaptive control with calibration-based setpoint; remembers throttle between sessions. Requires auto-tune for this domain.</string>
     <string name="config_precision_package_bias">Precision package bias (CPU + GPU)</string>
-    <string name="config_precision_package_bias_summary">When both CPU and GPU mine: apply optional shared package backoff to both lanes (for asymmetric SoC testing). Default off.</string>
+    <string name="config_precision_package_bias_summary">Experimental: an optional legacy dual-mining experiment for SoC package / GPU clk recovery. For use with v1 temp algo only (ignored while unified thermal v2 is on).</string>
+    <string name="config_precision_package_bias_gate_no_gpu">Enable GPU mining (Vulkan) and at least one CPU core to use package bias.</string>
+    <string name="config_precision_package_bias_gate_v2">Turn off unified thermal control (v2) to use package bias (legacy apply only).</string>
     <string name="config_unified_thermal_v2">Unified thermal control (v2)</string>
-    <string name="config_unified_thermal_v2_summary">Battery-first hysteresis with rate-limited per-lane control. Max pause per chunk is set below. Precision still feeds temp guardrails when battery is hot. Hashrate cap and CPU%% target are ignored while v2 applies.</string>
+    <string name="config_unified_thermal_v2_summary">Battery-first hysteresis with rate-limited per-lane control. Max pause per chunk is set below. Precision still feeds temp guardrails when battery is hot.</string>
     <string name="config_throttle_chunk_cap">Max throttle pause (per chunk)</string>
     <string name="config_throttle_chunk_cap_summary">Higher = cooler, lower hash average. Applies to unified v2 and worker throttle sleep between nonce chunks (5 / 10 / 20 / 30 s).</string>
     <string name="config_throttle_chunk_cap_value">%1$d s</string>
+    <string name="config_throttle_chunk_cap_tick_5">5 s</string>
+    <string name="config_throttle_chunk_cap_tick_10">10 s</string>
+    <string name="config_throttle_chunk_cap_tick_20">20 s</string>
+    <string name="config_throttle_chunk_cap_tick_30">30 s</string>
     <string name="config_unified_thermal_v2_gate_dual">Enable CPU and GPU auto-tune for unified control while both CPU and GPU are mining.</string>
     <string name="config_unified_thermal_v2_gate_single">Enable auto-tune for each hashing domain you use with unified control.</string>
     <string name="config_unified_thermal_v2_save_blocked">Unified thermal control (v2) requires CPU and GPU auto-tune while dual-mining.</string>
@@ -252,10 +258,6 @@
     <string name="config_profiling_show_phase_detail">Show phase detail</string>
     <string name="config_profiling_hide_phase_detail">Hide phase detail</string>
     <string name="performance_profiling_apply_unavailable">No completed profiling results to apply.</string>
-    <string name="config_hashrate_target">Hashrate target (H/s)</string>
-    <string name="config_hashrate_target_hint">e.g. 100. Leave empty for no throttle</string>
-    <string name="config_cpu_usage_target">CPU usage target (%)</string>
-    <string name="config_cpu_usage_target_hint">e.g. 1. Leave empty for no throttle. App %% of total CPU. Requires device root access.</string>
     <string name="battery_too_hot_toast">Overheat Detected: Mining Stopped !</string>
     <string name="overheat_notification_title">Mining stopped</string>
     <string name="overheat_notification_body">Overheat detected. Battery reached %1$d°C.</string>
@@ -274,8 +276,6 @@
     <string name="auto_tune_tag_cpu_early">CPU early</string>
     <string name="auto_tune_tag_gpu_cliff">GPU cliff</string>
     <string name="auto_tune_tag_gpu_early">GPU early</string>
-    <string name="auto_tune_tag_hash">Hash</string>
-    <string name="auto_tune_tag_cpu_pct">CPU%</string>
     <string name="auto_tune_tag_cpu_pkg">CPU pkg</string>
     <string name="overheat_banner_message">Mining was stopped due to overheat</string>
     <string name="overheat_banner_dismiss">Dismiss</string>

@@ -25,8 +25,6 @@ data class AutoTuneUiState(
         CPU_EARLY,
         GPU_CLIFF,
         GPU_EARLY,
-        HASH,
-        CPU_PCT,
         CPU_PKG,
     }
 
