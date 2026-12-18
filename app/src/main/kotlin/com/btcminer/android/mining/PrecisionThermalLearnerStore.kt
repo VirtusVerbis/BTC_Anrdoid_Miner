@@ -157,6 +157,7 @@ object PrecisionThermalFingerprint {
             add(config.gpuLocalSizeX.toString())
             add(config.gpuHashesPerThread.toString())
             add(config.gpuUtilizationPercent.toString())
+            add(config.gpuChunkNonces.toString())
             add(config.gpuSha256Mode.name)
             add(calibrationBundleId ?: "")
         }

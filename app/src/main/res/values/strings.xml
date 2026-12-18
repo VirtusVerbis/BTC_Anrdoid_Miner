@@ -296,6 +296,13 @@
     <string name="config_gpu_vulkan_unavailable">Vulkan unavailable on this device</string>
     <string name="config_gpu_utilization">Max GPU Intensity (%)</string>
     <string name="config_gpu_utilization_summary">0–100 (0=10 min delay, 100=no delay)</string>
+    <string name="config_gpu_chunk_nonces">GPU chunk size (experimental)</string>
+    <string name="config_gpu_chunk_nonces_summary">Nonces per GPU scan before throttle sleep. Smaller = more chart updates and faster thermal response; may lower peak H/s. CPU chunks stay 2M.</string>
+    <string name="config_gpu_chunk_nonces_value">%1$s nonces per chunk</string>
+    <string name="config_gpu_chunk_tick_2m">2M</string>
+    <string name="config_gpu_chunk_tick_1m">1M</string>
+    <string name="config_gpu_chunk_tick_512k">512k</string>
+    <string name="config_gpu_chunk_tick_256k">256k</string>
     <string name="config_status_update_interval">Status update interval (ms)</string>
     <string name="config_status_update_interval_summary">Update hashrate every X ms (dashboard)</string>
     <string name="config_saved">Configuration saved</string>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BTC GpuLab</string>
+    <string name="gpulab_warning">Close the BTC Miner app before running Vulkan tests (single GPU owner).</string>
+    <string name="gpulab_gpu_info">GPU: %1$s</string>
+    <string name="gpulab_run_stress">Run queue stress</string>
+    <string name="gpulab_run_bench">Run chunk benchmark</string>
+    <string name="gpulab_stress_serial">Serial</string>
+    <string name="gpulab_stress_overlap">Overlap (2 slots)</string>
+    <string name="gpulab_stress_concurrent">Concurrent (2 threads)</string>
+    <string name="gpulab_stress_concurrent_locked">Concurrent + mutex</string>
+    <string name="gpulab_chunk_label">Chunk size</string>
+    <string name="gpulab_flavor_label">GPU SHA mode (ordinal)</string>
+</resources>

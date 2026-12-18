@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "BTC Android Miner"
 include(":app")
+include(":gpulab")

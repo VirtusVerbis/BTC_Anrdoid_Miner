@@ -133,6 +133,9 @@ class ConfigActivity : AppCompatActivity() {
         binding.configSliderGpuHashesPerThread.setLabelFormatter { value ->
             formatGpuHashesPerThreadLabel(value.toInt())
         }
+        binding.configSliderGpuChunkNonces.addOnChangeListener(Slider.OnChangeListener { _, value, _ ->
+            binding.configGpuChunkNoncesValue.text = formatGpuChunkNoncesLabel(value.toInt())
+        })
         binding.configGpuEnabled.setOnCheckedChangeListener { _, _ ->
             updateGpuControls()
             applyComputeThermalControlsEnabled()
@@ -441,6 +444,8 @@ class ConfigActivity : AppCompatActivity() {
         binding.configGpuLocalSizeXValue.isEnabled = vulkanAvailable && gpuOn
         binding.configSliderGpuHashesPerThread.isEnabled = vulkanAvailable && gpuOn
         binding.configGpuHashesPerThreadValue.isEnabled = vulkanAvailable && gpuOn
+        binding.configSliderGpuChunkNonces.isEnabled = vulkanAvailable && gpuOn
+        binding.configGpuChunkNoncesValue.isEnabled = vulkanAvailable && gpuOn
         binding.configGpuVulkanUnavailable.visibility = if (vulkanAvailable) View.GONE else View.VISIBLE
 
         val maxLs = deviceMaxGpuLocalSizeX()
@@ -480,6 +485,19 @@ class ConfigActivity : AppCompatActivity() {
         val idx = choiceIndex.coerceIn(0, MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES.size - 1)
         val sec = MiningConfig.THROTTLE_CHUNK_CAP_SEC_CHOICES[idx]
         return getString(R.string.config_throttle_chunk_cap_value, sec)
+    }
+
+    private fun formatGpuChunkNoncesLabel(choiceIndex: Int): String {
+        val idx = choiceIndex.coerceIn(0, MiningConfig.GPU_CHUNK_NONCES_CHOICES.size - 1)
+        val nonces = MiningConfig.GPU_CHUNK_NONCES_CHOICES[idx]
+        val label = when (nonces) {
+            MiningConfig.GPU_CHUNK_NONCES_DEFAULT -> getString(R.string.config_gpu_chunk_tick_2m)
+            1L * 1024 * 1024 -> getString(R.string.config_gpu_chunk_tick_1m)
+            512L * 1024 -> getString(R.string.config_gpu_chunk_tick_512k)
+            256L * 1024 -> getString(R.string.config_gpu_chunk_tick_256k)
+            else -> nonces.toString()
+        }
+        return getString(R.string.config_gpu_chunk_nonces_value, label)
     }
 
     private fun formatAlarmWakeIntervalLabel(seconds: Int): String {
@@ -650,6 +668,11 @@ class ConfigActivity : AppCompatActivity() {
         updateExperimentalPerformanceUi()
         binding.configSliderGpuUtilization.value = c.gpuUtilizationPercent.coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX).toFloat()
         binding.configGpuUtilizationValue.text = formatIntensityLabel(c.gpuUtilizationPercent.coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX))
+        binding.configSliderGpuChunkNonces.valueFrom = 0f
+        binding.configSliderGpuChunkNonces.valueTo = (MiningConfig.GPU_CHUNK_NONCES_CHOICES.size - 1).toFloat()
+        binding.configSliderGpuChunkNonces.stepSize = 1f
+        binding.configSliderGpuChunkNonces.value = c.gpuChunkChoiceIndex().toFloat()
+        binding.configGpuChunkNoncesValue.text = formatGpuChunkNoncesLabel(c.gpuChunkChoiceIndex())
         val statusMs = c.statusUpdateIntervalMs.coerceIn(MiningConfig.STATUS_UPDATE_INTERVAL_MIN, MiningConfig.STATUS_UPDATE_INTERVAL_MAX)
         binding.configSliderStatusInterval.value = statusMs.toFloat()
         binding.configStatusIntervalValue.text = "$statusMs ms"
@@ -808,7 +831,13 @@ class ConfigActivity : AppCompatActivity() {
             ),
             gpuUtilizationPercent = binding.configSliderGpuUtilization.value.toInt().coerceIn(
                 MiningConfig.GPU_UTILIZATION_MIN,
-                MiningConfig.GPU_UTILIZATION_MAX
+                MiningConfig.GPU_UTILIZATION_MAX,
+            ),
+            gpuChunkNonces = MiningConfig.gpuChunkNoncesFromChoiceIndex(
+                binding.configSliderGpuChunkNonces.value.toInt().coerceIn(
+                    0,
+                    MiningConfig.GPU_CHUNK_NONCES_CHOICES.size - 1,
+                ),
             ),
             cpuSha256Flavor = cpuShaFlavor,
             gpuSha256Mode = gpuSha256Mode,

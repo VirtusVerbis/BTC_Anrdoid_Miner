@@ -2671,3 +2671,7 @@ Java_com_btcminer_android_mining_NativeMiner_gpuScanNoncesInto(JNIEnv *env, jcla
 #endif
     (*env)->ReleaseLongArrayElements(env, outJava, out, 0);
 }
+
+#ifdef GPU_LAB
+#include "gpu_lab_impl.c"
+#endif

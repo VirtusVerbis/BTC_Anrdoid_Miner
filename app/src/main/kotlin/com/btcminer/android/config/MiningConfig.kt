@@ -51,6 +51,8 @@ data class MiningConfig(
     /** Scalar hashes each GPU thread runs per invocation (1, 2, 4, or 8). */
     val gpuHashesPerThread: Int = GPU_HASHES_PER_THREAD_DEFAULT,
     val gpuUtilizationPercent: Int = 75,
+    /** Nonces scanned per GPU worker chunk (CPU uses separate fixed chunk size). */
+    val gpuChunkNonces: Long = GPU_CHUNK_NONCES_DEFAULT,
     val usePartialWakeLock: Boolean = false,
     /** When true, performance profiling keeps the display on (dim) so CPU workers stay scheduled on strict OEMs. */
     val profilingKeepScreenOn: Boolean = false,
@@ -106,6 +108,12 @@ data class MiningConfig(
     fun throttleChunkCapChoiceIndex(): Int {
         val idx = THROTTLE_CHUNK_CAP_SEC_CHOICES.indexOf(clampThrottleChunkCapSec(throttleChunkCapSec))
         return if (idx >= 0) idx else THROTTLE_CHUNK_CAP_SEC_CHOICES.indexOf(THROTTLE_CHUNK_CAP_SEC_DEFAULT)
+    }
+
+    fun gpuChunkChoiceIndex(): Int {
+        val clamped = clampGpuChunkNonces(gpuChunkNonces)
+        val idx = GPU_CHUNK_NONCES_CHOICES.indexOf(clamped)
+        return if (idx >= 0) idx else GPU_CHUNK_NONCES_CHOICES.indexOf(GPU_CHUNK_NONCES_DEFAULT)
     }
 
     companion object {
@@ -280,6 +288,24 @@ data class MiningConfig(
 
         fun throttleChunkCapMsFromSec(sec: Int): Long =
             clampThrottleChunkCapSec(sec).toLong() * 1_000L
+
+        const val GPU_CHUNK_NONCES_DEFAULT = 2L * 1024 * 1024
+
+        val GPU_CHUNK_NONCES_CHOICES = longArrayOf(
+            GPU_CHUNK_NONCES_DEFAULT,
+            1L * 1024 * 1024,
+            512L * 1024,
+            256L * 1024,
+        )
+
+        fun clampGpuChunkNonces(value: Long): Long =
+            GPU_CHUNK_NONCES_CHOICES.minByOrNull { kotlin.math.abs(it - value) }
+                ?: GPU_CHUNK_NONCES_DEFAULT
+
+        fun gpuChunkNoncesFromChoiceIndex(index: Int): Long {
+            val idx = index.coerceIn(0, GPU_CHUNK_NONCES_CHOICES.size - 1)
+            return GPU_CHUNK_NONCES_CHOICES[idx]
+        }
 
         fun clampComputeTempC(value: Int): Int =
             value.coerceIn(COMPUTE_TEMP_SLIDER_MIN, COMPUTE_TEMP_SLIDER_MAX)

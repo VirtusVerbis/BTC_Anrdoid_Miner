@@ -596,6 +596,7 @@ class NativeMiningEngine(
         GpuScanDiagnostics.resetRound()
         val localSizeX = config.clampedGpuLocalSizeX(GpuCapabilities.maxLocalSizeX())
         val hashesPerThread = MiningConfig.clampGpuHashesPerThread(config.gpuHashesPerThread)
+        val gpuChunkSize = MiningConfig.clampGpuChunkNonces(config.gpuChunkNonces)
 
         val gpuWorkerFuture: Future<*> = gpuWorkerExecutor.submit {
             Process.setThreadPriority(config.miningThreadPriority)
@@ -615,9 +616,9 @@ class NativeMiningEngine(
                 while (running.get() && activeJobId.get() == workerJobId && !hitShare) {
                     if (throttleStateRef?.get()?.stopDueToOverheat == true) break
                     val throttle = throttleStateRef?.get()
-                    val start = nextChunkStart.getAndAdd(CHUNK_SIZE)
+                    val start = nextChunkStart.getAndAdd(gpuChunkSize)
                     if (start > range.endInclusive) break
-                    val nonceEndL = minOf(start + CHUNK_SIZE - 1, range.endInclusive)
+                    val nonceEndL = minOf(start + gpuChunkSize - 1, range.endInclusive)
                     val nonceEnd = nonceEndL.toInt()
                     val t0 = System.currentTimeMillis()
                     GpuScanDiagnostics.markScanBegin(t0)

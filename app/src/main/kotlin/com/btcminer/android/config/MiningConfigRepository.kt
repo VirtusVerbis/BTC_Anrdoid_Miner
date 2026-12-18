@@ -97,6 +97,12 @@ class MiningConfigRepository(context: Context) {
             ),
             gpuUtilizationPercent = storage.getInt(SecureConfigStorage.KEY_GPU_UTILIZATION_PERCENT, 75)
                 .coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX),
+            gpuChunkNonces = MiningConfig.clampGpuChunkNonces(
+                storage.getLong(
+                    SecureConfigStorage.KEY_GPU_CHUNK_NONCES,
+                    MiningConfig.GPU_CHUNK_NONCES_DEFAULT,
+                ),
+            ),
             usePartialWakeLock = storage.getBoolean(SecureConfigStorage.KEY_USE_PARTIAL_WAKE_LOCK, false),
             profilingKeepScreenOn = storage.getBoolean(SecureConfigStorage.KEY_PROFILING_KEEP_SCREEN_ON, false),
             useLegacyAlarm = storage.getBoolean(SecureConfigStorage.KEY_USE_LEGACY_ALARM, false),
@@ -245,7 +251,11 @@ class MiningConfigRepository(context: Context) {
             edit.remove(SecureConfigStorage.KEY_GPU_CORES_LEGACY)
             edit.putInt(
                 SecureConfigStorage.KEY_GPU_UTILIZATION_PERCENT,
-                config.gpuUtilizationPercent.coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX)
+                config.gpuUtilizationPercent.coerceIn(MiningConfig.GPU_UTILIZATION_MIN, MiningConfig.GPU_UTILIZATION_MAX),
+            )
+            edit.putLong(
+                SecureConfigStorage.KEY_GPU_CHUNK_NONCES,
+                MiningConfig.clampGpuChunkNonces(config.gpuChunkNonces),
             )
             edit.putBoolean(SecureConfigStorage.KEY_USE_PARTIAL_WAKE_LOCK, config.usePartialWakeLock)
             edit.putBoolean(SecureConfigStorage.KEY_PROFILING_KEEP_SCREEN_ON, config.profilingKeepScreenOn)

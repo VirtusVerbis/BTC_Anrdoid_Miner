@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gpulab_warning"
+            android:textColor="?attr/colorError"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/gpulab_gpu_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="monospace"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/gpulab_run_stress"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/gpulab_stress_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/gpulab_stress_serial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/gpulab_stress_serial" />
+
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/gpulab_stress_overlap"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/gpulab_stress_overlap" />
+
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/gpulab_stress_concurrent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/gpulab_stress_concurrent" />
+
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/gpulab_stress_concurrent_locked"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/gpulab_stress_concurrent_locked" />
+        </RadioGroup>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/gpulab_btn_stress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/gpulab_run_stress" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/gpulab_run_bench"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gpulab_chunk_label" />
+
+        <Spinner
+            android:id="@+id/gpulab_chunk_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/gpulab_flavor_label" />
+
+        <Spinner
+            android:id="@+id/gpulab_flavor_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/gpulab_btn_bench"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/gpulab_run_bench" />
+
+        <TextView
+            android:id="@+id/gpulab_log"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="monospace"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

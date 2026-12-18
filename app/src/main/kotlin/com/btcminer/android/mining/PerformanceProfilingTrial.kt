@@ -73,6 +73,7 @@ fun MiningConfig.perfFingerprint(): String =
         gpuLocalSizeX,
         gpuHashesPerThread,
         gpuUtilizationPercent,
+        gpuChunkNonces,
         gpuSha256Mode.name,
     ).joinToString("|")
 
